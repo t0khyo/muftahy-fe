@@ -12,6 +12,9 @@ export const otpCodeSchema = z
   .trim()
   .regex(/^\d{6}$/, 'Verification code must be exactly 6 digits')
 
+export const preferredLocaleSchema = z.enum(['en-US', 'ar-EG'])
+export type PreferredLocale = z.infer<typeof preferredLocaleSchema>
+
 /**
  * Authentication Requests
  */
@@ -34,6 +37,7 @@ export type RegisterRequest = z.infer<typeof registerRequestSchema>
 export const updateProfileRequestSchema = z.object({
   full_name: z.string().trim().min(2, 'Full name must be at least 2 characters').max(255).optional(),
   phone: z.string().trim().max(20).nullable().optional(),
+  preferred_locale: preferredLocaleSchema.optional(),
 })
 
 export type UpdateProfileRequest = z.infer<typeof updateProfileRequestSchema>
@@ -139,6 +143,7 @@ export const userProfileSchema = z.object({
   email: z.string().email(),
   full_name: z.string().min(1),
   phone: z.string().nullable().optional(),
+  preferred_locale: preferredLocaleSchema.optional(),
   is_active: z.boolean().optional().default(true),
   created_at: z.string(),
 })

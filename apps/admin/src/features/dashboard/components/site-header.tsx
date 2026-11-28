@@ -1,5 +1,7 @@
+import * as React from 'react'
 import { Link, useLocation, useParams } from 'react-router'
 import { useTranslation } from 'react-i18next'
+import { QueryClientContext } from '@tanstack/react-query'
 import { Globe, Moon, Sun } from 'lucide-react'
 import { applyLanguage, type SupportedLanguage } from '@workspace/i18n/config'
 import { Button } from '@workspace/ui/components/button'
@@ -21,6 +23,7 @@ export function SiteHeader() {
   const { pathname } = location
   const { t } = useTranslation(['admin'])
   const { theme, setTheme } = useTheme()
+  const queryClient = React.useContext(QueryClientContext)
 
   const otherLang: SupportedLanguage = lang === 'ar' ? 'en' : 'ar'
   const otherLangLabel = lang === 'ar' ? 'English' : 'العربية'
@@ -97,7 +100,17 @@ export function SiteHeader() {
             variant="ghost"
             size="sm"
             nativeButton={false}
-            render={<Link to={otherLangPath} onClick={() => applyLanguage(otherLang)} />}
+            render={
+              <Link
+                to={otherLangPath}
+                onClick={() => {
+                  applyLanguage(otherLang)
+                  if (queryClient) {
+                    void queryClient.invalidateQueries()
+                  }
+                }}
+              />
+            }
             className="h-8 gap-1.5 text-xs font-medium text-muted-foreground hover:text-foreground transition-colors"
           >
             <Globe className="size-3.5" />

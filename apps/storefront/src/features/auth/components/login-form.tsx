@@ -4,6 +4,7 @@ import { zodResolver } from '../../../lib/zod-resolver'
 import { useTranslation } from 'react-i18next'
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router'
 import { Loader2, AlertCircle } from 'lucide-react'
+import { applyLanguage, fromBackendLocale } from '@workspace/i18n/config'
 import { cn } from '@workspace/ui/lib/utils'
 import { loginRequestSchema, type LoginRequest } from '@workspace/domain/schemas/auth'
 import { Button } from '@workspace/ui/components/button'
@@ -68,14 +69,26 @@ export function LoginForm({ className, ...props }: LoginFormProps) {
     return () => clearInterval(timer)
   }, [retrySeconds])
 
+  const navigateToPreferredLocale = React.useCallback(
+    (preferredLocale?: string) => {
+      const targetLang = preferredLocale ? fromBackendLocale(preferredLocale) : lang
+      if (targetLang !== lang && (targetLang === 'ar' || targetLang === 'en')) {
+        applyLanguage(targetLang)
+      }
+      const targetUrl = returnUrl.replace(/^\/(?:ar|en)(?=\/|$)/, `/${targetLang}`)
+      navigate(targetUrl, { replace: true })
+    },
+    [lang, navigate, returnUrl]
+  )
+
   const onSubmit = async (data: LoginRequest) => {
     if (retrySeconds !== null) return
     setServerError(null)
     setIsSubmitting(true)
 
     try {
-      await login(data)
-      navigate(returnUrl, { replace: true })
+      const profile = await login(data)
+      navigateToPreferredLocale(profile?.preferred_locale)
     } catch (err) {
       if (err instanceof ApiClientError) {
         if (err.status === 429 && err.retryAfter) {
@@ -98,8 +111,8 @@ export function LoginForm({ className, ...props }: LoginFormProps) {
     onSuccess: async (code) => {
       setServerError(null)
       try {
-        await loginWithGoogle(code)
-        navigate(returnUrl, { replace: true })
+        const profile = await loginWithGoogle(code)
+        navigateToPreferredLocale(profile?.preferred_locale)
       } catch (err) {
         setServerError(err instanceof Error ? err.message : t('errors.GENERIC_ERROR'))
       }

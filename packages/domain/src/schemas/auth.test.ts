@@ -109,6 +109,15 @@ describe('auth schemas', () => {
       expect(result.success).toBe(true)
     })
 
+    it('validates preferred_locale in partial profile updates', () => {
+      expect(
+        updateProfileRequestSchema.safeParse({ preferred_locale: 'ar-EG' }).success,
+      ).toBe(true)
+      expect(
+        updateProfileRequestSchema.safeParse({ preferred_locale: 'fr-FR' }).success,
+      ).toBe(false)
+    })
+
     it('rejects full name shorter than 2 characters', () => {
       const result = updateProfileRequestSchema.safeParse({
         full_name: 'X',

@@ -163,10 +163,25 @@ describe('Category schemas', () => {
   it('validates categoryUpdateSchema partial payloads', () => {
     const update = {
       name: 'Updated Office',
+      name_ar: '   ',
+      description_ar: 'وصف',
       is_active: false,
     }
     const result = categoryUpdateSchema.safeParse(update)
     expect(result.success).toBe(true)
+    if (result.success) {
+      expect(result.data.name_ar).toBeNull()
+      expect(result.data.description_ar).toBe('وصف')
+    }
+  })
+
+  it('rejects 1-character Arabic category name', () => {
+    const result = categoryCreateSchema.safeParse({
+      name: 'Operating Systems',
+      name_ar: 'أ',
+      code: 'OS',
+    })
+    expect(result.success).toBe(false)
   })
 })
 

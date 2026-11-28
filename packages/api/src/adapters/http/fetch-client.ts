@@ -226,7 +226,13 @@ export interface FetchClientOptions {
   tokenStorage?: TokenStorage
   onAuthRequired?: () => void
   onRateLimited?: (retryAfter: number) => void
+  getLocale?: () => string
   fetchFn?: typeof fetch
+}
+
+function normalizeAcceptLanguage(tag?: string | null): 'en-US' | 'ar-EG' {
+  const cleaned = tag?.trim().toLowerCase().replace('_', '-') ?? ''
+  return cleaned === 'ar' || cleaned.startsWith('ar-') ? 'ar-EG' : 'en-US'
 }
 
 export interface RequestOptions extends Omit<RequestInit, 'body'> {
@@ -241,6 +247,7 @@ export class NativeFetchClient {
   private readonly tokenStorage?: TokenStorage
   private readonly onAuthRequired?: () => void
   private readonly onRateLimited?: (retryAfter: number) => void
+  private readonly getLocale?: () => string
   private readonly customFetch?: typeof fetch
   private refreshPromise: Promise<{ accessToken: string | null; sessionExpired: boolean }> | null = null
 
@@ -249,7 +256,24 @@ export class NativeFetchClient {
     this.tokenStorage = options.tokenStorage
     this.onAuthRequired = options.onAuthRequired
     this.onRateLimited = options.onRateLimited
+    this.getLocale = options.getLocale
     this.customFetch = options.fetchFn
+  }
+
+  private resolveAcceptLanguage(): 'en-US' | 'ar-EG' {
+    if (this.getLocale) {
+      return normalizeAcceptLanguage(this.getLocale())
+    }
+    if (typeof document !== 'undefined' && document.documentElement?.lang) {
+      return normalizeAcceptLanguage(document.documentElement.lang)
+    }
+    if (typeof window !== 'undefined' && window.location?.pathname) {
+      const segment = window.location.pathname.split('/')[1]
+      if (segment === 'ar' || segment === 'en') {
+        return normalizeAcceptLanguage(segment)
+      }
+    }
+    return 'en-US'
   }
 
   private getFetch(): typeof fetch {
@@ -296,6 +320,7 @@ export class NativeFetchClient {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
+          'Accept-Language': this.resolveAcceptLanguage(),
         },
         body: JSON.stringify({ refresh_token: refreshToken }),
       })
@@ -332,6 +357,10 @@ export class NativeFetchClient {
     const fetchImpl = this.getFetch()
     const url = this.buildUrl(path)
     const headers = new Headers(options.headers || {})
+
+    if (!headers.has('Accept-Language')) {
+      headers.set('Accept-Language', this.resolveAcceptLanguage())
+    }
 
     let accessToken: string | null = null
     if (!options.skipAuth && this.tokenStorage) {

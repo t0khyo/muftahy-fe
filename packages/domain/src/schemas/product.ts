@@ -40,15 +40,33 @@ export function validateSkuForCategory(sku: string, categoryCode: string): boole
   return sku.startsWith(prefix)
 }
 
+function optionalNullableText(options?: { minLength?: number; maxLength?: number }) {
+  let schema = z.string().trim()
+  if (options?.minLength !== undefined) {
+    schema = schema.min(options.minLength)
+  }
+  if (options?.maxLength !== undefined) {
+    schema = schema.max(options.maxLength)
+  }
+  return z.preprocess(
+    (val) => (typeof val === 'string' && val.trim() === '' ? null : val),
+    schema.nullable().optional(),
+  )
+}
+
 /**
  * Category Schemas
  */
 export const categoryResponseSchema = z.object({
   id: z.string().uuid(),
   name: z.string().min(1).max(100),
+  name_en: z.string().min(1).max(100).optional(),
+  name_ar: z.string().nullable().optional(),
   code: z.string().regex(CATEGORY_CODE_REGEX),
   slug: z.string().regex(SLUG_REGEX),
   description: z.string().nullable().optional(),
+  description_en: z.string().nullable().optional(),
+  description_ar: z.string().nullable().optional(),
   display_order: z.number().int().default(0),
   is_active: z.boolean().default(true),
   product_count: z.number().int().nonnegative().optional().default(0),
@@ -66,7 +84,8 @@ export type Category = CategoryResponse
 export type ProductCategory = string
 
 export const categoryCreateSchema = z.object({
-  name: z.string().trim().min(1, 'Category name is required').max(100),
+  name: z.string().trim().min(2, 'Category name must be at least 2 characters').max(100),
+  name_ar: optionalNullableText({ minLength: 2, maxLength: 100 }),
   code: z
     .string()
     .trim()
@@ -76,10 +95,8 @@ export const categoryCreateSchema = z.object({
     (val) => (val === '' ? undefined : val),
     z.string().trim().toLowerCase().regex(SLUG_REGEX, 'Slug must be lowercase alphanumeric with hyphens').optional(),
   ),
-  description: z.preprocess(
-    (val) => (val === '' ? null : val),
-    z.string().trim().max(500).nullable().optional(),
-  ),
+  description: optionalNullableText({ maxLength: 500 }),
+  description_ar: optionalNullableText({ maxLength: 500 }),
   display_order: z.coerce.number().int().optional().default(0),
   is_active: z.boolean().optional().default(true),
 })
@@ -87,7 +104,8 @@ export const categoryCreateSchema = z.object({
 export type CategoryCreateInput = z.input<typeof categoryCreateSchema>
 
 export const categoryUpdateSchema = z.object({
-  name: z.string().trim().min(1).max(100).optional(),
+  name: z.string().trim().min(2).max(100).optional(),
+  name_ar: optionalNullableText({ minLength: 2, maxLength: 100 }),
   code: z
     .string()
     .trim()
@@ -98,10 +116,8 @@ export const categoryUpdateSchema = z.object({
     (val) => (val === '' ? undefined : val),
     z.string().trim().toLowerCase().regex(SLUG_REGEX, 'Slug must be lowercase alphanumeric with hyphens').optional(),
   ),
-  description: z.preprocess(
-    (val) => (val === '' ? null : val),
-    z.string().trim().max(500).nullable().optional(),
-  ),
+  description: optionalNullableText({ maxLength: 500 }),
+  description_ar: optionalNullableText({ maxLength: 500 }),
   display_order: z.coerce.number().int().optional(),
   is_active: z.boolean().optional(),
 })
@@ -157,6 +173,8 @@ export type StockStatus = z.infer<typeof stockStatusSchema>
 export const productResponseSchema = z.object({
   id: z.string().uuid(),
   name: z.string().min(2).max(255),
+  name_en: z.string().min(2).max(255).optional(),
+  name_ar: z.string().nullable().optional(),
   category: categoryResponseSchema,
   sku: z.string().regex(SKU_REGEX),
   slug: z.string().regex(SLUG_REGEX),
@@ -192,6 +210,8 @@ export const productResponseSchema = z.object({
   available_count: z.number().int().nonnegative(),
   preorder_enabled: z.boolean(),
   description: z.string().nullable(),
+  description_en: z.string().nullable().optional(),
+  description_ar: z.string().nullable().optional(),
   is_active: z.boolean().default(true),
   is_featured: z.boolean().optional(),
   thumbnail_url: z.string().nullable().optional(),
@@ -222,6 +242,7 @@ export type CategoryDetailResponse = z.infer<typeof categoryDetailResponseSchema
 export const productCreateSchema = z
   .object({
     name: z.string().trim().min(2).max(255),
+    name_ar: optionalNullableText({ minLength: 2, maxLength: 255 }),
     category_id: z.string().uuid(),
     sku: z.string().trim().toUpperCase().regex(SKU_REGEX),
     slug: z.preprocess(
@@ -247,10 +268,8 @@ export const productCreateSchema = z
     preorder_enabled: z.boolean().optional().default(true),
     is_active: z.boolean().optional().default(true),
     is_featured: z.boolean().optional().default(false),
-    description: z.preprocess(
-      (val) => (val === '' ? null : val),
-      z.string().trim().nullable().optional(),
-    ),
+    description: optionalNullableText(),
+    description_ar: optionalNullableText(),
   })
   .refine((data) => Number(data.base_price) > 0, {
     message: 'Base price must be greater than zero',
@@ -279,6 +298,7 @@ export type ProductCreateInput = z.input<typeof productCreateSchema>
 export const productUpdateSchema = z
   .object({
     name: z.string().trim().min(2).max(255).optional(),
+    name_ar: optionalNullableText({ minLength: 2, maxLength: 255 }),
     category_id: z.string().uuid().optional(),
     sku: z.string().trim().toUpperCase().regex(SKU_REGEX).optional(),
     slug: z.preprocess(
@@ -305,10 +325,8 @@ export const productUpdateSchema = z
     is_active: z.boolean().optional(),
     is_featured: z.boolean().optional(),
     preorder_enabled: z.boolean().optional(),
-    description: z.preprocess(
-      (val) => (val === '' ? null : val),
-      z.string().trim().nullable().optional(),
-    ),
+    description: optionalNullableText(),
+    description_ar: optionalNullableText(),
   })
   .refine(
     (data) => {

@@ -19,10 +19,10 @@ describe('HttpProductAdapter', () => {
     })
     const adapter = new HttpProductAdapter(client)
 
-    await adapter.getProducts({ category: 'operating-systems', only_active: true })
+    await adapter.getProducts({ category: 'operating-systems', search: 'win 11', only_active: true })
 
     expect(mockFetch).toHaveBeenCalledWith(
-      'http://localhost:8000/api/v1/products?category=operating-systems&only_active=true',
+      'http://localhost:8000/api/v1/products?category=operating-systems&search=win+11',
       expect.objectContaining({ method: 'GET' }),
     )
   })
@@ -371,6 +371,138 @@ describe('resolveStorageUrl & getProductMainImageUrl', () => {
       2,
       '/products/550e8400-e29b-41d4-a716-446655440000/thumbnail',
       { method: 'DELETE' },
+    )
+  })
+
+  it('uses /admin/products endpoints and preserves bilingual fields when constructed with admin scope', async () => {
+    const adminProductPayload = {
+      id: '00000000-0000-4000-8000-000000000001',
+      name: 'ويندوز 11 برو',
+      name_en: 'Windows 11 Pro',
+      name_ar: 'ويندوز 11 برو',
+      sku: 'OS-WIN11-PRO-RET',
+      slug: 'windows-11-pro',
+      category: {
+        id: '11111111-1111-4000-8000-111111111111',
+        name: 'أنظمة التشغيل',
+        name_en: 'Operating Systems',
+        name_ar: 'أنظمة التشغيل',
+        code: 'OS',
+        slug: 'operating-systems',
+        description: null,
+        display_order: 0,
+        is_active: true,
+        product_count: 1,
+      },
+      variant: 'retail',
+      base_price: '499.00',
+      sale_price: null,
+      effective_price: '499.00',
+      discount_percentage: null,
+      stock_status: 'in_stock',
+      available_count: 5,
+      preorder_enabled: false,
+      description: 'وصف بالعربية',
+      description_en: 'English desc',
+      description_ar: 'وصف بالعربية',
+      is_active: true,
+      images: [],
+    }
+
+    const mockFetch = vi
+      .fn()
+      .mockResolvedValueOnce({
+        ok: true,
+        status: 200,
+        headers: new Headers({ 'content-type': 'application/json' }),
+        json: async () => [adminProductPayload],
+      })
+      .mockResolvedValueOnce({
+        ok: true,
+        status: 200,
+        headers: new Headers({ 'content-type': 'application/json' }),
+        json: async () => adminProductPayload,
+      })
+      .mockResolvedValueOnce({
+        ok: true,
+        status: 200,
+        headers: new Headers({ 'content-type': 'application/json' }),
+        json: async () => [adminProductPayload],
+      })
+      .mockResolvedValueOnce({
+        ok: true,
+        status: 201,
+        headers: new Headers({ 'content-type': 'application/json' }),
+        json: async () => adminProductPayload,
+      })
+      .mockResolvedValueOnce({
+        ok: true,
+        status: 200,
+        headers: new Headers({ 'content-type': 'application/json' }),
+        json: async () => adminProductPayload,
+      })
+      .mockResolvedValueOnce({
+        ok: true,
+        status: 200,
+        headers: new Headers({ 'content-type': 'application/json' }),
+        json: async () => ({ message: 'Deactivated' }),
+      })
+
+    const client = new NativeFetchClient({
+      baseURL: 'http://localhost:8000/api/v1',
+      fetchFn: mockFetch as unknown as typeof fetch,
+    })
+    const adminAdapter = new HttpProductAdapter(client, 'admin')
+
+    const list = await adminAdapter.getProducts()
+    expect(mockFetch).toHaveBeenNthCalledWith(
+      1,
+      'http://localhost:8000/api/v1/admin/products',
+      expect.objectContaining({ method: 'GET' }),
+    )
+    expect(list[0].name_en).toBe('Windows 11 Pro')
+    expect(list[0].name_ar).toBe('ويندوز 11 برو')
+
+    const detail = await adminAdapter.getProductById('00000000-0000-4000-8000-000000000001')
+    expect(mockFetch).toHaveBeenNthCalledWith(
+      2,
+      'http://localhost:8000/api/v1/admin/products/00000000-0000-4000-8000-000000000001',
+      expect.objectContaining({ method: 'GET' }),
+    )
+    expect(detail.description_en).toBe('English desc')
+    expect(detail.description_ar).toBe('وصف بالعربية')
+
+    await adminAdapter.getProducts({ is_active: false, search: 'win' })
+    expect(mockFetch).toHaveBeenNthCalledWith(
+      3,
+      'http://localhost:8000/api/v1/admin/products?is_active=false&search=win',
+      expect.objectContaining({ method: 'GET' }),
+    )
+
+    await adminAdapter.createProduct({
+      name: 'Windows 11 Pro',
+      category_id: '11111111-1111-4000-8000-111111111111',
+      sku: 'OS-WIN11-PRO-RET',
+      base_price: '499.00',
+    })
+    expect(mockFetch).toHaveBeenNthCalledWith(
+      4,
+      'http://localhost:8000/api/v1/admin/products',
+      expect.objectContaining({ method: 'POST' }),
+    )
+
+    await adminAdapter.updateProduct('00000000-0000-4000-8000-000000000001', { is_active: false })
+    expect(mockFetch).toHaveBeenNthCalledWith(
+      5,
+      'http://localhost:8000/api/v1/admin/products/00000000-0000-4000-8000-000000000001',
+      expect.objectContaining({ method: 'PATCH' }),
+    )
+
+    await adminAdapter.deleteProduct('00000000-0000-4000-8000-000000000001')
+    expect(mockFetch).toHaveBeenNthCalledWith(
+      6,
+      'http://localhost:8000/api/v1/admin/products/00000000-0000-4000-8000-000000000001',
+      expect.objectContaining({ method: 'DELETE' }),
     )
   })
 })

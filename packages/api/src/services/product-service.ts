@@ -13,8 +13,11 @@ import type {
 
 export interface ProductFilterParams {
   category?: string
+  is_active?: boolean
+  /** @deprecated Public /products no longer accepts only_active; use is_active in admin scope */
   only_active?: boolean
   is_featured?: boolean
+  search?: string
 }
 
 export interface ProductImageUploadInput {

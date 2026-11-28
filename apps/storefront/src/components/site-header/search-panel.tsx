@@ -24,15 +24,26 @@ export function SearchPanel({
   const { t } = useTranslation(['header', 'nav', 'common'])
 
   const [query, setQuery] = React.useState('')
+  const [debouncedQuery, setDebouncedQuery] = React.useState('')
   const localInputRef = React.useRef<HTMLInputElement | null>(null)
   const inputRef = externalInputRef || localInputRef
   const sheetRef = React.useRef<HTMLDivElement | null>(null)
 
+  const trimmedQuery = query.trim().slice(0, 100)
+
+  React.useEffect(() => {
+    if (!trimmedQuery) return
+    const timer = setTimeout(() => {
+      setDebouncedQuery(trimmedQuery)
+    }, 300)
+    return () => clearTimeout(timer)
+  }, [trimmedQuery])
+
   // Live products matching query through the service layer (only fetch when search is open and query is non-empty)
-  const trimmedQuery = query.trim()
+  const effectiveSearchQuery = trimmedQuery ? debouncedQuery : ''
   const { data: liveResults = [] } = useProducts(
-    trimmedQuery.length > 0 ? { search: trimmedQuery } : undefined,
-    { enabled: isOpen && trimmedQuery.length > 0 },
+    effectiveSearchQuery.length > 0 ? { search: effectiveSearchQuery } : undefined,
+    { enabled: isOpen && effectiveSearchQuery.length > 0 },
   )
 
   // Quick links derived from nav links
@@ -105,6 +116,7 @@ export function SearchPanel({
 
   const handleClear = () => {
     setQuery('')
+    setDebouncedQuery('')
     inputRef.current?.focus()
   }
 
@@ -181,6 +193,7 @@ export function SearchPanel({
                     ref={inputRef}
                     type="search"
                     value={query}
+                    maxLength={100}
                     onChange={(e) => setQuery(e.target.value)}
                     placeholder={t('searchPlaceholder', { ns: 'header' })}
                     aria-label={t('search', { ns: 'header' })}

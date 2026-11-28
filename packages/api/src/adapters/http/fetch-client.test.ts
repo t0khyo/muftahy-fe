@@ -396,4 +396,32 @@ describe('NativeFetchClient', () => {
     })
     expect(onRateLimited).toHaveBeenCalledWith(60)
   })
+
+  it('sends Accept-Language en-US by default and ar-EG when document lang or getLocale is Arabic', async () => {
+    const mockFetch = vi.fn().mockResolvedValue({
+      ok: true,
+      status: 200,
+      headers: new Headers({ 'content-type': 'application/json' }),
+      json: async () => ({ ok: true }),
+    })
+
+    const defaultClient = new NativeFetchClient({
+      baseURL: 'http://localhost:8000/api/v1',
+      fetchFn: mockFetch as unknown as typeof fetch,
+    })
+
+    await defaultClient.request('/products', { skipAuth: true })
+    const defaultHeaders = mockFetch.mock.calls[0][1].headers as Headers
+    expect(defaultHeaders.get('Accept-Language')).toBe('en-US')
+
+    const arClient = new NativeFetchClient({
+      baseURL: 'http://localhost:8000/api/v1',
+      getLocale: () => 'ar',
+      fetchFn: mockFetch as unknown as typeof fetch,
+    })
+
+    await arClient.request('/products', { skipAuth: true })
+    const arHeaders = mockFetch.mock.calls[1][1].headers as Headers
+    expect(arHeaders.get('Accept-Language')).toBe('ar-EG')
+  })
 })

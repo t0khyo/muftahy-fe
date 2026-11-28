@@ -1,4 +1,6 @@
 import { useQuery } from '@tanstack/react-query'
+import { useTranslation } from 'react-i18next'
+import { toBackendLocale } from '@workspace/i18n/config'
 import { getProductService } from '@workspace/api/factory'
 import {
   isUuid,
@@ -23,17 +25,20 @@ export function useProducts(
   filters?: ProductCatalogFilters,
   options?: UseProductsOptions,
 ) {
+  const { i18n } = useTranslation()
+  const locale = toBackendLocale(i18n.language)
   const productService = getProductService()
+  const normalizedSearch = filters?.search?.trim()
+    ? filters.search.trim().slice(0, 100)
+    : undefined
 
   return useQuery<ProductResponse[]>({
-    queryKey:
-      filters?.is_featured !== undefined
-        ? ['products', filters?.category, filters.is_featured]
-        : ['products', filters?.category],
+    queryKey: ['products', locale, filters?.category, filters?.is_featured, normalizedSearch],
     queryFn: () =>
       productService.getProducts({
         category: filters?.category,
         is_featured: filters?.is_featured,
+        ...(normalizedSearch ? { search: normalizedSearch } : {}),
       }),
     enabled: options?.enabled ?? true,
     staleTime: 5 * 60 * 1000,
@@ -42,16 +47,6 @@ export function useProducts(
 
       if (filters?.variant) {
         filtered = filtered.filter((p) => p.variant === filters.variant)
-      }
-
-      if (filters?.search) {
-        const query = filters.search.toLowerCase()
-        filtered = filtered.filter(
-          (p) =>
-            p.name.toLowerCase().includes(query) ||
-            p.sku?.toLowerCase().includes(query) ||
-            (p.description && p.description.toLowerCase().includes(query)),
-        )
       }
 
       if (filters?.sort) {
@@ -70,10 +65,12 @@ export function useProducts(
 }
 
 export function useProduct(slugOrId: string) {
+  const { i18n } = useTranslation()
+  const locale = toBackendLocale(i18n.language)
   const productService = getProductService()
 
   return useQuery<ProductResponse | null>({
-    queryKey: ['product', slugOrId],
+    queryKey: ['product', locale, slugOrId],
     queryFn: async () => {
       if (!slugOrId) return null
       if (isUuid(slugOrId)) {
@@ -87,20 +84,24 @@ export function useProduct(slugOrId: string) {
 }
 
 export function usePublicCategories() {
+  const { i18n } = useTranslation()
+  const locale = toBackendLocale(i18n.language)
   const productService = getProductService()
 
   return useQuery<CategoryResponse[]>({
-    queryKey: ['categories', 'public'],
+    queryKey: ['categories', 'public', locale],
     queryFn: () => productService.getPublicCategories(),
     staleTime: 5 * 60 * 1000,
   })
 }
 
 export function useCategoryBySlug(slug: string) {
+  const { i18n } = useTranslation()
+  const locale = toBackendLocale(i18n.language)
   const productService = getProductService()
 
   return useQuery<CategoryDetailResponse | null>({
-    queryKey: ['categories', 'slug', slug],
+    queryKey: ['categories', 'slug', locale, slug],
     queryFn: async () => {
       if (!slug) return null
       return productService.getCategoryBySlug(slug)
@@ -111,12 +112,14 @@ export function useCategoryBySlug(slug: string) {
 }
 
 export function useRelatedProducts(categorySlug?: string, currentId?: string) {
+  const { i18n } = useTranslation()
+  const locale = toBackendLocale(i18n.language)
   const productService = getProductService()
 
   return useQuery<ProductResponse[]>({
-    queryKey: ['products', 'related', categorySlug, currentId],
+    queryKey: ['products', 'related', locale, categorySlug, currentId],
     queryFn: async () => {
-      const products = await productService.getProducts({ category: categorySlug, only_active: true })
+      const products = await productService.getProducts({ category: categorySlug })
       return products.filter((p) => p.id !== currentId && p.slug !== currentId).slice(0, 4)
     },
     enabled: Boolean(categorySlug),

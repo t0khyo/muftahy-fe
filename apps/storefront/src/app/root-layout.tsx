@@ -1,24 +1,32 @@
 import * as React from 'react'
-import { Navigate, Outlet, useParams } from 'react-router'
+import { Navigate, Outlet, useLocation, useNavigate, useParams } from 'react-router'
 import { useTranslation } from 'react-i18next'
 import {
   applyLanguage,
   detectDeviceLanguage,
+  fromBackendLocale,
   isSupportedLanguage,
   type SupportedLanguage,
 } from '@workspace/i18n/config'
 import { Toaster } from '@workspace/ui/components/sonner'
+import { queryClient } from './query-client'
 import { useTheme } from './theme-context'
+import { useAuth } from '../features/auth/hooks/use-auth'
 import { SiteFooter } from '../components/site-footer/site-footer'
 import { SiteHeader } from '../components/site-header/site-header'
 
 export function RootLayout() {
   const { lang } = useParams<{ lang: string }>()
+  const location = useLocation()
+  const navigate = useNavigate()
   const { i18n } = useTranslation()
   const { theme } = useTheme()
+  const { user, isAuthenticated, isInitializing } = useAuth()
 
   const isValidLang = Boolean(lang && isSupportedLanguage(lang))
   const currentLang: SupportedLanguage = isValidLang ? (lang as SupportedLanguage) : 'en'
+  const prevLangRef = React.useRef<SupportedLanguage>(currentLang)
+  const didCheckInitialAuthRef = React.useRef(false)
 
   if (isValidLang && i18n.language !== currentLang) {
     applyLanguage(currentLang)
@@ -29,6 +37,43 @@ export function RootLayout() {
       applyLanguage(currentLang)
     }
   }, [isValidLang, currentLang])
+
+  // Refresh localized authenticated queries (cart, orders, keys) when language changes
+  React.useEffect(() => {
+    if (!isValidLang) return
+    if (prevLangRef.current !== currentLang) {
+      prevLangRef.current = currentLang
+      void queryClient.invalidateQueries({ queryKey: ['cart'] })
+      void queryClient.invalidateQueries({ queryKey: ['orders'] })
+      void queryClient.invalidateQueries({ queryKey: ['user', 'keys'] })
+    }
+  }, [isValidLang, currentLang])
+
+  // Sync UI language from persisted user.preferred_locale once after initial session hydration
+  React.useEffect(() => {
+    if (isInitializing || didCheckInitialAuthRef.current) return
+    didCheckInitialAuthRef.current = true
+    if (isValidLang && isAuthenticated && user?.preferred_locale) {
+      const preferredLang = fromBackendLocale(user.preferred_locale)
+      if (preferredLang !== currentLang) {
+        applyLanguage(preferredLang)
+        const pathWithoutLang = location.pathname.replace(/^\/(?:ar|en)/, '')
+        navigate(`/${preferredLang}${pathWithoutLang || ''}${location.search}${location.hash}`, {
+          replace: true,
+        })
+      }
+    }
+  }, [
+    isInitializing,
+    isValidLang,
+    isAuthenticated,
+    user?.preferred_locale,
+    currentLang,
+    location.pathname,
+    location.search,
+    location.hash,
+    navigate,
+  ])
 
   if (!isValidLang) {
     return <Navigate to={`/${detectDeviceLanguage()}`} replace />

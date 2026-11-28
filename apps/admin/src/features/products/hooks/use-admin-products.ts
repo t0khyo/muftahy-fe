@@ -1,4 +1,3 @@
-import * as React from 'react'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { ApiClientError } from '@workspace/api/adapters/http/fetch-client'
 import { getProductService } from '@workspace/api/factory'
@@ -34,17 +33,10 @@ export interface BulkProductStatusResult {
 
 export function useAdminProducts(params?: ProductFilterParams) {
   const service = getProductService('admin')
-  const mergedParams = React.useMemo(
-    () => ({
-      only_active: false,
-      ...params,
-    }),
-    [params],
-  )
 
   return useQuery({
-    queryKey: adminProductKeys.list(mergedParams),
-    queryFn: () => service.getProducts(mergedParams),
+    queryKey: adminProductKeys.list(params),
+    queryFn: () => service.getProducts(params),
   })
 }
 

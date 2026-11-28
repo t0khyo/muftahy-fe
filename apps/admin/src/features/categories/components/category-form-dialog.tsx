@@ -74,10 +74,14 @@ function CategoryFormContent({
   const isEditing = Boolean(category)
   const isCodeImmutable = isEditing && (category?.product_count ?? 0) > 0
 
-  const [name, setName] = React.useState(category?.name ?? '')
+  const [name, setName] = React.useState(category?.name_en ?? category?.name ?? '')
+  const [nameAr, setNameAr] = React.useState(category?.name_ar ?? '')
   const [code, setCode] = React.useState(category?.code ?? '')
   const [slug, setSlug] = React.useState(category?.slug ?? '')
-  const [description, setDescription] = React.useState(category?.description ?? '')
+  const [description, setDescription] = React.useState(
+    category?.description_en ?? category?.description ?? '',
+  )
+  const [descriptionAr, setDescriptionAr] = React.useState(category?.description_ar ?? '')
   const [displayOrder, setDisplayOrder] = React.useState<number>(category?.display_order ?? 0)
   const [isActive, setIsActive] = React.useState(category?.is_active ?? true)
   const [errorMsg, setErrorMsg] = React.useState<string | null>(null)
@@ -92,9 +96,30 @@ function CategoryFormContent({
     createMutation.reset()
     updateMutation.reset()
 
-    if (!name.trim()) {
+    const trimmedName = name.trim()
+    if (!trimmedName) {
       setErrorMsg(
         t('admin:feedback.validation.categoryNameRequired', 'Category name is required'),
+      )
+      return
+    }
+    if (trimmedName.length < 2) {
+      setErrorMsg(
+        t(
+          'admin:feedback.validation.categoryNameMinLength',
+          'Category name must be at least 2 characters',
+        ),
+      )
+      return
+    }
+
+    const trimmedNameAr = nameAr.trim()
+    if (trimmedNameAr.length > 0 && trimmedNameAr.length < 2) {
+      setErrorMsg(
+        t(
+          'admin:feedback.validation.categoryNameArMinLength',
+          'Arabic category name must be at least 2 characters',
+        ),
       )
       return
     }
@@ -112,20 +137,24 @@ function CategoryFormContent({
         await updateMutation.mutateAsync({
           id: category.id,
           data: {
-            name: name.trim(),
+            name: trimmedName,
+            name_ar: trimmedNameAr || null,
             code: isCodeImmutable ? undefined : trimmedCode,
             slug: slug.trim() || undefined,
             description: description.trim() || null,
+            description_ar: descriptionAr.trim() || null,
             display_order: displayOrder,
             is_active: isActive,
           },
         })
       } else {
         await createMutation.mutateAsync({
-          name: name.trim(),
+          name: trimmedName,
+          name_ar: trimmedNameAr || null,
           code: trimmedCode,
           slug: slug.trim() || undefined,
-          description: description.trim() || undefined,
+          description: description.trim() || null,
+          description_ar: descriptionAr.trim() || null,
           display_order: displayOrder,
           is_active: isActive,
         })
@@ -143,19 +172,35 @@ function CategoryFormContent({
         error={category ? updateMutation.error : createMutation.error}
       />
 
-      {/* Name */}
-      <Field>
-        <FieldLabel htmlFor="category-name">
-          {t('admin:categories.name', 'Name')} *
-        </FieldLabel>
-        <Input
-          id="category-name"
-          value={name}
-          onChange={(e) => setName(e.target.value)}
-          placeholder="e.g. Operating Systems"
-          required
-        />
-      </Field>
+      {/* Bilingual Names */}
+      <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+        <Field>
+          <FieldLabel htmlFor="category-name">
+            {t('admin:categories.nameEn', 'Name (English)')} *
+          </FieldLabel>
+          <Input
+            id="category-name"
+            dir="ltr"
+            value={name}
+            onChange={(e) => setName(e.target.value)}
+            placeholder="e.g. Operating Systems"
+            required
+          />
+        </Field>
+
+        <Field>
+          <FieldLabel htmlFor="category-name-ar">
+            {t('admin:categories.nameAr', 'Arabic Name')}
+          </FieldLabel>
+          <Input
+            id="category-name-ar"
+            dir="rtl"
+            value={nameAr}
+            onChange={(e) => setNameAr(e.target.value)}
+            placeholder={t('admin:categories.nameArPlaceholder', 'e.g. أنظمة التشغيل')}
+          />
+        </Field>
+      </div>
 
       {/* Code */}
       <Field>
@@ -203,16 +248,31 @@ function CategoryFormContent({
         </p>
       </Field>
 
-      {/* Description */}
+      {/* Bilingual Descriptions */}
       <Field>
         <FieldLabel htmlFor="category-description">
-          {t('admin:categories.description', 'Description')}
+          {t('admin:categories.descriptionEn', 'Description (English)')}
         </FieldLabel>
         <Textarea
           id="category-description"
+          dir="ltr"
           value={description}
           onChange={(e) => setDescription(e.target.value)}
           placeholder="Optional description for search and category pages..."
+          rows={3}
+        />
+      </Field>
+
+      <Field>
+        <FieldLabel htmlFor="category-description-ar">
+          {t('admin:categories.descriptionAr', 'Arabic Description')}
+        </FieldLabel>
+        <Textarea
+          id="category-description-ar"
+          dir="rtl"
+          value={descriptionAr}
+          onChange={(e) => setDescriptionAr(e.target.value)}
+          placeholder={t('admin:categories.descriptionArPlaceholder', 'وصف التصنيف بالعربية (اختياري)...')}
           rows={3}
         />
       </Field>

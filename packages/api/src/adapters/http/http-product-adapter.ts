@@ -21,9 +21,11 @@ import type { NativeFetchClient } from './fetch-client'
 
 export class HttpProductAdapter implements ProductService {
   private readonly client: NativeFetchClient
+  private readonly scope: 'storefront' | 'admin'
 
-  constructor(client: NativeFetchClient) {
+  constructor(client: NativeFetchClient, scope: 'storefront' | 'admin' = 'storefront') {
     this.client = client
+    this.scope = scope
   }
 
   async getProducts(params?: ProductFilterParams): Promise<ProductResponse[]> {
@@ -31,19 +33,27 @@ export class HttpProductAdapter implements ProductService {
     if (params?.category) {
       searchParams.set('category', params.category)
     }
-    if (params?.only_active !== undefined) {
-      searchParams.set('only_active', String(params.only_active))
+    if (this.scope === 'admin') {
+      if (params?.is_active !== undefined) {
+        searchParams.set('is_active', String(params.is_active))
+      } else if (params?.only_active === true) {
+        searchParams.set('is_active', 'true')
+      }
     }
     if (params?.is_featured !== undefined) {
       searchParams.set('is_featured', String(params.is_featured))
     }
+    if (params?.search?.trim()) {
+      searchParams.set('search', params.search.trim().slice(0, 100))
+    }
 
     const query = searchParams.toString()
-    const path = query ? `/products?${query}` : '/products'
+    const basePath = this.scope === 'admin' ? '/admin/products' : '/products'
+    const path = query ? `${basePath}?${query}` : basePath
 
     const raw = await this.client.request<ProductResponse[]>(path, {
       method: 'GET',
-      skipAuth: true,
+      ...(this.scope === 'admin' ? {} : { skipAuth: true }),
     })
     return raw.map((item) => {
       const parsed = productResponseSchema.safeParse(item)
@@ -105,16 +115,18 @@ export class HttpProductAdapter implements ProductService {
   }
 
   async getProductById(id: string): Promise<ProductResponse> {
-    const raw = await this.client.request<ProductResponse>(`/products/${id}`, {
+    const path = this.scope === 'admin' ? `/admin/products/${id}` : `/products/${id}`
+    const raw = await this.client.request<ProductResponse>(path, {
       method: 'GET',
-      skipAuth: true,
+      ...(this.scope === 'admin' ? {} : { skipAuth: true }),
     })
     const parsed = productResponseSchema.safeParse(raw)
     return parsed.success ? parsed.data : ({ ...raw, is_active: raw.is_active ?? true } as ProductResponse)
   }
 
   async createProduct(data: ProductCreateInput): Promise<ProductResponse> {
-    const raw = await this.client.request<ProductResponse>('/products', {
+    const path = this.scope === 'admin' ? '/admin/products' : '/products'
+    const raw = await this.client.request<ProductResponse>(path, {
       method: 'POST',
       body: data,
     })
@@ -123,7 +135,8 @@ export class HttpProductAdapter implements ProductService {
   }
 
   async updateProduct(id: string, data: ProductUpdateInput): Promise<ProductResponse> {
-    const raw = await this.client.request<ProductResponse>(`/products/${id}`, {
+    const path = this.scope === 'admin' ? `/admin/products/${id}` : `/products/${id}`
+    const raw = await this.client.request<ProductResponse>(path, {
       method: 'PATCH',
       body: data,
     })
@@ -132,7 +145,8 @@ export class HttpProductAdapter implements ProductService {
   }
 
   async deleteProduct(id: string): Promise<{ message: string }> {
-    return this.client.request<{ message: string }>(`/products/${id}`, {
+    const path = this.scope === 'admin' ? `/admin/products/${id}` : `/products/${id}`
+    return this.client.request<{ message: string }>(path, {
       method: 'DELETE',
     })
   }

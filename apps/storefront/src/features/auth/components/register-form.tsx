@@ -5,6 +5,7 @@ import { useTranslation } from 'react-i18next'
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router'
 import { Loader2, AlertCircle } from 'lucide-react'
 import { z } from 'zod'
+import { applyLanguage, fromBackendLocale } from '@workspace/i18n/config'
 import { cn } from '@workspace/ui/lib/utils'
 import { Button } from '@workspace/ui/components/button'
 import { Input } from '@workspace/ui/components/input'
@@ -77,8 +78,13 @@ export function RegisterForm({ className, ...props }: RegisterFormProps) {
     onSuccess: async (code) => {
       setServerError(null)
       try {
-        await loginWithGoogle(code)
-        navigate(returnUrl, { replace: true })
+        const profile = await loginWithGoogle(code)
+        const targetLang = profile?.preferred_locale ? fromBackendLocale(profile.preferred_locale) : lang
+        if (targetLang !== lang && (targetLang === 'ar' || targetLang === 'en')) {
+          applyLanguage(targetLang)
+        }
+        const targetUrl = returnUrl.replace(/^\/(?:ar|en)(?=\/|$)/, `/${targetLang}`)
+        navigate(targetUrl, { replace: true })
       } catch (err) {
         setServerError(err instanceof Error ? err.message : t('errors.GENERIC_ERROR'))
       }

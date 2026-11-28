@@ -135,9 +135,13 @@ function ProductEditorForm({
   const [clientError, setClientError] = React.useState<string | null>(null)
 
   // Form State initialized directly from loaded product and categories
-  const [name, setName] = React.useState(product?.name || '')
+  const [name, setName] = React.useState(product?.name_en ?? product?.name ?? '')
+  const [nameAr, setNameAr] = React.useState(product?.name_ar ?? '')
   const [slug, setSlug] = React.useState(product?.slug || '')
-  const [description, setDescription] = React.useState(product?.description || '')
+  const [description, setDescription] = React.useState(
+    product?.description_en ?? product?.description ?? '',
+  )
+  const [descriptionAr, setDescriptionAr] = React.useState(product?.description_ar ?? '')
   const [basePrice, setBasePrice] = React.useState(product?.base_price ? String(product.base_price) : '')
   const [salePrice, setSalePrice] = React.useState(product?.sale_price ? String(product.sale_price) : '')
   const [categoryId, setCategoryId] = React.useState(product?.category?.id || '')
@@ -223,8 +227,25 @@ function ProductEditorForm({
     createMutation.reset()
     updateMutation.reset()
 
-    if (!name.trim()) {
+    const trimmedName = name.trim()
+    if (!trimmedName) {
       setClientError(t('admin:feedback.validation.titleRequired', 'Product title is required'))
+      return
+    }
+    if (trimmedName.length < 2) {
+      setClientError(
+        t('admin:feedback.validation.titleMinLength', 'Product title must be at least 2 characters'),
+      )
+      return
+    }
+    const trimmedNameAr = nameAr.trim()
+    if (trimmedNameAr.length > 0 && trimmedNameAr.length < 2) {
+      setClientError(
+        t(
+          'admin:feedback.validation.titleArMinLength',
+          'Arabic product title must be at least 2 characters',
+        ),
+      )
       return
     }
     if (!basePrice || numBase <= 0) {
@@ -261,9 +282,11 @@ function ProductEditorForm({
         await updateMutation.mutateAsync({
           id: product.id,
           data: {
-            name: name.trim(),
+            name: trimmedName,
+            name_ar: trimmedNameAr || null,
             slug: slug.trim() || undefined,
-            description: description.trim() || undefined,
+            description: description.trim() || null,
+            description_ar: descriptionAr.trim() || null,
             base_price: basePrice.trim(),
             sale_price: salePrice.trim() || null,
             category_id: effectiveCategoryId || undefined,
@@ -276,9 +299,11 @@ function ProductEditorForm({
         })
       } else {
         const newProduct = await createMutation.mutateAsync({
-          name: name.trim(),
+          name: trimmedName,
+          name_ar: trimmedNameAr || null,
           slug: slug.trim() || undefined,
-          description: description.trim() || undefined,
+          description: description.trim() || null,
+          description_ar: descriptionAr.trim() || null,
           base_price: basePrice.trim(),
           sale_price: salePrice.trim() || null,
           category_id: effectiveCategoryId,
@@ -412,19 +437,35 @@ function ProductEditorForm({
               </CardTitle>
             </CardHeader>
             <CardContent className="space-y-4">
-              {/* Product Title */}
-              <Field>
-                <FieldLabel htmlFor="product-name">
-                  {t('admin:productEditor.name', 'Product Title')} *
-                </FieldLabel>
-                <Input
-                  id="product-name"
-                  value={name}
-                  onChange={(e) => setName(e.target.value)}
-                  placeholder={t('admin:productEditor.namePlaceholder', 'e.g. Windows 11 Professional')}
-                  required
-                />
-              </Field>
+              {/* Bilingual Product Titles */}
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <Field>
+                  <FieldLabel htmlFor="product-name">
+                    {t('admin:productEditor.nameEn', 'Product Title (English)')} *
+                  </FieldLabel>
+                  <Input
+                    id="product-name"
+                    dir="ltr"
+                    value={name}
+                    onChange={(e) => setName(e.target.value)}
+                    placeholder={t('admin:productEditor.namePlaceholder', 'e.g. Windows 11 Professional')}
+                    required
+                  />
+                </Field>
+
+                <Field>
+                  <FieldLabel htmlFor="product-name-ar">
+                    {t('admin:productEditor.nameAr', 'Arabic Title')}
+                  </FieldLabel>
+                  <Input
+                    id="product-name-ar"
+                    dir="rtl"
+                    value={nameAr}
+                    onChange={(e) => setNameAr(e.target.value)}
+                    placeholder={t('admin:productEditor.nameArPlaceholder', 'مثال: ويندوز 11 بروفيشنال')}
+                  />
+                </Field>
+              </div>
 
               {/* URL Slug */}
               <Field>
@@ -457,18 +498,36 @@ function ProductEditorForm({
                 </div>
               </Field>
 
-              {/* Description */}
+              {/* Bilingual Descriptions */}
               <Field>
                 <FieldLabel htmlFor="product-description">
-                  {t('admin:productEditor.description', 'Description')}
+                  {t('admin:productEditor.descriptionEn', 'Description (English)')}
                 </FieldLabel>
                 <Textarea
                   id="product-description"
+                  dir="ltr"
                   value={description}
                   onChange={(e) => setDescription(e.target.value)}
                   placeholder={t(
                     'admin:productEditor.descriptionPlaceholder',
                     'Detailed product license and usage terms...',
+                  )}
+                  rows={4}
+                />
+              </Field>
+
+              <Field>
+                <FieldLabel htmlFor="product-description-ar">
+                  {t('admin:productEditor.descriptionAr', 'Arabic Description')}
+                </FieldLabel>
+                <Textarea
+                  id="product-description-ar"
+                  dir="rtl"
+                  value={descriptionAr}
+                  onChange={(e) => setDescriptionAr(e.target.value)}
+                  placeholder={t(
+                    'admin:productEditor.descriptionArPlaceholder',
+                    'تفاصيل رخصة المنتج وشروط الاستخدام بالعربية...',
                   )}
                   rows={4}
                 />

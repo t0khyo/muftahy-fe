@@ -165,5 +165,49 @@ describe('ProductEditorPage', () => {
     expect(alert).toBeInTheDocument()
     expect(alert).toHaveTextContent('SKU already exists')
   })
+
+  it('binds explicit bilingual fields (name_en, name_ar, description_en, description_ar) and submits them on save', async () => {
+    const updateProduct = vi.fn().mockResolvedValue(mockProduct)
+    const bilingualProduct: ProductResponse = {
+      ...mockProduct,
+      name: 'ويندوز 11 برو',
+      name_en: 'Windows 11 Professional',
+      name_ar: 'ويندوز 11 برو',
+      description: 'وصف عربي للمنتج',
+      description_en: 'Pro edition key',
+      description_ar: 'وصف عربي للمنتج',
+    }
+
+    vi.spyOn(apiFactory, 'getProductService').mockReturnValue({
+      getAdminCategories: vi.fn().mockResolvedValue(mockCategories),
+      getProductById: vi.fn().mockResolvedValue(bilingualProduct),
+      updateProduct,
+    } as unknown as ProductService)
+
+    renderEditor('prod-123')
+
+    const enTitleInput = await screen.findByLabelText(/product title/i)
+    const arTitleInput = screen.getByLabelText(/arabic title/i)
+    const arDescInput = screen.getByLabelText(/arabic description/i)
+
+    expect(enTitleInput).toHaveValue('Windows 11 Professional')
+    expect(arTitleInput).toHaveValue('ويندوز 11 برو')
+    expect(arDescInput).toHaveValue('وصف عربي للمنتج')
+
+    fireEvent.change(arTitleInput, { target: { value: 'ويندوز 11 محدث' } })
+    fireEvent.click(screen.getByRole('button', { name: /save product/i }))
+
+    await waitFor(() => {
+      expect(updateProduct).toHaveBeenCalledWith(
+        'prod-123',
+        expect.objectContaining({
+          name: 'Windows 11 Professional',
+          name_ar: 'ويندوز 11 محدث',
+          description: 'Pro edition key',
+          description_ar: 'وصف عربي للمنتج',
+        }),
+      )
+    })
+  })
 })
 

@@ -6,9 +6,9 @@ export interface AuthContextValue {
   isAuthenticated: boolean
   isLoading: boolean
   isInitializing: boolean
-  login: (credentials: LoginRequest) => Promise<void>
+  login: (credentials: LoginRequest) => Promise<UserProfile>
   register: (payload: RegisterRequest) => Promise<{ autoLoginFailed: boolean }>
-  loginWithGoogle: (code: string) => Promise<void>
+  loginWithGoogle: (code: string) => Promise<UserProfile>
   logout: () => Promise<void>
   refreshProfile: () => Promise<UserProfile | null>
 }
@@ -18,9 +18,13 @@ export const defaultAuthContextValue: AuthContextValue = {
   isAuthenticated: false,
   isLoading: false,
   isInitializing: false,
-  login: async () => {},
+  login: async () => {
+    throw new Error('AuthProvider not mounted')
+  },
   register: async () => ({ autoLoginFailed: false }),
-  loginWithGoogle: async () => {},
+  loginWithGoogle: async () => {
+    throw new Error('AuthProvider not mounted')
+  },
   logout: async () => {},
   refreshProfile: async () => null,
 }

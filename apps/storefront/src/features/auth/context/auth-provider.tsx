@@ -93,7 +93,7 @@ export function AuthProvider({ children }: AuthProviderProps) {
   }, [tokenStorage, refreshProfile])
 
   const login = React.useCallback(
-    async (credentials: LoginRequest): Promise<void> => {
+    async (credentials: LoginRequest): Promise<UserProfile> => {
       setIsLoading(true)
       try {
         const tokens = await authService.login(credentials)
@@ -101,6 +101,7 @@ export function AuthProvider({ children }: AuthProviderProps) {
         const profile = await userService.getProfile()
         setUser(profile)
         setIsAuthenticated(true)
+        return profile
       } finally {
         setIsLoading(false)
       }
@@ -136,7 +137,7 @@ export function AuthProvider({ children }: AuthProviderProps) {
   )
 
   const loginWithGoogle = React.useCallback(
-    async (code: string): Promise<void> => {
+    async (code: string): Promise<UserProfile> => {
       setIsLoading(true)
       try {
         const tokens = await authService.loginWithGoogle({ code })
@@ -144,6 +145,7 @@ export function AuthProvider({ children }: AuthProviderProps) {
         const profile = await userService.getProfile()
         setUser(profile)
         setIsAuthenticated(true)
+        return profile
       } finally {
         setIsLoading(false)
       }

@@ -69,8 +69,8 @@ export function ListingToolbar({
       clearTimeout(debounceRef.current)
     }
     debounceRef.current = setTimeout(() => {
-      onSearchChange?.(nextValue.trim() || undefined)
-    }, 200)
+      onSearchChange?.(nextValue.trim().slice(0, 100) || undefined)
+    }, 350)
   }
 
   const handleClearSearch = () => {
@@ -133,6 +133,7 @@ export function ListingToolbar({
             <Input
               type="search"
               value={searchDraft}
+              maxLength={100}
               onChange={handleSearchInputChange}
               onKeyDown={handleSearchKeyDown}
               placeholder={t('listing.searchPlaceholder', {

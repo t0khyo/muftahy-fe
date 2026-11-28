@@ -138,7 +138,7 @@ class ServiceRegistry {
         app === 'admin'
           ? this.createClient('admin', opts?.baseURL)
           : this.createPublicClient(app, opts?.baseURL)
-      service = new HttpProductAdapter(client)
+      service = new HttpProductAdapter(client, app)
       this.productServices.set(key, service)
     }
     return service

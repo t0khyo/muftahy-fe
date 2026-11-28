@@ -143,5 +143,58 @@ describe('AdminCategoriesPage', () => {
       expect(errorSpy).toHaveBeenCalledTimes(1)
     })
   })
+
+  it('populates bilingual fields from name_en/name_ar and submits bilingual payload on save', async () => {
+    const updateCategory = vi.fn().mockResolvedValue({
+      ...mockCategories[0],
+      name: 'Systems',
+      name_en: 'Systems',
+      name_ar: 'الأنظمة',
+      description_en: 'English summary',
+      description_ar: 'ملخص عربي',
+    })
+    vi.spyOn(apiFactory, 'getProductService').mockReturnValue({
+      getAdminCategories: vi.fn().mockResolvedValue([
+        {
+          ...mockCategories[0],
+          name: 'أنظمة التشغيل',
+          name_en: 'Operating Systems',
+          name_ar: 'أنظمة التشغيل',
+          description: 'وصف عربي قديم',
+          description_en: 'Windows and other desktop OS licenses',
+          description_ar: 'وصف عربي قديم',
+        },
+      ]),
+      updateCategory,
+    } as unknown as ProductService)
+
+    renderPage()
+
+    await waitFor(() => {
+      expect(screen.getByText('أنظمة التشغيل')).toBeInTheDocument()
+    })
+
+    const editButtons = screen.getAllByRole('button', { name: /edit category/i })
+    fireEvent.click(editButtons[0])
+
+    const dialog = await screen.findByRole('dialog')
+    const enNameInput = within(dialog).getByLabelText(/name \(english\)/i)
+    const arNameInput = within(dialog).getByLabelText(/arabic name/i)
+    expect(enNameInput).toHaveValue('Operating Systems')
+    expect(arNameInput).toHaveValue('أنظمة التشغيل')
+
+    fireEvent.change(enNameInput, { target: { value: 'Systems' } })
+    fireEvent.change(arNameInput, { target: { value: 'الأنظمة' } })
+    fireEvent.click(within(dialog).getByRole('button', { name: /save category/i }))
+
+    await waitFor(() => {
+      expect(updateCategory).toHaveBeenCalledWith('cat-1', expect.objectContaining({
+        name: 'Systems',
+        name_ar: 'الأنظمة',
+        description: 'Windows and other desktop OS licenses',
+        description_ar: 'وصف عربي قديم',
+      }))
+    })
+  })
 })
 

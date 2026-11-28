@@ -90,6 +90,8 @@ export function AdminCategoriesPage() {
       items = items.filter(
         (c) =>
           c.name.toLowerCase().includes(q) ||
+          (c.name_en && c.name_en.toLowerCase().includes(q)) ||
+          (c.name_ar && c.name_ar.toLowerCase().includes(q)) ||
           c.code.toLowerCase().includes(q) ||
           c.slug.toLowerCase().includes(q),
       )

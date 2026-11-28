@@ -118,6 +118,15 @@ describe("ProductCard", () => {
                 p.category.name === filter.category
             )
           }
+          if (filter?.search) {
+            const q = filter.search.toLowerCase()
+            prods = prods.filter(
+              (p) =>
+                p.name.toLowerCase().includes(q) ||
+                p.sku.toLowerCase().includes(q) ||
+                (p.description && p.description.toLowerCase().includes(q))
+            )
+          }
           return Promise.resolve(prods)
         }),
       getPublicCategories: vi.fn().mockResolvedValue([

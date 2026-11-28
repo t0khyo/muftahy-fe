@@ -8,6 +8,18 @@ export const SUPPORTED_LANGUAGES = ['ar', 'en'] as const
 export const DEFAULT_LANGUAGE: SupportedLanguage = 'en'
 export const DEFAULT_NAMESPACE = 'common'
 
+export type BackendLocale = 'en-US' | 'ar-EG'
+
+export const toBackendLocale = (lang?: string | null): BackendLocale => {
+  const cleaned = lang?.trim().toLowerCase().replace('_', '-') ?? ''
+  return cleaned === 'ar' || cleaned.startsWith('ar-') ? 'ar-EG' : 'en-US'
+}
+
+export const fromBackendLocale = (locale?: string | null): SupportedLanguage => {
+  const cleaned = locale?.trim().toLowerCase().replace('_', '-') ?? ''
+  return cleaned === 'ar' || cleaned.startsWith('ar-') ? 'ar' : 'en'
+}
+
 export const resources = {
   ar,
   en,
@@ -73,6 +85,13 @@ if (!i18n.isInitialized) {
     react: {
       useSuspense: false,
     },
+  })
+
+  i18n.on('languageChanged', (lng) => {
+    if (typeof document !== 'undefined' && isSupportedLanguage(lng)) {
+      document.documentElement.lang = lng
+      document.documentElement.dir = lng === 'ar' ? 'rtl' : 'ltr'
+    }
   })
 
   if (typeof document !== 'undefined') {
