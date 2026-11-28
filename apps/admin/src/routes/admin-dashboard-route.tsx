@@ -330,12 +330,32 @@ export function AdminDashboardRoute() {
         {/* Preorders Queue */}
         <Card className="border-border/80 shadow-none">
           <CardHeader className="text-start pb-4 border-b border-border/40">
-            <CardTitle className="text-base font-bold tracking-tight">
-              {t('admin:dashboard.preorderBacklog', 'Preorder Backlog')}
-            </CardTitle>
-            <CardDescription className="text-xs text-muted-foreground mt-0.5">
-              {t('admin:dashboard.preorderBacklogDesc', 'Awaiting supplier stock release')}
-            </CardDescription>
+            <div className="flex items-center justify-between gap-2">
+              <div>
+                <CardTitle className="text-base font-bold tracking-tight flex items-center gap-2">
+                  {t('admin:dashboardMetrics.preorderBacklog', 'Preorder Backlog')}
+                  {preorders && preorders.total_pending_preorders > 0 && (
+                    <Badge variant="secondary" className="text-[10px] font-mono tabular-nums font-bold border border-border/40">
+                      {t('admin:dashboardMetrics.preorderKeysNeeded', {
+                        count: preorders.total_pending_preorders,
+                        defaultValue: '{{count}} keys needed',
+                      })}
+                    </Badge>
+                  )}
+                </CardTitle>
+                <CardDescription className="text-xs text-muted-foreground mt-0.5">
+                  {t('admin:dashboardMetrics.preorderBacklogDesc', 'Awaiting supplier stock release')}
+                </CardDescription>
+              </div>
+              {preorders && preorders.total_pending_preorders > 0 && (
+                <Link to={`/${lang}/orders?tab=awaiting_keys`}>
+                  <Button variant="ghost" size="sm" className="gap-1.5 text-xs font-medium hover:text-foreground shrink-0">
+                    <span>{t('admin:dashboardMetrics.viewWaitingOrders', 'View Waiting Orders')}</span>
+                    <ArrowUpRight className="size-3.5" />
+                  </Button>
+                </Link>
+              )}
+            </div>
           </CardHeader>
           <CardContent className="pt-5">
             {preordersError && (!preorders || preordersPlaceholder) ? (
@@ -348,12 +368,12 @@ export function AdminDashboardRoute() {
             ) : !preorders || preorders.per_product_preorders.length === 0 ? (
               <Empty className="h-48 border-0 bg-transparent py-8">
                 <EmptyTitle className="text-xs text-muted-foreground">
-                  {t('admin:dashboard.noPendingPreorders', 'No pending preorders awaiting release.')}
+                  {t('admin:dashboardMetrics.noPendingPreorders', 'No pending preorders awaiting release.')}
                 </EmptyTitle>
               </Empty>
             ) : (
-              <div className="space-y-2.5">
-                {preorders.per_product_preorders.slice(0, 5).map((po) => (
+              <div className="space-y-2.5 max-h-72 overflow-y-auto">
+                {preorders.per_product_preorders.map((po) => (
                   <div
                     key={po.product_id}
                     className="flex items-center justify-between rounded-lg border border-border/60 p-3 text-xs transition-colors hover:bg-muted/30"
@@ -361,12 +381,30 @@ export function AdminDashboardRoute() {
                     <div className="grid gap-0.5 text-start min-w-0 me-2">
                       <span className="font-semibold text-foreground truncate">{po.product_name}</span>
                       <span className="text-[10px] text-muted-foreground font-mono">
-                        {po.oldest_preorder_age_hours}h backlog age
+                        {t('admin:dashboardMetrics.backlogAgeHours', {
+                          hours: po.oldest_preorder_age_hours,
+                          defaultValue: '{{hours}}h backlog age',
+                        })}
                       </span>
                     </div>
-                    <Badge variant="secondary" className="text-[11px] font-mono tabular-nums shrink-0 font-bold border border-border/40">
-                      {po.count} queued
-                    </Badge>
+                    <div className="flex items-center gap-1.5 shrink-0">
+                      <Badge variant="secondary" className="text-[11px] font-mono tabular-nums font-bold border border-border/40">
+                        {t('admin:dashboardMetrics.queuedCount', {
+                          count: po.count,
+                          defaultValue: '{{count}} queued',
+                        })}
+                      </Badge>
+                      <Link to={`/${lang}/inventory?product=${po.product_id}&import=1`}>
+                        <Button
+                          variant="ghost"
+                          size="sm"
+                          className="h-7 gap-1 text-xs font-medium text-primary hover:text-primary cursor-pointer"
+                        >
+                          <Upload className="size-3" />
+                          <span>{t('admin:inventoryModule.importKeys', 'Import Keys')}</span>
+                        </Button>
+                      </Link>
+                    </div>
                   </div>
                 ))}
               </div>

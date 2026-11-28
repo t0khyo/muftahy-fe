@@ -8,6 +8,9 @@ import type {
 import type { ListKeysParams } from '@workspace/api/services/inventory-service'
 import type { FeedbackDescriptor } from '../../../lib/api-feedback'
 import { useAdminMutation } from '../../../hooks/use-admin-mutation'
+import { dashboardKeys } from '../../dashboard/hooks/use-admin-dashboard'
+import { adminOrderKeys } from '../../orders/hooks/use-admin-orders'
+import { adminProductKeys } from '../../products/hooks/use-admin-products'
 
 export const inventoryKeys = {
   all: ['admin', 'inventory'] as const,
@@ -58,6 +61,11 @@ export function useKeyBatchImport(options?: { errorMode?: 'toast' | 'inline' }) 
       queryClient.invalidateQueries({
         queryKey: inventoryKeys.keys({ productId: variables.product_id }),
       })
+      // Invalidate dashboard and orders: key import may have auto-fulfilled preorders
+      queryClient.invalidateQueries({ queryKey: dashboardKeys.preorders() })
+      queryClient.invalidateQueries({ queryKey: dashboardKeys.overview() })
+      queryClient.invalidateQueries({ queryKey: adminOrderKeys.all })
+      queryClient.invalidateQueries({ queryKey: adminProductKeys.all })
     },
     feedback: {
       errorMode: options?.errorMode,

@@ -7,6 +7,7 @@ import { ApiClientError } from '@workspace/api/adapters/http/fetch-client'
 import * as apiFactory from '@workspace/api/factory'
 import type { InventoryService } from '@workspace/api/services/inventory-service'
 import type { ProductService } from '@workspace/api/services/product-service'
+import type { AdminDashboardService } from '@workspace/api/services/admin-dashboard-service'
 import { toast } from '@workspace/ui/components/sonner'
 import { createAdminQueryClient } from '../../../app/query-client'
 import { KeyBatchImportSheet } from './key-batch-import-sheet'
@@ -82,6 +83,20 @@ describe('KeyBatchImportSheet', () => {
         },
       ]),
     } as unknown as ProductService)
+
+    vi.spyOn(apiFactory, 'getAdminDashboardService').mockReturnValue({
+      getPreorders: vi.fn().mockResolvedValue({
+        total_pending_preorders: 2,
+        per_product_preorders: [
+          {
+            product_id: 'prod-1',
+            product_name: 'Windows 11 Pro',
+            count: 2,
+            oldest_preorder_age_hours: 4,
+          },
+        ],
+      }),
+    } as unknown as AdminDashboardService)
   })
 
   it('renders inline FormErrorAlert on 422 without leaking key serials to alert or toast', async () => {
@@ -149,5 +164,20 @@ describe('KeyBatchImportSheet', () => {
     expect(handleOpenChange).not.toHaveBeenCalledWith(false)
     expect(warningSpy).toHaveBeenCalledTimes(1)
     expect(String(warningSpy.mock.calls[0]?.[0])).not.toContain('SECRET-FAIL-0002')
+  })
+
+  it('displays pending preorder auto-fulfillment notice for the selected product', async () => {
+    const queryClient = createAdminQueryClient()
+    render(
+      <I18nextProvider i18n={i18n}>
+        <QueryClientProvider client={queryClient}>
+          <KeyBatchImportSheet open={true} onOpenChange={vi.fn()} defaultProductId="prod-1" />
+        </QueryClientProvider>
+      </I18nextProvider>
+    )
+
+    expect(
+      await screen.findByText(/2 preorders are waiting — newly imported keys will auto-fulfill oldest orders first/i)
+    ).toBeInTheDocument()
   })
 })

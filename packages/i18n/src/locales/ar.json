@@ -962,7 +962,15 @@
       "salesTrend": "حركة المبيعات (بالجنيه)",
       "preorderWatch": "الطلبات المسبقة المعلقة",
       "oldestWaitingOrder": "أقدم طلب: منذ {{hours}} ساعة",
-      "noLowStock": "مستويات المخزون كافية"
+      "noLowStock": "مستويات المخزون كافية",
+      "preorderBacklog": "الطلبات المسبقة المعلقة",
+      "preorderBacklogDesc": "بانتظار استيراد مفاتيح جديدة",
+      "noPendingPreorders": "لا توجد طلبات مسبقة معلقة حالياً.",
+      "preorderKeysNeeded_one": "{{count}} مفتاح مطلوب",
+      "preorderKeysNeeded_other": "{{count}} مفتاح مطلوب",
+      "viewWaitingOrders": "عرض الطلبات المعلقة",
+      "backlogAgeHours": "أقدم طلب منذ {{hours}} ساعة",
+      "queuedCount": "{{count}} بالانتظار"
     },
     "ordersModule": {
       "startReview": "بدء المراجعة",
@@ -978,7 +986,13 @@
       "rejectRefund": "إيصال وهمي / استرجاع",
       "refundItem": "استرجاع عنصر",
       "gatewayFee": "رسوم بوابة الدفع (جنيه)",
-      "preorderConverted": "تم تحويل الطلب لطلب مسبق لنفاد المخزون الفوري"
+      "preorderConverted": "تم تحويل الطلب لطلب مسبق لنفاد المخزون الفوري",
+      "awaitingKeysTab": "بانتظار المفاتيح",
+      "awaitingKeysCount_one": "{{count}} بانتظار المفتاح",
+      "awaitingKeysCount_other": "{{count}} بانتظار المفاتيح",
+      "preorderAwaitingKey": "طلب مسبق · بانتظار المفتاح",
+      "preorderFulfilled": "طلب مسبق · تم التسليم",
+      "importKeysForProduct": "استيراد مفاتيح"
     },
     "inventoryModule": {
       "importKeys": "استيراد مفاتيح",
@@ -1008,7 +1022,11 @@
       "cancelReasonRequired": "سبب الإلغاء مطلوب عند تحويل حالة المفتاح إلى ملغي.",
       "targetProduct": "المنتج",
       "serialCode": "كود التفعيل",
-      "terminalStatusNotice": "المفتاح في حالة نهائية ({{status}}) ولا يمكن تعديل حالته."
+      "terminalStatusNotice": "المفتاح في حالة نهائية ({{status}}) ولا يمكن تعديل حالته.",
+      "preorderDemandTitle": "الطلبات المسبقة المعلقة",
+      "preorderDemandDesc": "هذه المنتجات لديها طلبات معتمدة تنتظر مفاتيح.",
+      "waitingPreordersNotice_one": "{{count}} طلب مسبق بانتظار — المفاتيح المستوردة ستُسند تلقائياً للطلبات الأقدم أولاً.",
+      "waitingPreordersNotice_other": "{{count}} طلبات مسبقة بانتظار — المفاتيح المستوردة ستُسند تلقائياً للطلبات الأقدم أولاً."
     },
     "ticketsModule": {
       "resolveTicket": "حل التذكرة",

@@ -1,5 +1,5 @@
 import * as React from 'react'
-import { useParams, useNavigate } from 'react-router'
+import { useParams, useNavigate, useSearchParams } from 'react-router'
 import { useTranslation } from 'react-i18next'
 import {
   ShoppingCart,
@@ -7,6 +7,7 @@ import {
   Eye,
   Copy,
   MessageSquare,
+  KeyRound,
 } from 'lucide-react'
 import { useAdminOrders } from '../features/orders/hooks/use-admin-orders'
 import { type OrderResponse, type OrderStatus } from '@workspace/domain/schemas/order'
@@ -46,11 +47,12 @@ import { DataTablePagination } from '../components/data-table/data-table-paginat
 import { useDataTableSort } from '../hooks/use-data-table-sort'
 import { useDataTablePagination } from '../hooks/use-data-table-pagination'
 
-const STATUS_FILTERS: { label: string; value: string }[] = [
+const STATUS_FILTERS: { label: string; labelKey?: string; value: string }[] = [
   { label: 'All Orders', value: 'all' },
   { label: 'Review Queue', value: 'payment_uploaded,under_review' },
   { label: 'Pending Payment', value: 'pending_payment' },
   { label: 'Approved', value: 'approved' },
+  { label: 'Awaiting Keys', labelKey: 'admin:ordersModule.awaitingKeysTab', value: 'awaiting_keys' },
   { label: 'Cancelled / Rejected', value: 'auto_cancelled,rejected_refund' },
 ]
 
@@ -58,30 +60,60 @@ export function AdminOrdersRoute() {
   const { lang = 'en' } = useParams<{ lang: string }>()
   const navigate = useNavigate()
   const { t } = useTranslation(['admin'])
+  const [searchParams, setSearchParams] = useSearchParams()
 
-  const [selectedStatus, setSelectedStatus] = React.useState<string>('all')
-  const [searchQuery, setSearchQuery] = React.useState('')
+  const selectedStatus = searchParams.get('tab') ?? 'all'
+  const [searchQuery, setSearchQuery] = React.useState(
+    () => searchParams.get('search') ?? ''
+  )
+
+  const handleStatusChange = React.useCallback(
+    (val: string) => {
+      setSearchParams(
+        (prev) => {
+          const next = new URLSearchParams(prev)
+          if (val === 'all') next.delete('tab')
+          else next.set('tab', val)
+          return next
+        },
+        { replace: true }
+      )
+    },
+    [setSearchParams]
+  )
   const [activeReviewOrder, setActiveReviewOrder] = React.useState<OrderResponse | null>(null)
   const [reviewDialogOpen, setReviewDialogOpen] = React.useState(false)
 
+  // For "awaiting_keys" we query approved orders and post-filter client-side
+  const apiStatus = selectedStatus === 'awaiting_keys' ? 'approved' : selectedStatus === 'all' ? undefined : selectedStatus
+
   const { data, isLoading, isError, error, refetch, isFetching, isPlaceholderData } = useAdminOrders({
-    status: selectedStatus === 'all' ? undefined : selectedStatus,
+    status: apiStatus,
     limit: 50,
   })
 
   const orders = data?.items
 
   const filteredOrders = React.useMemo(() => {
-    const list = orders || []
+    let list = orders || []
+
+    // Client-side post-filter for "awaiting_keys" virtual tab
+    if (selectedStatus === 'awaiting_keys') {
+      list = list.filter((o) =>
+        o.items.some((it) => it.is_preorder && !it.key_serial && !it.is_refunded)
+      )
+    }
+
     if (!searchQuery.trim()) return list
     const query = searchQuery.toLowerCase().trim()
     return list.filter(
       (o) =>
         o.id.toLowerCase().includes(query) ||
         o.reference_code.toLowerCase().includes(query) ||
-        (o.payment_method && o.payment_method.toLowerCase().includes(query))
+        (o.payment_method && o.payment_method.toLowerCase().includes(query)) ||
+        o.items.some((it) => it.product_name?.toLowerCase().includes(query))
     )
-  }, [orders, searchQuery])
+  }, [orders, searchQuery, selectedStatus])
 
   const { sortedItems, sortConfig, toggleSort } = useDataTableSort<OrderResponse>(
     filteredOrders,
@@ -117,16 +149,20 @@ export function AdminOrdersRoute() {
       const statusItem = STATUS_FILTERS.find((s) => s.value === selectedStatus)
       chips.push({
         id: 'status',
-        label: statusItem ? statusItem.label : selectedStatus,
-        onRemove: () => setSelectedStatus('all'),
+        label: statusItem
+          ? statusItem.labelKey
+            ? t(statusItem.labelKey, statusItem.label)
+            : statusItem.label
+          : selectedStatus,
+        onRemove: () => handleStatusChange('all'),
       })
     }
     return chips
-  }, [searchQuery, selectedStatus])
+  }, [searchQuery, selectedStatus, handleStatusChange, t])
 
   const handleResetAllFilters = () => {
     setSearchQuery('')
-    setSelectedStatus('all')
+    handleStatusChange('all')
   }
 
   const getStatusBadgeVariant = (status: OrderStatus) => {
@@ -171,13 +207,13 @@ export function AdminOrdersRoute() {
           <Tabs
             value={selectedStatus}
             onValueChange={(val) => {
-              if (val) setSelectedStatus(val)
+              if (val) handleStatusChange(val)
             }}
           >
             <TabsList className="h-8">
               {STATUS_FILTERS.map((tab) => (
                 <TabsTrigger key={tab.value} value={tab.value} className="text-xs whitespace-nowrap">
-                  {tab.label}
+                  {tab.labelKey ? t(tab.labelKey, tab.label) : tab.label}
                 </TabsTrigger>
               ))}
             </TabsList>
@@ -300,6 +336,10 @@ export function AdminOrdersRoute() {
                     const totalNum = order.total_egp
                     const isNeedsReview =
                       order.status === 'payment_uploaded' || order.status === 'under_review'
+                    const awaitingKeyItems = order.items.filter(
+                      (it) => it.is_preorder && !it.key_serial && !it.is_refunded
+                    )
+                    const hasAwaitingKeys = awaitingKeyItems.length > 0
 
                     return (
                       <TableRow
@@ -316,8 +356,13 @@ export function AdminOrdersRoute() {
                           </Badge>
                         </TableCell>
                         <TableCell className="text-end text-xs text-muted-foreground px-3 py-3.5 font-mono tabular-nums">
-                          {order.items.length}{' '}
-                          {order.items.length === 1 ? 'item' : 'items'}
+                          <span>{order.items.length}{' '}{order.items.length === 1 ? 'item' : 'items'}</span>
+                          {hasAwaitingKeys && (
+                            <Badge variant="outline" className="ms-1.5 text-[9px] py-0 font-mono border-warning/40 text-warning bg-warning/10 inline-flex items-center gap-0.5">
+                              <KeyRound className="size-2.5" />
+                              {t('admin:ordersModule.awaitingKeysCount', { count: awaitingKeyItems.length })}
+                            </Badge>
+                          )}
                         </TableCell>
                         <TableCell className="text-end font-mono text-xs font-semibold tabular-nums px-3 py-3.5">
                           {formatMoney(totalNum, { currency: 'EGP', locale: lang })}

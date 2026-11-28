@@ -1,4 +1,5 @@
 import * as React from 'react'
+import { Link, useParams } from 'react-router'
 import {
   Dialog,
   DialogContent,
@@ -32,6 +33,8 @@ import {
   ZoomIn,
   ZoomOut,
   Loader2,
+  KeyRound,
+  Upload,
 } from 'lucide-react'
 import { AdminQueryError } from '../../../components/feedback/admin-query-error'
 import { FormErrorAlert } from '../../../components/feedback/form-error-alert'
@@ -66,6 +69,7 @@ function ReceiptReviewDialogContent({
   onOpenChange: (open: boolean) => void
 }) {
   const { t, i18n } = useTranslation(['admin'])
+  const { lang = 'en' } = useParams<{ lang: string }>()
   const reviewMutation = useReviewOrder({ errorMode: 'inline' })
   const refundMutation = useRefundOrderItem({ errorMode: 'inline' })
 
@@ -339,6 +343,33 @@ function ReceiptReviewDialogContent({
                       {it.is_refunded && (
                         <Badge variant="destructive" className="ms-1.5 text-[10px] py-0">Refunded</Badge>
                       )}
+                      {it.is_preorder && !it.key_serial && !it.is_refunded && (
+                        <>
+                          <Badge variant="outline" className="ms-1.5 text-[10px] py-0 border-warning/40 text-warning bg-warning/10">
+                            {t('admin:ordersModule.preorderAwaitingKey', 'Preorder · Awaiting Key')}
+                          </Badge>
+                          <Link
+                            to={`/${lang}/inventory?product=${it.product_id}&import=1`}
+                            onClick={() => onOpenChange(false)}
+                          >
+                            <Button
+                              type="button"
+                              variant="ghost"
+                              size="xs"
+                              className="text-[10px] text-primary h-6 px-1.5 ms-1 gap-1"
+                            >
+                              <Upload className="size-2.5" />
+                              {t('admin:ordersModule.importKeysForProduct', 'Import Keys')}
+                            </Button>
+                          </Link>
+                        </>
+                      )}
+                      {it.is_preorder && it.key_serial && !it.is_refunded && (
+                        <Badge variant="outline" className="ms-1.5 text-[10px] py-0 border-success/30 text-success bg-success/10">
+                          <KeyRound className="size-2.5 me-1" />
+                          {t('admin:ordersModule.preorderFulfilled', 'Preorder · Fulfilled')}
+                        </Badge>
+                      )}
                     </div>
                     <div className="flex items-center gap-2">
                       <span className="font-mono">
@@ -441,45 +472,57 @@ function ReceiptReviewDialogContent({
 
         {/* Action Controls */}
         <div className="flex flex-col-reverse sm:flex-row items-stretch sm:items-center justify-between gap-3 pt-4 border-t border-border mt-6">
-          <div className="flex gap-2">
-            <Button
-              type="button"
-              variant="destructive"
-              size="sm"
-              onClick={() => setRejectMode('wrong_amount')}
-              disabled={reviewMutation.isPending || rejectMode !== null}
-              className="gap-1 text-xs"
-            >
-              <XCircle className="size-3.5" />
-              {t('admin.ordersModule.rejectWrongAmount', 'Wrong Amount')}
-            </Button>
-            <Button
-              type="button"
-              variant="outline"
-              size="sm"
-              onClick={() => setRejectMode('refund')}
-              disabled={reviewMutation.isPending || rejectMode !== null}
-              className="gap-1 text-xs text-destructive border-destructive/30 hover:bg-destructive/10"
-            >
-              <AlertTriangle className="size-3.5" />
-              {t('admin.ordersModule.rejectRefund', 'Refuse / Fraud')}
-            </Button>
-          </div>
+          {(['completed', 'approved', 'rejected_refund', 'refunded', 'auto_cancelled', 'cancelled'] as const).includes(
+            order.status as 'completed' | 'approved' | 'rejected_refund' | 'refunded' | 'auto_cancelled' | 'cancelled'
+          ) ? (
+            <div className="flex justify-end w-full">
+              <Button variant="outline" size="sm" onClick={() => onOpenChange(false)}>
+                {t('admin.common.cancel', 'Close')}
+              </Button>
+            </div>
+          ) : (
+            <>
+              <div className="flex gap-2">
+                <Button
+                  type="button"
+                  variant="destructive"
+                  size="sm"
+                  onClick={() => setRejectMode('wrong_amount')}
+                  disabled={reviewMutation.isPending || rejectMode !== null}
+                  className="gap-1 text-xs"
+                >
+                  <XCircle className="size-3.5" />
+                  {t('admin.ordersModule.rejectWrongAmount', 'Wrong Amount')}
+                </Button>
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  onClick={() => setRejectMode('refund')}
+                  disabled={reviewMutation.isPending || rejectMode !== null}
+                  className="gap-1 text-xs text-destructive border-destructive/30 hover:bg-destructive/10"
+                >
+                  <AlertTriangle className="size-3.5" />
+                  {t('admin.ordersModule.rejectRefund', 'Refuse / Fraud')}
+                </Button>
+              </div>
 
-          <div className="flex gap-2">
-            <Button variant="outline" size="sm" onClick={() => onOpenChange(false)}>
-              {t('admin.common.cancel', 'Close')}
-            </Button>
-            <Button
-              size="sm"
-              onClick={handleApprove}
-              disabled={reviewMutation.isPending}
-              className="gap-1 text-xs"
-            >
-              <CheckCircle2 className="size-3.5" />
-              {t('admin.ordersModule.approveAction', 'Approve & Deliver Keys')}
-            </Button>
-          </div>
+              <div className="flex gap-2">
+                <Button variant="outline" size="sm" onClick={() => onOpenChange(false)}>
+                  {t('admin.common.cancel', 'Close')}
+                </Button>
+                <Button
+                  size="sm"
+                  onClick={handleApprove}
+                  disabled={reviewMutation.isPending}
+                  className="gap-1 text-xs"
+                >
+                  <CheckCircle2 className="size-3.5" />
+                  {t('admin.ordersModule.approveAction', 'Approve & Deliver Keys')}
+                </Button>
+              </div>
+            </>
+          )}
         </div>
       </DialogContent>
   )

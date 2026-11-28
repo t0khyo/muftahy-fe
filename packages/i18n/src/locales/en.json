@@ -958,7 +958,15 @@
       "salesTrend": "Sales Trend (EGP Volume)",
       "preorderWatch": "Pending Pre-orders",
       "oldestWaitingOrder": "Oldest backlog: {{hours}}h ago",
-      "noLowStock": "All inventory levels healthy"
+      "noLowStock": "All inventory levels healthy",
+      "preorderBacklog": "Preorder Backlog",
+      "preorderBacklogDesc": "Awaiting supplier stock release",
+      "noPendingPreorders": "No pending preorders awaiting release.",
+      "preorderKeysNeeded_one": "{{count}} key needed",
+      "preorderKeysNeeded_other": "{{count}} keys needed",
+      "viewWaitingOrders": "View Waiting Orders",
+      "backlogAgeHours": "{{hours}}h backlog age",
+      "queuedCount": "{{count}} queued"
     },
     "ordersModule": {
       "startReview": "Start Review",
@@ -974,7 +982,13 @@
       "rejectRefund": "Fraudulent / Refund",
       "refundItem": "Refund Item",
       "gatewayFee": "Gateway Fee (EGP)",
-      "preorderConverted": "Order converted to preorder backorder due to zero available stock"
+      "preorderConverted": "Order converted to preorder backorder due to zero available stock",
+      "awaitingKeysTab": "Awaiting Keys",
+      "awaitingKeysCount_one": "{{count}} awaiting key",
+      "awaitingKeysCount_other": "{{count}} awaiting keys",
+      "preorderAwaitingKey": "Preorder · Awaiting Key",
+      "preorderFulfilled": "Preorder · Fulfilled",
+      "importKeysForProduct": "Import Keys"
     },
     "inventoryModule": {
       "importKeys": "Import Keys",
@@ -1004,7 +1018,11 @@
       "cancelReasonRequired": "Cancellation reason is required when marking a key as cancelled.",
       "targetProduct": "Product",
       "serialCode": "Serial Key Code",
-      "terminalStatusNotice": "This key is in a terminal state ({{status}}) and cannot be modified."
+      "terminalStatusNotice": "This key is in a terminal state ({{status}}) and cannot be modified.",
+      "preorderDemandTitle": "Preorder Backlog",
+      "preorderDemandDesc": "These products have approved orders waiting for keys.",
+      "waitingPreordersNotice_one": "{{count}} preorder is waiting — newly imported keys will auto-fulfill oldest orders first.",
+      "waitingPreordersNotice_other": "{{count}} preorders are waiting — newly imported keys will auto-fulfill oldest orders first."
     },
     "ticketsModule": {
       "resolveTicket": "Resolve Ticket",

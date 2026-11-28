@@ -44,10 +44,12 @@ import {
   Hash,
   Sparkles,
   X,
+  Clock,
 } from 'lucide-react'
 import { FormErrorAlert } from '../../../components/feedback/form-error-alert'
 import { useKeyBatchImport } from '../hooks/use-inventory'
 import { useAdminProducts } from '../../products/hooks/use-admin-products'
+import { usePreorders } from '../../dashboard/hooks/use-admin-dashboard'
 import type { KeyImportErrorItem } from '@workspace/domain/schemas/inventory'
 import { parseKeyBatchInput } from '../lib/key-batch-parser'
 import { formatMoney } from '@workspace/domain/formatters/money'
@@ -98,6 +100,7 @@ function KeyBatchImportForm({
   const { t, i18n } = useTranslation(['admin'])
   const lang = i18n.language || 'en'
   const { data: products, isLoading: productsLoading } = useAdminProducts()
+  const { data: preorders } = usePreorders()
   const importMutation = useKeyBatchImport({ errorMode: 'inline' })
 
   const [selectedProductId, setSelectedProductId] = React.useState<string>(defaultProductId ?? '')
@@ -109,6 +112,12 @@ function KeyBatchImportForm({
 
   const activeProductId = selectedProductId || (products && products.length > 0 ? products[0].id : '')
   const selectedProduct = products?.find((p) => p.id === activeProductId)
+  const pendingPreordersCount = React.useMemo(() => {
+    if (!activeProductId || !preorders?.per_product_preorders) return 0
+    return (
+      preorders.per_product_preorders.find((p) => p.product_id === activeProductId)?.count ?? 0
+    )
+  }, [activeProductId, preorders])
 
   const productItems = React.useMemo(() => {
     return (products || []).map((p) => ({
@@ -315,6 +324,20 @@ function KeyBatchImportForm({
               </Field>
             </div>
           </Card>
+
+          {/* Pending Preorders Auto-Fulfillment Notice */}
+          {pendingPreordersCount > 0 && !replacementOnly && (
+            <Alert className="border-warning/30 bg-warning/10 text-foreground py-2.5">
+              <Clock className="size-4 text-warning shrink-0" />
+              <AlertDescription className="text-xs">
+                {t('admin:inventoryModule.waitingPreordersNotice', {
+                  count: pendingPreordersCount,
+                  defaultValue:
+                    '{{count}} preorders are waiting — newly imported keys will auto-fulfill oldest orders first.',
+                })}
+              </AlertDescription>
+            </Alert>
+          )}
 
           {/* Real-time Telemetry Stats Rail */}
           <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">

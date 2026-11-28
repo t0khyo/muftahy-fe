@@ -1,5 +1,5 @@
 import * as React from 'react'
-import { useParams } from 'react-router'
+import { useParams, useSearchParams } from 'react-router'
 import { useTranslation } from 'react-i18next'
 import {
   KeyRound,
@@ -10,12 +10,14 @@ import {
   Copy,
   Tag,
   Edit,
+  Clock,
 } from 'lucide-react'
 import {
   useInventoryKeys,
   useProductStockSummary,
 } from '../features/inventory/hooks/use-inventory'
 import { useAdminProducts } from '../features/products/hooks/use-admin-products'
+import { usePreorders } from '../features/dashboard/hooks/use-admin-dashboard'
 import type { KeyResponse } from '@workspace/domain/schemas/inventory'
 import { formatDate } from '@workspace/domain/formatters/date'
 import { Badge } from '@workspace/ui/components/badge'
@@ -44,6 +46,7 @@ import {
   TableHeader,
   TableRow,
 } from '@workspace/ui/components/table'
+import { Alert, AlertTitle, AlertDescription } from '@workspace/ui/components/alert'
 import { MaskedKeyReveal } from '../features/inventory/components/masked-key-reveal'
 import { KeyBatchImportSheet } from '../features/inventory/components/key-batch-import-sheet'
 import { KeyUpdateDialog } from '../features/inventory/components/key-update-dialog'
@@ -73,12 +76,22 @@ const STATUS_FILTERS = [
 export function AdminInventoryRoute() {
   const { lang = 'en' } = useParams<{ lang: string }>()
   const { t } = useTranslation(['admin'])
+  const [searchParams] = useSearchParams()
 
   const [selectedStatus, setSelectedStatus] = React.useState<string>('all')
-  const [productFilter, setProductFilter] = React.useState<string>('all')
+  const [productFilter, setProductFilter] = React.useState<string>(
+    () => searchParams.get('product') ?? 'all'
+  )
   const [searchQuery, setSearchQuery] = React.useState('')
-  const [importSheetOpen, setImportSheetOpen] = React.useState(false)
+  const [importSheetOpen, setImportSheetOpen] = React.useState(
+    () => searchParams.get('import') === '1'
+  )
+  const [preselectedProductId, setPreselectedProductId] = React.useState<string | undefined>(
+    () => searchParams.get('product') ?? undefined
+  )
   const [selectedKeyForEdit, setSelectedKeyForEdit] = React.useState<KeyResponse | null>(null)
+
+  const { data: preorders } = usePreorders()
 
   const {
     data: stockSummary,
@@ -228,6 +241,37 @@ export function AdminInventoryRoute() {
           <span>{t('admin:inventory.importKeys', 'Import Keys')}</span>
         </Button>
       </AdminPageHeader>
+
+      {/* Preorder Backlog Callout */}
+      {preorders && preorders.total_pending_preorders > 0 && (
+        <Alert className="border-primary/30 bg-primary/5">
+          <Clock className="size-4 text-primary" />
+          <AlertTitle className="text-sm font-semibold">
+            {t('admin:inventoryModule.preorderDemandTitle', 'Preorder Backlog')}
+          </AlertTitle>
+          <AlertDescription className="text-xs text-muted-foreground mt-0.5">
+            {t('admin:inventoryModule.preorderDemandDesc', 'These products have approved orders waiting for keys.')}
+          </AlertDescription>
+          <div className="mt-2 flex flex-wrap gap-2 col-span-full">
+            {preorders.per_product_preorders.map((po) => (
+              <Button
+                key={po.product_id}
+                size="sm"
+                variant="outline"
+                className="h-7 text-xs gap-1.5 border-primary/30 hover:bg-primary/10 cursor-pointer"
+                onClick={() => {
+                  setPreselectedProductId(po.product_id)
+                  setImportSheetOpen(true)
+                }}
+              >
+                <Upload className="size-3" />
+                {po.product_name}
+                <span className="font-mono font-bold ms-0.5">· {po.count}</span>
+              </Button>
+            ))}
+          </div>
+        </Alert>
+      )}
 
       {/* Stock Health Metric Ribbon */}
       {stockSummaryError && (!stockSummary || stockSummaryPlaceholder) ? (
@@ -574,6 +618,7 @@ export function AdminInventoryRoute() {
       <KeyBatchImportSheet
         open={importSheetOpen}
         onOpenChange={setImportSheetOpen}
+        preselectedProductId={preselectedProductId}
       />
 
       {/* Key Update & Allocation Dialog */}

@@ -1,4 +1,5 @@
 import { fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { MemoryRouter, Route, Routes } from 'react-router'
 import { describe, expect, it, vi, beforeEach, afterEach } from 'vitest'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { I18nextProvider } from 'react-i18next'
@@ -229,5 +230,67 @@ describe('ReceiptReviewDialog Component', () => {
 
     const retryBtn = await screen.findByRole('button', { name: /retry/i }, { timeout: 3000 })
     expect(retryBtn).toBeInTheDocument()
+  })
+
+  it('renders Preorder Awaiting Key badge with Import Keys link and hides approval controls for approved orders', async () => {
+    const approvedPreorderOrder: OrderResponse = {
+      ...sampleOrder,
+      status: 'approved',
+      items: [
+        {
+          id: 'item-waiting',
+          product_id: 'prod-wait-1',
+          product_name: 'Office 2024 Pro',
+          unit_price_egp: 299.0,
+          discount_amount_egp: 0,
+          final_price_egp: 299.0,
+          is_preorder: true,
+          key_serial: null,
+          is_refunded: false,
+          replacement_entitlement_used: false,
+        },
+        {
+          id: 'item-fulfilled',
+          product_id: 'prod-done-1',
+          product_name: 'Windows 11 Home',
+          unit_price_egp: 199.0,
+          discount_amount_egp: 0,
+          final_price_egp: 199.0,
+          is_preorder: true,
+          key_serial: 'XXXXX-YYYYY-ZZZZZ',
+          is_refunded: false,
+          replacement_entitlement_used: false,
+        },
+      ],
+    }
+
+    render(
+      <I18nextProvider i18n={i18n}>
+        <QueryClientProvider client={testQueryClient}>
+          <MemoryRouter initialEntries={['/en/orders']}>
+            <Routes>
+              <Route
+                path="/:lang/orders"
+                element={
+                  <ReceiptReviewDialog
+                    order={approvedPreorderOrder}
+                    open={true}
+                    onOpenChange={vi.fn()}
+                  />
+                }
+              />
+            </Routes>
+          </MemoryRouter>
+        </QueryClientProvider>
+      </I18nextProvider>,
+    )
+
+    expect(screen.getByText('Preorder · Awaiting Key')).toBeInTheDocument()
+    expect(screen.getByText('Preorder · Fulfilled')).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: /import keys/i })).toHaveAttribute(
+      'href',
+      '/en/inventory?product=prod-wait-1&import=1'
+    )
+    expect(screen.queryByRole('button', { name: /approve & deliver keys/i })).not.toBeInTheDocument()
   })
 })

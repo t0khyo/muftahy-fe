@@ -196,4 +196,80 @@ describe('Admin Layout & Dashboard Route', () => {
     expect(await screen.findByText(/no pending preorders/i)).toBeInTheDocument()
     expect(await screen.findAllByRole('button', { name: /back to dashboard/i })).toHaveLength(2)
   })
+
+  it('renders preorder backlog counts, View Waiting Orders link, and per-product Import Keys links', async () => {
+    vi.spyOn(useAdminAuthModule, 'useAdminAuth').mockReturnValue({
+      user: {
+        id: 'usr-1',
+        email: 'admin1@souqmuftah.com',
+        display_name: 'Lead Admin',
+        role: 'admin',
+        is_active: true,
+        created_at: '2026-01-01T00:00:00Z',
+        updated_at: '2026-01-01T00:00:00Z',
+      },
+      role: 'admin',
+      isAuthenticated: true,
+      isLoading: false,
+      isInitializing: false,
+      login: vi.fn(),
+      logout: vi.fn(),
+      refreshProfile: vi.fn(),
+    })
+
+    vi.spyOn(apiFactory, 'getAdminDashboardService').mockReturnValue({
+      getOverview: vi.fn().mockResolvedValue({
+        pending_orders_count: 0,
+        open_tickets_count: 0,
+        low_stock_products: [],
+        today_sales_count: 0,
+        today_revenue_egp: '0.00',
+      }),
+      getSales: vi.fn().mockResolvedValue({
+        date_from: '2026-01-01',
+        date_to: '2026-01-07',
+        total_orders: 0,
+        total_sales_egp: '0.00',
+        daily_breakdown: [],
+      }),
+      getPreorders: vi.fn().mockResolvedValue({
+        total_pending_preorders: 3,
+        per_product_preorders: [
+          {
+            product_id: 'prod-preorder-1',
+            product_name: 'Office 2024 Pro',
+            count: 3,
+            oldest_preorder_age_hours: 12,
+          },
+        ],
+      }),
+    } as unknown as AdminDashboardService)
+
+    render(
+      <I18nextProvider i18n={i18n}>
+        <QueryClientProvider client={testQueryClient}>
+          <MemoryRouter initialEntries={['/en']}>
+            <Routes>
+              <Route path="/:lang" element={<AdminLayout />}>
+                <Route index element={<AdminDashboardRoute />} />
+              </Route>
+            </Routes>
+          </MemoryRouter>
+        </QueryClientProvider>
+      </I18nextProvider>
+    )
+
+    expect(await screen.findByText('Office 2024 Pro')).toBeInTheDocument()
+    expect(screen.getByText('3 keys needed')).toBeInTheDocument()
+
+    const waitingOrdersLink = screen.getByRole('link', { name: /view waiting orders/i })
+    expect(waitingOrdersLink).toHaveAttribute('href', '/en/orders?tab=awaiting_keys')
+
+    const importKeysLinks = screen.getAllByRole('link', { name: /import keys/i })
+    expect(
+      importKeysLinks.some(
+        (el) => el.getAttribute('href') === '/en/inventory?product=prod-preorder-1&import=1'
+      )
+    ).toBe(true)
+  })
 })
