@@ -127,10 +127,12 @@ describe('MaskedKeyReveal', () => {
     expect(screen.getByText(MASKED_SERIAL)).toBeInTheDocument()
   })
 
-  it('supports Arabic translations on Reveal, Mask, and hidden announcement', () => {
+  it('supports Arabic translations and keeps serial text LTR', () => {
     i18n.changeLanguage('ar')
     vi.useFakeTimers()
     renderReveal()
+
+    expect(screen.getByText(MASKED_SERIAL).closest('[dir]')).toHaveAttribute('dir', 'ltr')
 
     fireEvent.click(screen.getByRole('button', { name: /إظهار/ }))
     act(() => {

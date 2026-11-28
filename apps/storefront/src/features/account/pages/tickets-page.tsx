@@ -191,8 +191,11 @@ export function TicketsPage() {
                       <TicketStatusBadge status={tk.status} />
                     </div>
 
-                    <div className="font-mono text-xs text-muted-foreground">
-                      {t('support.keySerial', { serial: tk.key_serial })}
+                    <div className="flex flex-wrap items-center gap-1.5 text-xs text-muted-foreground">
+                      <span>{t('support.keySerialLabel', 'Key Serial:')}</span>
+                      <span dir="ltr" className="inline-block font-mono">
+                        {tk.key_serial}
+                      </span>
                     </div>
 
                     <div className="flex items-center gap-3 text-xs text-muted-foreground">

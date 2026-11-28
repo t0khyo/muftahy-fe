@@ -153,6 +153,7 @@ export function OrderDetailPage() {
 
   const isPendingPayment = order.status === 'pending_payment'
   const isUnderReview = ['payment_uploaded', 'under_review'].includes(order.status)
+  const isDelivered = order.status === 'completed' || order.status === 'approved'
 
   return (
     <div className="space-y-6">
@@ -206,8 +207,8 @@ export function OrderDetailPage() {
                   onClick={() => setUploadDialogOpen(true)}
                   className="gap-1.5 text-xs"
                 >
-                  <Upload className="h-3.5 w-3.5" />
                   <span>{t('orders.detail.uploadReceipt')}</span>
+                  <Upload data-icon="inline-end" className="h-3.5 w-3.5" />
                 </Button>
                 <Button
                   variant="outline"
@@ -215,8 +216,8 @@ export function OrderDetailPage() {
                   onClick={() => setCancelDialogOpen(true)}
                   className="gap-1.5 text-xs text-destructive hover:bg-destructive/10 hover:text-destructive"
                 >
-                  <XCircle className="h-3.5 w-3.5" />
                   <span>{t('orders.detail.cancelOrder')}</span>
+                  <XCircle data-icon="inline-end" className="h-3.5 w-3.5" />
                 </Button>
               </>
             )}
@@ -246,7 +247,7 @@ export function OrderDetailPage() {
         )}
 
         {/* Rejection / Warning Notice */}
-        {order.rejection_reason && (
+        {!isDelivered && order.rejection_reason && (
           <Alert variant="destructive" className="mt-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
             <div className="flex items-start gap-3">
               <AlertTriangle className="size-4 shrink-0 mt-0.5 text-destructive" />
@@ -263,8 +264,8 @@ export function OrderDetailPage() {
                   onClick={() => setUploadDialogOpen(true)}
                   className="gap-1.5 text-xs shrink-0"
                 >
-                  <Upload className="h-3.5 w-3.5" />
                   <span>{t('orders.detail.uploadReceipt')}</span>
+                  <Upload data-icon="inline-end" className="h-3.5 w-3.5" />
                 </Button>
               </AlertAction>
             )}
@@ -441,13 +442,13 @@ export function OrderDetailPage() {
                           >
                             {isRevealed ? (
                               <>
-                                <EyeOff className="h-3 w-3" />
                                 <span>{t('orders.detail.hideKey')}</span>
+                                <EyeOff data-icon="inline-end" className="size-3.5" />
                               </>
                             ) : (
                               <>
-                                <Eye className="h-3 w-3" />
                                 <span>{t('orders.detail.revealKey')}</span>
+                                <Eye data-icon="inline-end" className="size-3.5" />
                               </>
                             )}
                           </TooltipTrigger>
@@ -462,22 +463,21 @@ export function OrderDetailPage() {
                               <Button
                                 type="button"
                                 variant={isCopied ? 'outline' : 'default'}
-                                size="sm"
+                                size="icon-sm"
                                 onClick={() => handleCopyKey(item.id, item.key_serial!)}
-                                className="h-8 gap-1.5 text-xs"
+                                className={`size-8 transition-all active:scale-[0.98] ${
+                                  isCopied
+                                    ? 'border-emerald-500/40 bg-emerald-500/10 text-emerald-600 dark:text-emerald-400'
+                                    : ''
+                                }`}
+                                aria-label={isCopied ? t('orders.detail.copied') : t('orders.detail.copy')}
                               />
                             }
                           >
                             {isCopied ? (
-                              <>
-                                <Check className="h-3 w-3 text-emerald-500" />
-                                <span>{t('orders.detail.copied')}</span>
-                              </>
+                              <Check className="size-3.5 text-emerald-600 dark:text-emerald-400" />
                             ) : (
-                              <>
-                                <Copy className="h-3 w-3" />
-                                <span>{t('orders.detail.copy')}</span>
-                              </>
+                              <Copy className="size-3.5" />
                             )}
                           </TooltipTrigger>
                           <TooltipContent>
@@ -492,9 +492,10 @@ export function OrderDetailPage() {
                           onClick={() =>
                             handleOpenTicketForItem(item.id, item.product_name, item.key_serial)
                           }
-                          className="h-8 text-xs text-muted-foreground hover:text-destructive"
+                          className="h-8 gap-1.5 text-xs text-muted-foreground hover:text-destructive transition-all active:scale-[0.98]"
                         >
-                          {t('orders.detail.reportIssue')}
+                          <span>{t('orders.detail.reportIssue')}</span>
+                          <AlertTriangle data-icon="inline-end" className="size-3.5 shrink-0" />
                         </Button>
                       </div>
                     </div>

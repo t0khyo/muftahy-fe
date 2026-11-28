@@ -304,7 +304,12 @@ export function AdminTicketsRoute() {
                           #{ticket.order_item_id.slice(0, 8)}
                         </TableCell>
                         <TableCell className="px-3 py-3.5 font-mono text-xs text-start">
-                          <span className="font-semibold text-foreground bg-muted/60 px-2 py-0.5 rounded border border-border/40">{ticket.key_serial}</span>
+                          <span
+                            dir="ltr"
+                            className="inline-block font-semibold text-foreground bg-muted/60 px-2 py-0.5 rounded border border-border/40"
+                          >
+                            {ticket.key_serial}
+                          </span>
                         </TableCell>
                         <TableCell className="px-3 py-3.5 text-center">
                           <Badge

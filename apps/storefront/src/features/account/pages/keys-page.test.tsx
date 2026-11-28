@@ -122,19 +122,35 @@ describe('KeysPage', () => {
     expect(hideVisual?.textContent).toBe('•••••-•••••-•••••-•••••-•••••')
   })
 
-  it('copies key serial to clipboard with feedback', async () => {
+  it('copies key serial with an icon-only copy button and renders action icons after text', async () => {
     renderKeysView('/en/account/keys')
 
     await waitFor(() => {
       expect(screen.getByText('Microsoft Office 2024 Home & Business')).toBeInTheDocument()
     })
 
+    // Action buttons with text render their icon after the text label
+    const revealButton = screen.getAllByRole('button', { name: /reveal/i })[0]
+    expect(revealButton.firstElementChild?.tagName.toLowerCase()).toBe('span')
+    expect(revealButton.lastElementChild?.tagName.toLowerCase()).toBe('svg')
+
+    const reportButton = screen.getAllByRole('button', { name: /report/i })[0]
+    expect(reportButton.firstElementChild?.tagName.toLowerCase()).toBe('span')
+    expect(reportButton.lastElementChild?.tagName.toLowerCase()).toBe('svg')
+
+    // Copy button renders icon-only with no visible text and updates aria-label on copy
     const copyButtons = screen.getAllByRole('button', { name: /copy key/i })
-    fireEvent.click(copyButtons[0])
+    expect(copyButtons[0]).toHaveTextContent('')
+
+    await act(async () => {
+      fireEvent.click(copyButtons[0])
+      await Promise.resolve()
+    })
 
     expect(navigator.clipboard.writeText).toHaveBeenCalledWith('X229N-48FGX-YVC9B-4J6C9-AAAAA')
     await waitFor(() => {
-      expect(screen.getByText('Copied to clipboard!')).toBeInTheDocument()
+      expect(copyButtons[0]).toHaveAttribute('aria-label', 'Copied to clipboard!')
+      expect(copyButtons[0]).toHaveTextContent('')
     })
   })
 
@@ -159,6 +175,9 @@ describe('KeysPage', () => {
       expect(screen.getByText('خزينة المفاتيح الرقمية')).toBeInTheDocument()
       expect(screen.getByText('Microsoft Office 2024 Home & Business')).toBeInTheDocument()
     })
+
+    const maskedKeys = screen.getAllByText('•••••-•••••-•••••-•••••-•••••')
+    expect(maskedKeys[0].closest('[dir]')).toHaveAttribute('dir', 'ltr')
   })
 
   it('passes order_item_id directly to OpenTicketDialog when reporting an issue', async () => {

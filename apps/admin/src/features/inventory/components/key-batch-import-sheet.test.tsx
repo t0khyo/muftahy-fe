@@ -136,12 +136,15 @@ describe('KeyBatchImportSheet', () => {
     )
 
     const textarea = await screen.findByLabelText(/activation codes/i)
+    expect(textarea).toHaveAttribute('dir', 'ltr')
     fireEvent.change(textarea, { target: { value: 'SECRET-OK-0001\nSECRET-FAIL-0002' } })
     fireEvent.click(screen.getByRole('button', { name: /import 2 keys/i }))
 
     await waitFor(() => {
       expect(screen.getByText('DUPLICATE_KEY')).toBeInTheDocument()
     })
+
+    expect(screen.getByText('SECRET-FAIL-0002')).toHaveAttribute('dir', 'ltr')
 
     expect(handleOpenChange).not.toHaveBeenCalledWith(false)
     expect(warningSpy).toHaveBeenCalledTimes(1)

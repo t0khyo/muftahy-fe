@@ -123,13 +123,13 @@ export function KeyVaultCard({ userKey, onReportIssue }: KeyVaultCardProps) {
               >
                 {isRevealed ? (
                   <>
-                    <EyeOff className="size-3.5" />
                     <span>{t('keys.hide')}</span>
+                    <EyeOff data-icon="inline-end" className="size-3.5" />
                   </>
                 ) : (
                   <>
-                    <Eye className="size-3.5" />
                     <span>{t('keys.reveal')}</span>
+                    <Eye data-icon="inline-end" className="size-3.5" />
                   </>
                 )}
               </TooltipTrigger>
@@ -145,27 +145,21 @@ export function KeyVaultCard({ userKey, onReportIssue }: KeyVaultCardProps) {
                   <Button
                     type="button"
                     variant={isCopied ? 'outline' : 'default'}
-                    size="sm"
+                    size="icon-sm"
                     onClick={handleCopy}
-                    className={`gap-1.5 text-xs transition-all active:scale-[0.98] ${
+                    className={`transition-all active:scale-[0.98] ${
                       isCopied
                         ? 'border-emerald-500/40 bg-emerald-500/10 text-emerald-600 dark:text-emerald-400'
                         : ''
                     }`}
-                    aria-label={t('keys.copy')}
+                    aria-label={isCopied ? t('keys.copied') : t('keys.copy')}
                   />
                 }
               >
                 {isCopied ? (
-                  <>
-                    <Check className="size-3.5 text-emerald-600 dark:text-emerald-400" />
-                    <span>{t('keys.copied')}</span>
-                  </>
+                  <Check className="size-3.5 text-emerald-600 dark:text-emerald-400" />
                 ) : (
-                  <>
-                    <Copy className="size-3.5" />
-                    <span>{t('keys.copy')}</span>
-                  </>
+                  <Copy className="size-3.5" />
                 )}
               </TooltipTrigger>
               <TooltipContent>
@@ -185,8 +179,8 @@ export function KeyVaultCard({ userKey, onReportIssue }: KeyVaultCardProps) {
               onClick={() => onReportIssue(userKey)}
               className="text-xs text-muted-foreground hover:text-destructive gap-1.5 active:scale-[0.98] transition-all"
             >
-              <AlertTriangle className="size-3.5 shrink-0" />
               <span>{t('keys.reportIssue')}</span>
+              <AlertTriangle data-icon="inline-end" className="size-3.5 shrink-0" />
             </Button>
           </div>
         )}

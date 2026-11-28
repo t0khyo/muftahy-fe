@@ -149,7 +149,10 @@ export function TicketThreadPage() {
             <span className="text-muted-foreground block text-[11px]">
               {t('support.thread.keyUnderReview')}
             </span>
-            <span className="font-mono font-semibold text-foreground">
+            <span
+              dir="ltr"
+              className="inline-block font-mono font-semibold text-foreground"
+            >
               {ticket.key_serial}
             </span>
           </div>

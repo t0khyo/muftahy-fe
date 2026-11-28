@@ -224,6 +224,8 @@ describe('SiteHeader Component', () => {
 
     // Test remove item
     const removeBtn = screen.getByRole('button', { name: /remove/i })
+    expect(removeBtn.parentElement).toHaveClass('gap-4')
+    expect(removeBtn.parentElement).not.toHaveClass('justify-between')
     fireEvent.click(removeBtn)
     expect(screen.getAllByText(/your bag is empty/i).length).toBeGreaterThan(0)
   })

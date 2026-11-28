@@ -208,13 +208,22 @@ describe('TicketsPage & TicketThreadPage', () => {
     })
   })
 
-  it('renders correctly in Arabic RTL', async () => {
-    renderTicketsView('/ar/account/support')
+  it('renders correctly in Arabic RTL with LTR key serials', async () => {
+    const { unmount } = renderTicketsView('/ar/account/support')
 
     await waitFor(() => {
       expect(screen.getByText('مركز المساعدة وبلاغات المفاتيح')).toBeInTheDocument()
       expect(screen.getByText('مفتوحة')).toBeInTheDocument()
       expect(screen.getAllByText('تم الحل').length).toBeGreaterThan(0)
     })
+
+    expect(screen.getByText('DEFECTIVE-KEY-001')).toHaveAttribute('dir', 'ltr')
+    unmount()
+
+    renderTicketsView('/ar/account/support/123e4567-e89b-12d3-a456-426614174002')
+    await waitFor(() => {
+      expect(screen.getByText('DEFECTIVE-KEY-002')).toHaveAttribute('dir', 'ltr')
+    })
+    expect(screen.getByText('•••••-•••••-•••••-•••••-•••••').closest('[dir]')).toHaveAttribute('dir', 'ltr')
   })
 })

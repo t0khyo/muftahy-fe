@@ -196,7 +196,10 @@ describe('OrdersPage & OrderDetailPage', () => {
     expect(screen.queryByText('ORD11-KEY22-KEY33-KEY44-KEY55')).not.toBeInTheDocument()
 
     vi.useFakeTimers()
-    fireEvent.click(screen.getByRole('button', { name: /reveal key/i }))
+    const revealBtn = screen.getByRole('button', { name: /reveal key/i })
+    expect(revealBtn.firstElementChild?.tagName.toLowerCase()).toBe('span')
+    expect(revealBtn.lastElementChild?.tagName.toLowerCase()).toBe('svg')
+    fireEvent.click(revealBtn)
 
     const srOnlySpan = screen.getByText('ORD11-KEY22-KEY33-KEY44-KEY55')
     expect(srOnlySpan).toHaveClass('sr-only')
@@ -211,13 +214,26 @@ describe('OrdersPage & OrderDetailPage', () => {
 
     expect(visualSpan?.textContent).toBe('ORD11-KEY22-KEY33-KEY44-KEY55')
 
+    const copyButton = screen.getByRole('button', { name: /^copy$/i })
+    expect(copyButton).toHaveTextContent('')
+
     await act(async () => {
-      fireEvent.click(screen.getByRole('button', { name: /^copy$/i }))
+      fireEvent.click(copyButton)
       await Promise.resolve()
     })
     expect(navigator.clipboard.writeText).toHaveBeenCalledWith('ORD11-KEY22-KEY33-KEY44-KEY55')
+    expect(copyButton).toHaveAttribute('aria-label', 'Copied!')
 
-    fireEvent.click(screen.getByRole('button', { name: /hide key/i }))
+    const hideBtn = screen.getByRole('button', { name: /hide key/i })
+    expect(hideBtn.firstElementChild?.tagName.toLowerCase()).toBe('span')
+    expect(hideBtn.lastElementChild?.tagName.toLowerCase()).toBe('svg')
+
+    const reportBtn = screen.getByRole('button', { name: /report issue/i })
+    expect(reportBtn).toHaveTextContent('Report Issue')
+    expect(reportBtn.firstElementChild?.tagName.toLowerCase()).toBe('span')
+    expect(reportBtn.lastElementChild?.tagName.toLowerCase()).toBe('svg')
+
+    fireEvent.click(hideBtn)
     expect(screen.queryByText('ORD11-KEY22-KEY33-KEY44-KEY55')).not.toBeInTheDocument()
 
     const hideSr = screen.getByText('Digital key hidden')
@@ -231,6 +247,64 @@ describe('OrdersPage & OrderDetailPage', () => {
     })
 
     expect(hideVisual?.textContent).toBe('•••••-•••••-•••••-•••••-•••••')
+  })
+
+  it('uses short Arabic إظهار and إخفاء labels on order detail reveal toggle', async () => {
+    const orderService = getOrderService('storefront')
+    vi.spyOn(orderService, 'getOrder').mockResolvedValue({
+      ...mockOrderDetail,
+      id: '550e8400-e29b-41d4-a716-446655440002',
+      reference_code: 'SM-20261120-002',
+      status: 'completed',
+      items: [
+        {
+          ...mockOrderDetail.items[0],
+          key_serial: 'ORD11-KEY22-KEY33-KEY44-KEY55',
+        },
+      ],
+    })
+
+    renderOrdersView('/ar/account/orders/550e8400-e29b-41d4-a716-446655440002')
+
+    const revealBtn = await screen.findByRole('button', { name: 'إظهار' })
+    expect(revealBtn).toHaveTextContent('إظهار')
+    expect(screen.getByRole('button', { name: 'نسخ' })).toHaveTextContent('')
+    expect(screen.getByRole('button', { name: 'إبلاغ عن مشكلة' })).toHaveTextContent('إبلاغ عن مشكلة')
+    expect(screen.getByText('•••••-•••••-•••••-•••••-•••••').closest('[dir]')).toHaveAttribute('dir', 'ltr')
+
+    fireEvent.click(revealBtn)
+    expect(screen.getByRole('button', { name: 'إخفاء' })).toHaveTextContent('إخفاء')
+  })
+
+  it('hides rejection reason on delivered orders but shows it on pending payment orders', async () => {
+    const orderService = getOrderService('storefront')
+    vi.spyOn(orderService, 'getOrder')
+      .mockResolvedValueOnce({
+        ...mockOrderDetail,
+        status: 'completed',
+        rejection_reason: 'Previous blurry receipt screenshot',
+      })
+      .mockResolvedValueOnce({
+        ...mockOrderDetail,
+        status: 'pending_payment',
+        rejection_reason: 'Transferred amount was insufficient',
+      })
+
+    const { unmount } = renderOrdersView('/en/account/orders/550e8400-e29b-41d4-a716-446655440001')
+
+    await waitFor(() => {
+      expect(screen.getByText('Delivered')).toBeInTheDocument()
+    })
+    expect(screen.queryByText('Rejection Reason')).not.toBeInTheDocument()
+    expect(screen.queryByText('Previous blurry receipt screenshot')).not.toBeInTheDocument()
+    unmount()
+
+    renderOrdersView('/en/account/orders/550e8400-e29b-41d4-a716-446655440001')
+
+    await waitFor(() => {
+      expect(screen.getByText('Rejection Reason')).toBeInTheDocument()
+      expect(screen.getByText('Transferred amount was insufficient')).toBeInTheDocument()
+    })
   })
 })
 

@@ -399,6 +399,7 @@ function KeyBatchImportForm({
 
             <Textarea
               id="serials-input"
+              dir="ltr"
               rows={10}
               value={serialsText}
               onChange={(e) => setSerialsText(e.target.value)}
@@ -473,7 +474,11 @@ function KeyBatchImportForm({
                   <TableBody>
                     {failures.map((f, i) => (
                       <TableRow key={i} className="border-border/40 hover:bg-muted/20">
-                        <TableCell className="font-mono text-xs py-2 ps-3 text-foreground">{f.serial}</TableCell>
+                        <TableCell className="font-mono text-xs py-2 ps-3 text-foreground">
+                          <span dir="ltr" className="inline-block">
+                            {f.serial}
+                          </span>
+                        </TableCell>
                         <TableCell className="text-xs font-mono text-destructive py-2 pe-3 text-end">{f.error_code}</TableCell>
                       </TableRow>
                     ))}

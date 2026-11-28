@@ -100,8 +100,8 @@ export function KeysPage() {
               onClick={() => refetch()}
               className="gap-1.5"
             >
-              <RefreshCw className="size-3.5" />
               <span>{t('common.retry', 'Try again')}</span>
+              <RefreshCw data-icon="inline-end" className="size-3.5" />
             </Button>
           </AlertAction>
         </Alert>

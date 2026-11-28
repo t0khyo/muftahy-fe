@@ -114,7 +114,11 @@ export function OpenTicketDialog({
           <Card className="bg-muted/60 p-3 text-xs border-border space-y-1">
             <div className="font-semibold text-foreground">{productName}</div>
             {keySerial && (
-              <div className="font-mono text-muted-foreground">{keySerial}</div>
+              <div className="font-mono text-muted-foreground text-start">
+                <span dir="ltr" className="inline-block">
+                  {keySerial}
+                </span>
+              </div>
             )}
           </Card>
         )}
