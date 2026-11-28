@@ -283,4 +283,237 @@ describe('useCart hooks', () => {
     expect(mockCartService.checkout).toHaveBeenCalledWith({ promo_code: 'DISCOUNT' })
     expect(useCartStore.getState().items).toHaveLength(0)
   })
+
+  it('preserves item order when updating an authenticated cart item even if server returns reordered items', async () => {
+    const initialItems = [
+      {
+        id: 'i1',
+        product_id: 'p1',
+        product_name: 'Product A',
+        quantity: 1,
+        is_preorder: false,
+        unit_price: 100,
+      },
+      {
+        id: 'i2',
+        product_id: 'p2',
+        product_name: 'Product B',
+        quantity: 1,
+        is_preorder: false,
+        unit_price: 200,
+      },
+      {
+        id: 'i3',
+        product_id: 'p3',
+        product_name: 'Product C',
+        quantity: 1,
+        is_preorder: false,
+        unit_price: 300,
+      },
+    ]
+
+    mockCartService.getCart.mockResolvedValue({
+      id: 'server-cart-1',
+      items: initialItems,
+      subtotal_egp: 600,
+      item_count: 3,
+    })
+
+    // Simulate an unordered server PATCH response pushing updated item 'i1' to the end
+    mockCartService.updateItemQuantity.mockResolvedValue({
+      id: 'server-cart-1',
+      items: [
+        initialItems[1],
+        initialItems[2],
+        { ...initialItems[0], quantity: 2 },
+      ],
+      subtotal_egp: 700,
+      item_count: 4,
+    })
+
+    const { result } = renderHook(
+      () => ({
+        cart: useCart(),
+        updateQty: useUpdateCartItemQuantity(),
+      }),
+      { wrapper: createWrapper(true) },
+    )
+
+    await waitFor(() => {
+      expect(result.current.cart.items.map((i) => i.id)).toEqual(['i1', 'i2', 'i3'])
+    })
+
+    await act(async () => {
+      await result.current.updateQty.mutateAsync({ itemId: 'i1', quantity: 2 })
+    })
+
+    await waitFor(() => {
+      expect(result.current.cart.items[0].quantity).toBe(2)
+    })
+    expect(result.current.cart.items.map((i) => i.id)).toEqual(['i1', 'i2', 'i3'])
+    expect(result.current.cart.subtotal_egp).toBe(700)
+  })
+
+  it('prevents stale out-of-order PATCH responses from reverting rapid quantity clicks', async () => {
+    const initialItems = [
+      {
+        id: 'i1',
+        product_id: 'p1',
+        product_name: 'Product A',
+        quantity: 1,
+        is_preorder: false,
+        unit_price: 100,
+      },
+      {
+        id: 'i2',
+        product_id: 'p2',
+        product_name: 'Product B',
+        quantity: 1,
+        is_preorder: false,
+        unit_price: 200,
+      },
+    ]
+
+    mockCartService.getCart.mockResolvedValue({
+      id: 'server-cart-1',
+      items: initialItems,
+      subtotal_egp: 300,
+      item_count: 2,
+    })
+
+    let resolveFirst!: (val: unknown) => void
+    let resolveSecond!: (val: unknown) => void
+    mockCartService.updateItemQuantity
+      .mockImplementationOnce(
+        () =>
+          new Promise((resolve) => {
+            resolveFirst = resolve
+          }),
+      )
+      .mockImplementationOnce(
+        () =>
+          new Promise((resolve) => {
+            resolveSecond = resolve
+          }),
+      )
+
+    const { result } = renderHook(
+      () => ({
+        cart: useCart(),
+        updateQty: useUpdateCartItemQuantity(),
+      }),
+      { wrapper: createWrapper(true) },
+    )
+
+    await waitFor(() => {
+      expect(result.current.cart.items).toHaveLength(2)
+    })
+
+    let p1!: Promise<unknown>
+    let p2!: Promise<unknown>
+    act(() => {
+      p1 = result.current.updateQty.mutateAsync({ itemId: 'i1', quantity: 2 })
+      p2 = result.current.updateQty.mutateAsync({ itemId: 'i1', quantity: 3 })
+    })
+
+    await waitFor(() => {
+      expect(result.current.cart.items[0].quantity).toBe(3)
+    })
+
+    // Second request finishes first with qty=3
+    await act(async () => {
+      resolveSecond({
+        id: 'server-cart-1',
+        items: [{ ...initialItems[0], quantity: 3 }, initialItems[1]],
+        subtotal_egp: 500,
+        item_count: 4,
+      })
+      await p2
+    })
+
+    // First (stale) request arrives late with qty=2 -> must not revert qty=3
+    await act(async () => {
+      resolveFirst({
+        id: 'server-cart-1',
+        items: [initialItems[1], { ...initialItems[0], quantity: 2 }],
+        subtotal_egp: 400,
+        item_count: 3,
+      })
+      await p1
+    })
+
+    await waitFor(() => {
+      expect(result.current.cart.items.map((i) => i.id)).toEqual(['i1', 'i2'])
+      expect(result.current.cart.items[0].quantity).toBe(3)
+    })
+  })
+
+  it('optimistically removes authenticated cart item and rolls back on error', async () => {
+    const initialItems = [
+      {
+        id: 'i1',
+        product_id: 'p1',
+        product_name: 'Product A',
+        quantity: 1,
+        is_preorder: false,
+        unit_price: 100,
+      },
+      {
+        id: 'i2',
+        product_id: 'p2',
+        product_name: 'Product B',
+        quantity: 1,
+        is_preorder: false,
+        unit_price: 200,
+      },
+    ]
+
+    mockCartService.getCart.mockResolvedValue({
+      id: 'server-cart-1',
+      items: initialItems,
+      subtotal_egp: 300,
+      item_count: 2,
+    })
+
+    let rejectDelete!: (err: Error) => void
+    mockCartService.removeItem.mockImplementationOnce(
+      () =>
+        new Promise((_, reject) => {
+          rejectDelete = reject
+        }),
+    )
+
+    const { result } = renderHook(
+      () => ({
+        cart: useCart(),
+        removeItem: useRemoveCartItem(),
+      }),
+      { wrapper: createWrapper(true) },
+    )
+
+    await waitFor(() => {
+      expect(result.current.cart.items.map((i) => i.id)).toEqual(['i1', 'i2'])
+    })
+
+    let deletePromise!: Promise<unknown>
+    act(() => {
+      deletePromise = result.current.removeItem.mutateAsync('i1').catch(() => null)
+    })
+
+    // Immediately removed optimistically while request is still pending
+    await waitFor(() => {
+      expect(result.current.cart.items.map((i) => i.id)).toEqual(['i2'])
+      expect(result.current.cart.subtotal_egp).toBe(200)
+    })
+
+    await act(async () => {
+      rejectDelete(new Error('Network error'))
+      await deletePromise
+    })
+
+    await waitFor(() => {
+      expect(result.current.cart.items.map((i) => i.id)).toEqual(['i1', 'i2'])
+      expect(result.current.cart.subtotal_egp).toBe(300)
+    })
+  })
 })

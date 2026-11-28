@@ -1,4 +1,4 @@
-import { useEffect } from 'react'
+import { useEffect, useRef } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { getCartService } from '@workspace/api/factory'
 import type { CartCheckoutRequest, CartResponse } from '@workspace/domain/schemas/cart'
@@ -7,6 +7,49 @@ import { useAuth } from '../../auth/hooks/use-auth'
 import { useCartStore } from '../stores/cart-store'
 
 export const CART_QUERY_KEY = ['cart'] as const
+
+function recalculateCartTotals(
+  cart: CartResponse,
+  items: CartResponse['items'],
+): CartResponse {
+  const subtotal_egp = items.reduce(
+    (acc, item) => acc + Number(item.unit_price) * item.quantity,
+    0,
+  )
+  const item_count = items.reduce((acc, item) => acc + item.quantity, 0)
+  return {
+    ...cart,
+    items,
+    subtotal_egp,
+    item_count,
+  }
+}
+
+function mergeCartPreservingOrder(
+  currentCart: CartResponse | undefined,
+  serverCart: CartResponse,
+): CartResponse {
+  if (!currentCart || currentCart.items.length === 0) {
+    return serverCart
+  }
+
+  const serverById = new Map(serverCart.items.map((item) => [item.id, item]))
+  const orderedItems = currentCart.items
+    .map((item) => serverById.get(item.id))
+    .filter((item): item is NonNullable<typeof item> => Boolean(item))
+
+  const seenIds = new Set(orderedItems.map((item) => item.id))
+  for (const item of serverCart.items) {
+    if (!seenIds.has(item.id)) {
+      orderedItems.push(item)
+    }
+  }
+
+  return {
+    ...serverCart,
+    items: orderedItems,
+  }
+}
 
 export interface UnifiedCartItem {
   id: string
@@ -153,9 +196,15 @@ export function useAddToCart() {
       }
       return null
     },
-    onSuccess: () => {
+    onSuccess: (updatedCart) => {
       if (isAuthenticated) {
-        queryClient.invalidateQueries({ queryKey: CART_QUERY_KEY })
+        if (updatedCart) {
+          queryClient.setQueryData<CartResponse>(CART_QUERY_KEY, (currentCart) =>
+            mergeCartPreservingOrder(currentCart, updatedCart),
+          )
+        } else {
+          queryClient.invalidateQueries({ queryKey: CART_QUERY_KEY })
+        }
       }
     },
   })
@@ -166,6 +215,7 @@ export function useUpdateCartItemQuantity() {
   const queryClient = useQueryClient()
   const cartService = getCartService('storefront')
   const updateGuestQuantity = useCartStore((s) => s.updateQuantity)
+  const latestSeqByItemRef = useRef<Map<string, number>>(new Map())
 
   return useMutation({
     onMutate: async ({
@@ -180,8 +230,11 @@ export function useUpdateCartItemQuantity() {
       const nextQty = Math.max(1, quantity)
       if (!isAuthenticated) {
         updateGuestQuantity(itemId, nextQty, maxStock)
-        return { previousCart: undefined }
+        return { previousCart: undefined, seq: undefined }
       }
+
+      const seq = (latestSeqByItemRef.current.get(itemId) ?? 0) + 1
+      latestSeqByItemRef.current.set(itemId, seq)
 
       await queryClient.cancelQueries({ queryKey: CART_QUERY_KEY })
       const previousCart = queryClient.getQueryData<CartResponse>(CART_QUERY_KEY)
@@ -190,21 +243,13 @@ export function useUpdateCartItemQuantity() {
         const nextItems = previousCart.items.map((item) =>
           item.id === itemId ? { ...item, quantity: nextQty } : item,
         )
-        const nextSubtotal = nextItems.reduce(
-          (acc, item) => acc + Number(item.unit_price) * item.quantity,
-          0,
+        queryClient.setQueryData<CartResponse>(
+          CART_QUERY_KEY,
+          recalculateCartTotals(previousCart, nextItems),
         )
-        const nextCount = nextItems.reduce((acc, item) => acc + item.quantity, 0)
-
-        queryClient.setQueryData<CartResponse>(CART_QUERY_KEY, {
-          ...previousCart,
-          items: nextItems,
-          subtotal_egp: nextSubtotal,
-          item_count: nextCount,
-        })
       }
 
-      return { previousCart }
+      return { previousCart, seq }
     },
     mutationFn: async ({
       itemId,
@@ -219,18 +264,30 @@ export function useUpdateCartItemQuantity() {
       }
       return null
     },
-    onSuccess: (updatedCart) => {
-      if (isAuthenticated && updatedCart) {
-        queryClient.setQueryData(CART_QUERY_KEY, updatedCart)
+    onSuccess: (updatedCart, vars, context) => {
+      if (!isAuthenticated || !updatedCart) return
+      if (
+        context?.seq !== undefined &&
+        latestSeqByItemRef.current.get(vars.itemId) !== context.seq
+      ) {
+        return
       }
+      queryClient.setQueryData<CartResponse>(CART_QUERY_KEY, (currentCart) =>
+        mergeCartPreservingOrder(currentCart, updatedCart),
+      )
     },
-    onError: (_err, _vars, context) => {
-      if (isAuthenticated) {
-        if (context?.previousCart) {
-          queryClient.setQueryData(CART_QUERY_KEY, context.previousCart)
-        }
-        queryClient.invalidateQueries({ queryKey: CART_QUERY_KEY })
+    onError: (_err, vars, context) => {
+      if (!isAuthenticated) return
+      if (
+        context?.seq !== undefined &&
+        latestSeqByItemRef.current.get(vars.itemId) !== context.seq
+      ) {
+        return
       }
+      if (context?.previousCart) {
+        queryClient.setQueryData(CART_QUERY_KEY, context.previousCart)
+      }
+      queryClient.invalidateQueries({ queryKey: CART_QUERY_KEY })
     },
   })
 }
@@ -242,10 +299,26 @@ export function useRemoveCartItem() {
   const removeGuestItem = useCartStore((s) => s.removeItem)
 
   return useMutation({
-    onMutate: (itemId: string) => {
+    onMutate: async (itemId: string) => {
       if (!isAuthenticated) {
         removeGuestItem(itemId)
+        return { previousCart: undefined }
       }
+
+      await queryClient.cancelQueries({ queryKey: CART_QUERY_KEY })
+      const previousCart = queryClient.getQueryData<CartResponse>(CART_QUERY_KEY)
+
+      if (previousCart) {
+        const nextItems = previousCart.items.filter(
+          (item) => item.id !== itemId && item.product_id !== itemId,
+        )
+        queryClient.setQueryData<CartResponse>(
+          CART_QUERY_KEY,
+          recalculateCartTotals(previousCart, nextItems),
+        )
+      }
+
+      return { previousCart }
     },
     mutationFn: async (itemId: string) => {
       if (isAuthenticated) {
@@ -253,8 +326,22 @@ export function useRemoveCartItem() {
       }
       return null
     },
-    onSuccess: () => {
+    onSuccess: (updatedCart) => {
       if (isAuthenticated) {
+        if (updatedCart) {
+          queryClient.setQueryData<CartResponse>(CART_QUERY_KEY, (currentCart) =>
+            mergeCartPreservingOrder(currentCart, updatedCart),
+          )
+        } else {
+          queryClient.invalidateQueries({ queryKey: CART_QUERY_KEY })
+        }
+      }
+    },
+    onError: (_err, _itemId, context) => {
+      if (isAuthenticated) {
+        if (context?.previousCart) {
+          queryClient.setQueryData(CART_QUERY_KEY, context.previousCart)
+        }
         queryClient.invalidateQueries({ queryKey: CART_QUERY_KEY })
       }
     },
