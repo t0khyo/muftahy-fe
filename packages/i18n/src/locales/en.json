@@ -5,6 +5,7 @@
     "loading": "Loading...",
     "error": "An error occurred",
     "retry": "Try again",
+    "rateLimitExceeded": "Too many requests. Please wait a moment and try again.",
     "theme": {
       "toggle": "Toggle theme",
       "light": "Light",

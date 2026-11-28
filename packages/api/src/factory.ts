@@ -95,10 +95,14 @@ class ServiceRegistry {
   private readonly ledgerServices = new Map<string, LedgerService>()
   private readonly settingsServices = new Map<string, SettingsService>()
   private readonly tokenStorages = new Map<string, TokenStorage>()
-  private adminRateLimitHandler?: (retryAfter: number) => void
+  private readonly rateLimitHandlers: Partial<Record<AppScope, (retryAfter: number) => void>> = {}
 
-  setAdminRateLimitHandler(handler?: (retryAfter: number) => void): void {
-    this.adminRateLimitHandler = handler
+  setRateLimitHandler(app: AppScope, handler?: (retryAfter: number) => void): void {
+    this.rateLimitHandlers[app] = handler
+  }
+
+  private createRateLimitCallback(app: AppScope): (retryAfter: number) => void {
+    return (retryAfter) => this.rateLimitHandlers[app]?.(retryAfter)
   }
 
   private createClient(app: AppScope, baseURL?: string): NativeFetchClient {
@@ -106,7 +110,14 @@ class ServiceRegistry {
     return new NativeFetchClient({
       baseURL: baseURL ?? getApiBaseUrl(),
       tokenStorage,
-      onRateLimited: app === 'admin' ? (retryAfter) => this.adminRateLimitHandler?.(retryAfter) : undefined,
+      onRateLimited: this.createRateLimitCallback(app),
+    })
+  }
+
+  private createPublicClient(app: AppScope, baseURL?: string): NativeFetchClient {
+    return new NativeFetchClient({
+      baseURL: baseURL ?? getApiBaseUrl(),
+      onRateLimited: this.createRateLimitCallback(app),
     })
   }
 
@@ -126,7 +137,7 @@ class ServiceRegistry {
       const client =
         app === 'admin'
           ? this.createClient('admin', opts?.baseURL)
-          : new NativeFetchClient({ baseURL: opts?.baseURL ?? getApiBaseUrl() })
+          : this.createPublicClient(app, opts?.baseURL)
       service = new HttpProductAdapter(client)
       this.productServices.set(key, service)
     }
@@ -274,7 +285,7 @@ class ServiceRegistry {
       const client =
         app === 'admin'
           ? this.createClient('admin', options?.baseURL)
-          : new NativeFetchClient({ baseURL: options?.baseURL ?? getApiBaseUrl() })
+          : this.createPublicClient(app, options?.baseURL)
       service = new HttpSettingsAdapter(client)
       this.settingsServices.set(key, service)
     }
@@ -285,7 +296,10 @@ class ServiceRegistry {
 export const services = new ServiceRegistry()
 
 export const setAdminRateLimitHandler = (handler?: (retryAfter: number) => void): void =>
-  services.setAdminRateLimitHandler(handler)
+  services.setRateLimitHandler('admin', handler)
+
+export const setStorefrontRateLimitHandler = (handler?: (retryAfter: number) => void): void =>
+  services.setRateLimitHandler('storefront', handler)
 
 export function getProductService(options?: { baseURL?: string }): ProductService
 export function getProductService(app: AppScope, options?: { baseURL?: string }): ProductService
