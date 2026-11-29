@@ -3,12 +3,18 @@ import { useForm } from 'react-hook-form'
 import { zodResolver } from '../../../lib/zod-resolver'
 import { useTranslation } from 'react-i18next'
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router'
-import { Loader2, AlertCircle } from 'lucide-react'
+import { Loader2, AlertCircle, Eye, EyeOff } from 'lucide-react'
 import { z } from 'zod'
 import { applyLanguage, fromBackendLocale } from '@workspace/i18n/config'
 import { cn } from '@workspace/ui/lib/utils'
 import { Button } from '@workspace/ui/components/button'
 import { Input } from '@workspace/ui/components/input'
+import {
+  InputGroup,
+  InputGroupAddon,
+  InputGroupButton,
+  InputGroupInput,
+} from '@workspace/ui/components/input-group'
 import {
   Card,
   CardContent,
@@ -26,7 +32,7 @@ import {
   FieldSeparator,
 } from '@workspace/ui/components/field'
 import { useAuth } from '../hooks/use-auth'
-import { useGoogleAuth } from '../hooks/use-google-auth'
+import { cancelGoogleOneTap, useGoogleAuth } from '../hooks/use-google-auth'
 import { getSanitizedReturnUrl } from '../lib/sanitize-return-to'
 import { ApiClientError } from '@workspace/api/adapters/http/fetch-client'
 
@@ -56,6 +62,8 @@ export function RegisterForm({ className, ...props }: RegisterFormProps) {
 
   const [serverError, setServerError] = React.useState<string | null>(null)
   const [isSubmitting, setIsSubmitting] = React.useState(false)
+  const [showPassword, setShowPassword] = React.useState(false)
+  const [showConfirmPassword, setShowConfirmPassword] = React.useState(false)
 
   const returnUrl = React.useMemo(() => getSanitizedReturnUrl(searchParams, lang), [searchParams, lang])
 
@@ -155,7 +163,7 @@ export function RegisterForm({ className, ...props }: RegisterFormProps) {
             </Alert>
           )}
 
-          <form onSubmit={handleSubmit(onSubmit)}>
+          <form onSubmit={handleSubmit(onSubmit)} onInput={cancelGoogleOneTap}>
             <FieldGroup>
               <Field>
                 <Button
@@ -213,8 +221,11 @@ export function RegisterForm({ className, ...props }: RegisterFormProps) {
                 <Input
                   id="register-email"
                   type="email"
+                  dir="ltr"
                   autoComplete="email"
                   placeholder={t('emailPlaceholder')}
+                  /* Explicit physical LTR direction: email addresses are always in Latin script */
+                  className="text-start [direction:ltr]"
                   {...register('email')}
                   disabled={isSubmitting}
                 />
@@ -225,28 +236,64 @@ export function RegisterForm({ className, ...props }: RegisterFormProps) {
                 <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                   <Field>
                     <FieldLabel htmlFor="register-password">{t('password')}</FieldLabel>
-                    <Input
-                      id="register-password"
-                      type="password"
-                      autoComplete="new-password"
-                      placeholder={t('passwordPlaceholder')}
-                      {...register('password')}
-                      disabled={isSubmitting}
-                    />
+                    <InputGroup className="h-9">
+                      <InputGroupInput
+                        id="register-password"
+                        type={showPassword ? 'text' : 'password'}
+                        dir="ltr"
+                        autoComplete="new-password"
+                        placeholder={t('passwordPlaceholder')}
+                        /* Explicit physical LTR direction: passwords are typed in Latin script */
+                        className="text-start [direction:ltr]"
+                        {...register('password')}
+                        disabled={isSubmitting}
+                      />
+                      <InputGroupAddon align="inline-end">
+                        <InputGroupButton
+                          type="button"
+                          size="icon-xs"
+                          onClick={() => setShowPassword((prev) => !prev)}
+                          aria-label={showPassword ? t('hidePassword') : t('showPassword')}
+                          disabled={isSubmitting}
+                        >
+                          {showPassword ? <EyeOff className="size-4" /> : <Eye className="size-4" />}
+                        </InputGroupButton>
+                      </InputGroupAddon>
+                    </InputGroup>
                     {errors.password && <FieldError>{errors.password.message}</FieldError>}
                   </Field>
                   <Field>
                     <FieldLabel htmlFor="register-confirm-password">
                       {t('confirmPassword')}
                     </FieldLabel>
-                    <Input
-                      id="register-confirm-password"
-                      type="password"
-                      autoComplete="new-password"
-                      placeholder={t('confirmPasswordPlaceholder')}
-                      {...register('confirmPassword')}
-                      disabled={isSubmitting}
-                    />
+                    <InputGroup className="h-9">
+                      <InputGroupInput
+                        id="register-confirm-password"
+                        type={showConfirmPassword ? 'text' : 'password'}
+                        dir="ltr"
+                        autoComplete="new-password"
+                        placeholder={t('confirmPasswordPlaceholder')}
+                        /* Explicit physical LTR direction: passwords are typed in Latin script */
+                        className="text-start [direction:ltr]"
+                        {...register('confirmPassword')}
+                        disabled={isSubmitting}
+                      />
+                      <InputGroupAddon align="inline-end">
+                        <InputGroupButton
+                          type="button"
+                          size="icon-xs"
+                          onClick={() => setShowConfirmPassword((prev) => !prev)}
+                          aria-label={showConfirmPassword ? t('hidePassword') : t('showPassword')}
+                          disabled={isSubmitting}
+                        >
+                          {showConfirmPassword ? (
+                            <EyeOff className="size-4" />
+                          ) : (
+                            <Eye className="size-4" />
+                          )}
+                        </InputGroupButton>
+                      </InputGroupAddon>
+                    </InputGroup>
                     {errors.confirmPassword && (
                       <FieldError>{errors.confirmPassword.message}</FieldError>
                     )}

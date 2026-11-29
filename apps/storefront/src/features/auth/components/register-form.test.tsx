@@ -47,10 +47,16 @@ describe('RegisterForm (signup-03 adaptation with Google Sign Up)', () => {
     expect(screen.getByText(/or continue with/i)).toBeInTheDocument()
 
     // Form inputs
+    const emailInput = screen.getByLabelText(/email address/i)
+    const passwordInput = screen.getByLabelText(/^password/i)
+    const confirmPasswordInput = screen.getByLabelText(/confirm password/i)
     expect(screen.getByLabelText(/full name/i)).toBeInTheDocument()
-    expect(screen.getByLabelText(/email address/i)).toBeInTheDocument()
-    expect(screen.getByLabelText(/^password/i)).toBeInTheDocument()
-    expect(screen.getByLabelText(/confirm password/i)).toBeInTheDocument()
+    expect(emailInput).toBeInTheDocument()
+    expect(emailInput).toHaveAttribute('dir', 'ltr')
+    expect(passwordInput).toBeInTheDocument()
+    expect(passwordInput).toHaveAttribute('dir', 'ltr')
+    expect(confirmPasswordInput).toBeInTheDocument()
+    expect(confirmPasswordInput).toHaveAttribute('dir', 'ltr')
     expect(screen.getByText(/must be at least 8 characters long/i)).toBeInTheDocument()
 
     // Submit button & link to sign in
@@ -72,9 +78,16 @@ describe('RegisterForm (signup-03 adaptation with Google Sign Up)', () => {
     expect(screen.queryByRole('button', { name: /apple/i })).not.toBeInTheDocument()
     expect(screen.getByText(/أو المتابعة عبر/i)).toBeInTheDocument()
     expect(screen.getByLabelText(/الاسم بالكامل/i)).toBeInTheDocument()
-    expect(screen.getByLabelText(/البريد الإلكتروني/i)).toBeInTheDocument()
-    expect(screen.getByLabelText(/^كلمة المرور/i)).toBeInTheDocument()
-    expect(screen.getByLabelText(/تأكيد كلمة المرور/i)).toBeInTheDocument()
+    const arEmailInput = screen.getByLabelText(/البريد الإلكتروني/i)
+    const arPasswordInput = screen.getByLabelText(/^كلمة المرور/i)
+    const arConfirmPasswordInput = screen.getByLabelText(/تأكيد كلمة المرور/i)
+    expect(arEmailInput).toBeInTheDocument()
+    expect(arEmailInput).toHaveAttribute('dir', 'ltr')
+    expect(arPasswordInput).toBeInTheDocument()
+    expect(arPasswordInput).toHaveAttribute('dir', 'ltr')
+    expect(arConfirmPasswordInput).toBeInTheDocument()
+    expect(arConfirmPasswordInput).toHaveAttribute('dir', 'ltr')
+    expect(screen.getAllByRole('button', { name: /إظهار كلمة المرور/i })).toHaveLength(2)
     expect(screen.getByText(/يجب أن تتكون كلمة المرور من 8 أحرف على الأقل/i)).toBeInTheDocument()
     expect(screen.getByRole('button', { name: /إنشاء حساب جديد/i })).toBeInTheDocument()
     expect(screen.getByRole('link', { name: /تسجيل الدخول/i })).toBeInTheDocument()
@@ -94,5 +107,24 @@ describe('RegisterForm (signup-03 adaptation with Google Sign Up)', () => {
     })
 
     expect(await screen.findByText(/passwords do not match/i)).toBeInTheDocument()
+  })
+
+  it('toggles visibility independently for password and confirm password fields', () => {
+    renderRegisterForm('/en/register')
+
+    const passwordInput = screen.getByLabelText(/^password/i)
+    const confirmPasswordInput = screen.getByLabelText(/confirm password/i)
+    expect(passwordInput).toHaveAttribute('type', 'password')
+    expect(confirmPasswordInput).toHaveAttribute('type', 'password')
+
+    const toggleButtons = screen.getAllByRole('button', { name: /show password/i })
+    expect(toggleButtons).toHaveLength(2)
+
+    fireEvent.click(toggleButtons[0]!)
+    expect(passwordInput).toHaveAttribute('type', 'text')
+    expect(confirmPasswordInput).toHaveAttribute('type', 'password')
+
+    fireEvent.click(toggleButtons[1]!)
+    expect(confirmPasswordInput).toHaveAttribute('type', 'text')
   })
 })

@@ -134,11 +134,16 @@ describe('auth schemas', () => {
       expect(result.success).toBe(true)
     })
 
-    it('rejects empty authorization code', () => {
+    it('validates non-empty Google One Tap credential', () => {
       const result = googleLoginRequestSchema.safeParse({
-        code: '   ',
+        credential: 'eyJhbGciOiJSUzI1NiIsInR5cCI6IkpXVCJ9.payload.sig',
       })
-      expect(result.success).toBe(false)
+      expect(result.success).toBe(true)
+    })
+
+    it('rejects empty authorization code or missing payload', () => {
+      expect(googleLoginRequestSchema.safeParse({ code: '   ' }).success).toBe(false)
+      expect(googleLoginRequestSchema.safeParse({}).success).toBe(false)
     })
   })
 

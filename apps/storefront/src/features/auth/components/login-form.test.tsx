@@ -47,7 +47,7 @@ describe('LoginForm (login-03 adaptation)', () => {
 
     // Email & Password inputs
     const emailInput = screen.getByLabelText(/email address/i)
-    const passwordInput = screen.getByLabelText(/password/i)
+    const passwordInput = screen.getByLabelText(/^password$/i)
     expect(emailInput).toBeInTheDocument()
     expect(emailInput).toHaveAttribute('dir', 'ltr')
     expect(passwordInput).toBeInTheDocument()
@@ -73,7 +73,7 @@ describe('LoginForm (login-03 adaptation)', () => {
     expect(screen.queryByRole('button', { name: /المتابعة باستخدام Apple/i })).not.toBeInTheDocument()
     expect(screen.getByText(/أو المتابعة عبر/i)).toBeInTheDocument()
     const arEmailInput = screen.getByLabelText(/البريد الإلكتروني/i)
-    const arPasswordInput = screen.getByLabelText(/كلمة المرور/i)
+    const arPasswordInput = screen.getByLabelText(/^كلمة المرور$/i)
     expect(arEmailInput).toBeInTheDocument()
     expect(arEmailInput).toHaveAttribute('dir', 'ltr')
     expect(arPasswordInput).toBeInTheDocument()
@@ -91,5 +91,20 @@ describe('LoginForm (login-03 adaptation)', () => {
     })
 
     expect(await screen.findByText(/invalid email/i)).toBeInTheDocument()
+  })
+
+  it('toggles password visibility with accessible button labels', () => {
+    renderLoginForm('/en/login')
+
+    const passwordInput = screen.getByLabelText(/^password$/i)
+    expect(passwordInput).toHaveAttribute('type', 'password')
+
+    const toggleButton = screen.getByRole('button', { name: /show password/i })
+    fireEvent.click(toggleButton)
+    expect(passwordInput).toHaveAttribute('type', 'text')
+    expect(screen.getByRole('button', { name: /hide password/i })).toBeInTheDocument()
+
+    fireEvent.click(screen.getByRole('button', { name: /hide password/i }))
+    expect(passwordInput).toHaveAttribute('type', 'password')
   })
 })

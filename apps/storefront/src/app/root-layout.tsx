@@ -12,6 +12,7 @@ import { Toaster } from '@workspace/ui/components/sonner'
 import { queryClient } from './query-client'
 import { useTheme } from './theme-context'
 import { useAuth } from '../features/auth/hooks/use-auth'
+import { GoogleOneTap } from '../features/auth/components/google-one-tap'
 import { SiteFooter } from '../components/site-footer/site-footer'
 import { SiteHeader } from '../components/site-header/site-header'
 
@@ -88,6 +89,7 @@ export function RootLayout() {
         aria-hidden="true"
       />
       <SiteHeader />
+      <GoogleOneTap />
       <main id="main" tabIndex={-1} className="flex-1 focus:outline-none">
         <Outlet />
       </main>

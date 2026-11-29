@@ -1,7 +1,13 @@
 import * as React from 'react'
-import type { LoginRequest, RegisterRequest, UserProfile } from '@workspace/domain/schemas/auth'
+import type {
+  GoogleLoginRequest,
+  LoginRequest,
+  RegisterRequest,
+  UserProfile,
+} from '@workspace/domain/schemas/auth'
 import { getAuthService, getTokenStorage, getUserService } from '@workspace/api/factory'
 import { queryClient } from '../../../app/query-client'
+import { disableGoogleOneTapAutoSelect } from '../hooks/use-google-auth'
 import { AuthContext, type AuthContextValue } from './auth-context'
 
 export interface AuthProviderProps {
@@ -137,10 +143,12 @@ export function AuthProvider({ children }: AuthProviderProps) {
   )
 
   const loginWithGoogle = React.useCallback(
-    async (code: string): Promise<UserProfile> => {
+    async (payload: string | GoogleLoginRequest): Promise<UserProfile> => {
       setIsLoading(true)
       try {
-        const tokens = await authService.loginWithGoogle({ code })
+        const requestPayload: GoogleLoginRequest =
+          typeof payload === 'string' ? { code: payload } : payload
+        const tokens = await authService.loginWithGoogle(requestPayload)
         tokenStorage.setTokens(tokens)
         const profile = await userService.getProfile()
         setUser(profile)
@@ -161,6 +169,7 @@ export function AuthProvider({ children }: AuthProviderProps) {
         await authService.logout(refreshToken).catch(() => {})
       }
     } finally {
+      disableGoogleOneTapAutoSelect()
       tokenStorage.clearTokens()
       queryClient.clear()
       setUser(null)

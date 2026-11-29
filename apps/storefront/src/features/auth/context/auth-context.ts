@@ -1,5 +1,10 @@
 import * as React from 'react'
-import type { LoginRequest, RegisterRequest, UserProfile } from '@workspace/domain/schemas/auth'
+import type {
+  GoogleLoginRequest,
+  LoginRequest,
+  RegisterRequest,
+  UserProfile,
+} from '@workspace/domain/schemas/auth'
 
 export interface AuthContextValue {
   user: UserProfile | null
@@ -8,7 +13,7 @@ export interface AuthContextValue {
   isInitializing: boolean
   login: (credentials: LoginRequest) => Promise<UserProfile>
   register: (payload: RegisterRequest) => Promise<{ autoLoginFailed: boolean }>
-  loginWithGoogle: (code: string) => Promise<UserProfile>
+  loginWithGoogle: (payload: string | GoogleLoginRequest) => Promise<UserProfile>
   logout: () => Promise<void>
   refreshProfile: () => Promise<UserProfile | null>
 }

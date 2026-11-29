@@ -2,11 +2,39 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import { usePublicSettings } from '../../settings/hooks/use-public-settings'
 import { isInAppBrowser } from '../lib/in-app-browser'
 
+export interface GoogleCredentialResponse {
+  credential: string
+  select_by?: string
+  clientId?: string
+}
+
+export interface GooglePromptMomentNotification {
+  isDisplayMoment: () => boolean
+  isDisplayed: () => boolean
+  isNotDisplayed: () => boolean
+  getNotDisplayedReason: () => string
+  isSkippedMoment: () => boolean
+  getSkippedReason: () => string
+  isDismissedMoment: () => boolean
+  getDismissedReason: () => string
+  getMomentType: () => 'display' | 'skipped' | 'dismissed'
+}
+
+export interface GoogleIdConfiguration {
+  client_id: string
+  callback: (response: GoogleCredentialResponse) => void
+  auto_select?: boolean
+  cancel_on_tap_outside?: boolean
+  context?: 'signin' | 'signup' | 'use'
+  itp_support?: boolean
+  use_fedcm_for_prompt?: boolean
+}
+
 declare global {
   interface Window {
     google?: {
       accounts: {
-        oauth2: {
+        oauth2?: {
           initCodeClient: (config: {
             client_id: string
             scope: string
@@ -17,8 +45,92 @@ declare global {
             requestCode: () => void
           }
         }
+        id?: {
+          initialize: (config: GoogleIdConfiguration) => void
+          prompt: (momentListener?: (notification: GooglePromptMomentNotification) => void) => void
+          cancel: () => void
+          disableAutoSelect: () => void
+        }
       }
     }
+  }
+}
+
+export const GOOGLE_ONE_TAP_DISMISSED_KEY = 'muftahy_google_one_tap_dismissed'
+const GSI_SCRIPT_SRC = 'https://accounts.google.com/gsi/client'
+
+let gsiScriptPromise: Promise<void> | null = null
+
+export function loadGoogleIdentityScript(): Promise<void> {
+  if (typeof window === 'undefined') {
+    return Promise.reject(new Error('Window not available'))
+  }
+  if (window.google?.accounts?.oauth2 || window.google?.accounts?.id) {
+    return Promise.resolve()
+  }
+  if (gsiScriptPromise) {
+    return gsiScriptPromise
+  }
+
+  gsiScriptPromise = new Promise<void>((resolve, reject) => {
+    const existing = document.querySelector<HTMLScriptElement>(`script[src="${GSI_SCRIPT_SRC}"]`)
+    if (existing) {
+      if (window.google?.accounts) {
+        resolve()
+        return
+      }
+      existing.addEventListener('load', () => resolve(), { once: true })
+      existing.addEventListener(
+        'error',
+        () => {
+          gsiScriptPromise = null
+          reject(new Error('Failed to load Google Identity Services script'))
+        },
+        { once: true }
+      )
+      return
+    }
+
+    const script = document.createElement('script')
+    script.src = GSI_SCRIPT_SRC
+    script.async = true
+    script.defer = true
+    script.onload = () => resolve()
+    script.onerror = () => {
+      gsiScriptPromise = null
+      reject(new Error('Failed to load Google Identity Services script'))
+    }
+    document.body.appendChild(script)
+  })
+
+  return gsiScriptPromise
+}
+
+export function cancelGoogleOneTap(): void {
+  if (typeof window === 'undefined') return
+  window.google?.accounts?.id?.cancel?.()
+}
+
+export function disableGoogleOneTapAutoSelect(): void {
+  if (typeof window === 'undefined') return
+  window.google?.accounts?.id?.disableAutoSelect?.()
+}
+
+function isOneTapDismissedForSession(): boolean {
+  if (typeof window === 'undefined') return false
+  try {
+    return window.sessionStorage.getItem(GOOGLE_ONE_TAP_DISMISSED_KEY) === '1'
+  } catch {
+    return false
+  }
+}
+
+function markOneTapDismissedForSession(): void {
+  if (typeof window === 'undefined') return
+  try {
+    window.sessionStorage.setItem(GOOGLE_ONE_TAP_DISMISSED_KEY, '1')
+  } catch {
+    // Ignore storage failures in restricted contexts
   }
 }
 
@@ -31,65 +143,53 @@ export function useGoogleAuth({ onSuccess, onError }: UseGoogleAuthOptions) {
   const [isLoading, setIsLoading] = useState(false)
   const [scriptLoaded, setScriptLoaded] = useState(false)
   const codeClientRef = useRef<{ requestCode: () => void } | null>(null)
+  const onSuccessRef = useRef(onSuccess)
+  const onErrorRef = useRef(onError)
   const { data: settings } = usePublicSettings()
 
+  useEffect(() => {
+    onSuccessRef.current = onSuccess
+    onErrorRef.current = onError
+  }, [onSuccess, onError])
+
   const clientId = settings?.google_client_id || import.meta.env.VITE_GOOGLE_CLIENT_ID || ''
-  const isAvailable = Boolean(clientId) && !isInAppBrowser()
   const isInApp = isInAppBrowser()
+  const isAvailable = Boolean(clientId) && !isInApp
 
-  const loadScript = useCallback((): Promise<void> => {
-    return new Promise((resolve, reject) => {
-      if (typeof window === 'undefined') return reject(new Error('Window not available'))
-      if (window.google?.accounts?.oauth2) {
-        setScriptLoaded(true)
-        return resolve()
-      }
-
-      const existing = document.querySelector('script[src="https://accounts.google.com/gsi/client"]')
-      if (existing) {
-        existing.addEventListener('load', () => {
-          setScriptLoaded(true)
-          resolve()
-        })
-        return
-      }
-
-      const script = document.createElement('script')
-      script.src = 'https://accounts.google.com/gsi/client'
-      script.async = true
-      script.defer = true
-      script.onload = () => {
-        setScriptLoaded(true)
-        resolve()
-      }
-      script.onerror = () => reject(new Error('Failed to load Google Identity Services script'))
-      document.body.appendChild(script)
-    })
-  }, [])
+  const initCodeClient = useCallback(
+    (resolvedClientId: string) => {
+      if (!window.google?.accounts?.oauth2) return null
+      return window.google.accounts.oauth2.initCodeClient({
+        client_id: resolvedClientId,
+        scope: 'openid email profile',
+        ux_mode: 'popup',
+        callback: (response) => {
+          setIsLoading(false)
+          if (response.code) {
+            onSuccessRef.current(response.code)
+          } else if (response.error) {
+            onErrorRef.current?.(new Error(response.error))
+          }
+        },
+        error_callback: (err) => {
+          setIsLoading(false)
+          onErrorRef.current?.(err instanceof Error ? err : new Error('Google OAuth popup closed or failed'))
+        },
+      })
+    },
+    []
+  )
 
   useEffect(() => {
     if (!isAvailable || !clientId) return
+    let active = true
 
-    loadScript()
+    loadGoogleIdentityScript()
       .then(() => {
-        if (window.google?.accounts?.oauth2 && !codeClientRef.current) {
-          codeClientRef.current = window.google.accounts.oauth2.initCodeClient({
-            client_id: clientId,
-            scope: 'openid email profile',
-            ux_mode: 'popup',
-            callback: (response) => {
-              setIsLoading(false)
-              if (response.code) {
-                onSuccess(response.code)
-              } else if (response.error) {
-                onError?.(new Error(response.error))
-              }
-            },
-            error_callback: (err) => {
-              setIsLoading(false)
-              onError?.(err instanceof Error ? err : new Error('Google OAuth popup closed or failed'))
-            },
-          })
+        if (!active) return
+        setScriptLoaded(true)
+        if (!codeClientRef.current) {
+          codeClientRef.current = initCodeClient(clientId)
         }
       })
       .catch((err) => {
@@ -97,7 +197,11 @@ export function useGoogleAuth({ onSuccess, onError }: UseGoogleAuthOptions) {
           console.warn('[useGoogleAuth]', err)
         }
       })
-  }, [clientId, isAvailable, loadScript, onError, onSuccess])
+
+    return () => {
+      active = false
+    }
+  }, [clientId, initCodeClient, isAvailable])
 
   const signInWithGoogle = useCallback(() => {
     if (!isAvailable || !clientId) {
@@ -107,35 +211,28 @@ export function useGoogleAuth({ onSuccess, onError }: UseGoogleAuthOptions) {
       return
     }
 
+    cancelGoogleOneTap()
     setIsLoading(true)
     if (codeClientRef.current) {
       codeClientRef.current.requestCode()
     } else {
-      loadScript()
+      loadGoogleIdentityScript()
         .then(() => {
-          if (window.google?.accounts?.oauth2) {
-            codeClientRef.current = window.google.accounts.oauth2.initCodeClient({
-              client_id: clientId,
-              scope: 'openid email profile',
-              ux_mode: 'popup',
-              callback: (response) => {
-                setIsLoading(false)
-                if (response.code) {
-                  onSuccess(response.code)
-                } else if (response.error) {
-                  onError?.(new Error(response.error))
-                }
-              },
-            })
-            codeClientRef.current.requestCode()
+          setScriptLoaded(true)
+          const client = initCodeClient(clientId)
+          if (client) {
+            codeClientRef.current = client
+            client.requestCode()
+          } else {
+            setIsLoading(false)
           }
         })
         .catch((err) => {
           setIsLoading(false)
-          onError?.(err)
+          onErrorRef.current?.(err instanceof Error ? err : new Error('Failed to load Google Sign-In'))
         })
     }
-  }, [clientId, isAvailable, loadScript, onError, onSuccess])
+  }, [clientId, initCodeClient, isAvailable])
 
   return {
     signInWithGoogle,
@@ -144,4 +241,83 @@ export function useGoogleAuth({ onSuccess, onError }: UseGoogleAuthOptions) {
     isInApp,
     scriptLoaded,
   }
+}
+
+export interface UseGoogleOneTapOptions {
+  enabled: boolean
+  context?: 'signin' | 'signup' | 'use'
+  onSuccess: (credential: string) => void | Promise<void>
+  onError?: (error: Error) => void
+}
+
+export function useGoogleOneTap({
+  enabled,
+  context = 'signin',
+  onSuccess,
+  onError,
+}: UseGoogleOneTapOptions) {
+  const { data: settings } = usePublicSettings()
+  const onSuccessRef = useRef(onSuccess)
+  const onErrorRef = useRef(onError)
+
+  useEffect(() => {
+    onSuccessRef.current = onSuccess
+    onErrorRef.current = onError
+  }, [onSuccess, onError])
+
+  const clientId = settings?.google_client_id || import.meta.env.VITE_GOOGLE_CLIENT_ID || ''
+  const isAvailable = Boolean(clientId) && !isInAppBrowser()
+
+  useEffect(() => {
+    if (!enabled || !isAvailable || !clientId || isOneTapDismissedForSession()) {
+      return
+    }
+
+    let cancelled = false
+
+    loadGoogleIdentityScript()
+      .then(() => {
+        if (cancelled) return
+        const googleId = window.google?.accounts?.id
+        if (!googleId) return
+
+        googleId.initialize({
+          client_id: clientId,
+          context,
+          cancel_on_tap_outside: true,
+          itp_support: true,
+          use_fedcm_for_prompt: true,
+          callback: (response) => {
+            if (response.credential) {
+              Promise.resolve(onSuccessRef.current(response.credential)).catch((err) => {
+                onErrorRef.current?.(
+                  err instanceof Error ? err : new Error('Google One Tap sign-in failed')
+                )
+              })
+            }
+          },
+        })
+
+        googleId.prompt((notification) => {
+          if (cancelled) return
+          if (
+            notification.isSkippedMoment() ||
+            (notification.isDismissedMoment() &&
+              notification.getDismissedReason() !== 'credential_returned')
+          ) {
+            markOneTapDismissedForSession()
+          }
+        })
+      })
+      .catch((err) => {
+        if (process.env.NODE_ENV !== 'production') {
+          console.warn('[useGoogleOneTap]', err)
+        }
+      })
+
+    return () => {
+      cancelled = true
+      cancelGoogleOneTap()
+    }
+  }, [clientId, context, enabled, isAvailable])
 }

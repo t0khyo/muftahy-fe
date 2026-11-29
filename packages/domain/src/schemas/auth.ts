@@ -42,9 +42,14 @@ export const updateProfileRequestSchema = z.object({
 
 export type UpdateProfileRequest = z.infer<typeof updateProfileRequestSchema>
 
-export const googleLoginRequestSchema = z.object({
-  code: z.string().trim().min(1, 'Authorization code is required'),
-})
+export const googleLoginRequestSchema = z
+  .object({
+    code: z.string().trim().min(1, 'Authorization code is required').optional(),
+    credential: z.string().trim().min(1, 'Google credential is required').optional(),
+  })
+  .refine((data) => Boolean(data.code || data.credential), {
+    message: 'Either authorization code or Google credential is required',
+  })
 
 export type GoogleLoginRequest = z.infer<typeof googleLoginRequestSchema>
 

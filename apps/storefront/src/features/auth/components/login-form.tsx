@@ -3,12 +3,18 @@ import { useForm } from 'react-hook-form'
 import { zodResolver } from '../../../lib/zod-resolver'
 import { useTranslation } from 'react-i18next'
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router'
-import { Loader2, AlertCircle } from 'lucide-react'
+import { Loader2, AlertCircle, Eye, EyeOff } from 'lucide-react'
 import { applyLanguage, fromBackendLocale } from '@workspace/i18n/config'
 import { cn } from '@workspace/ui/lib/utils'
 import { loginRequestSchema, type LoginRequest } from '@workspace/domain/schemas/auth'
 import { Button } from '@workspace/ui/components/button'
 import { Input } from '@workspace/ui/components/input'
+import {
+  InputGroup,
+  InputGroupAddon,
+  InputGroupButton,
+  InputGroupInput,
+} from '@workspace/ui/components/input-group'
 import {
   Card,
   CardContent,
@@ -26,7 +32,7 @@ import {
   FieldSeparator,
 } from '@workspace/ui/components/field'
 import { useAuth } from '../hooks/use-auth'
-import { useGoogleAuth } from '../hooks/use-google-auth'
+import { cancelGoogleOneTap, useGoogleAuth } from '../hooks/use-google-auth'
 import { getSanitizedReturnUrl } from '../lib/sanitize-return-to'
 import { ApiClientError } from '@workspace/api/adapters/http/fetch-client'
 import { BrandLogoMark } from '../../../components/brand-logo'
@@ -43,6 +49,7 @@ export function LoginForm({ className, ...props }: LoginFormProps) {
   const [serverError, setServerError] = React.useState<string | null>(null)
   const [retrySeconds, setRetrySeconds] = React.useState<number | null>(null)
   const [isSubmitting, setIsSubmitting] = React.useState(false)
+  const [showPassword, setShowPassword] = React.useState(false)
 
   const returnUrl = React.useMemo(() => getSanitizedReturnUrl(searchParams, lang), [searchParams, lang])
   const initialEmail = searchParams.get('email') || ''
@@ -155,7 +162,7 @@ export function LoginForm({ className, ...props }: LoginFormProps) {
             </Alert>
           )}
 
-          <form onSubmit={handleSubmit(onSubmit)}>
+          <form onSubmit={handleSubmit(onSubmit)} onInput={cancelGoogleOneTap}>
             <FieldGroup>
               <Field>
                 <Button
@@ -222,17 +229,30 @@ export function LoginForm({ className, ...props }: LoginFormProps) {
                     {t('forgotPassword')}
                   </Link>
                 </div>
-                <Input
-                  id="login-password"
-                  type="password"
-                  dir="ltr"
-                  autoComplete="current-password"
-                  placeholder={t('passwordPlaceholder')}
-                  /* Explicit physical LTR direction: passwords are typed in Latin script */
-                  className="text-start [direction:ltr]"
-                  {...register('password')}
-                  disabled={isSubmitting || retrySeconds !== null}
-                />
+                <InputGroup className="h-9">
+                  <InputGroupInput
+                    id="login-password"
+                    type={showPassword ? 'text' : 'password'}
+                    dir="ltr"
+                    autoComplete="current-password"
+                    placeholder={t('passwordPlaceholder')}
+                    /* Explicit physical LTR direction: passwords are typed in Latin script */
+                    className="text-start [direction:ltr]"
+                    {...register('password')}
+                    disabled={isSubmitting || retrySeconds !== null}
+                  />
+                  <InputGroupAddon align="inline-end">
+                    <InputGroupButton
+                      type="button"
+                      size="icon-xs"
+                      onClick={() => setShowPassword((prev) => !prev)}
+                      aria-label={showPassword ? t('hidePassword') : t('showPassword')}
+                      disabled={isSubmitting || retrySeconds !== null}
+                    >
+                      {showPassword ? <EyeOff className="size-4" /> : <Eye className="size-4" />}
+                    </InputGroupButton>
+                  </InputGroupAddon>
+                </InputGroup>
                 {errors.password && <FieldError>{errors.password.message}</FieldError>}
               </Field>
 
