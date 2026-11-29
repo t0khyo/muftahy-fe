@@ -9,6 +9,7 @@ import {
   type SupportedLanguage,
 } from '@workspace/i18n/config'
 import { Toaster } from '@workspace/ui/components/sonner'
+import { useIsMobile } from '@workspace/ui/hooks/use-mobile'
 import { queryClient } from './query-client'
 import { useTheme } from './theme-context'
 import { useAuth } from '../features/auth/hooks/use-auth'
@@ -23,6 +24,7 @@ export function RootLayout() {
   const { i18n } = useTranslation()
   const { theme } = useTheme()
   const { user, isAuthenticated, isInitializing } = useAuth()
+  const isMobile = useIsMobile()
 
   const isValidLang = Boolean(lang && isSupportedLanguage(lang))
   const currentLang: SupportedLanguage = isValidLang ? (lang as SupportedLanguage) : 'en'
@@ -97,7 +99,19 @@ export function RootLayout() {
       <Toaster
         theme={theme}
         dir={currentLang === 'ar' ? 'rtl' : 'ltr'}
-        position={currentLang === 'ar' ? 'bottom-left' : 'bottom-right'}
+        position={
+          isMobile
+            ? 'top-center'
+            : currentLang === 'ar'
+              ? 'bottom-left'
+              : 'bottom-right'
+        }
+        className="toaster group [&_[data-type=success]_[data-icon]]:text-success"
+        toastOptions={{
+          classNames: {
+            toast: 'cn-toast [&[data-type=success]_[data-icon]]:text-success',
+          },
+        }}
       />
     </div>
   )

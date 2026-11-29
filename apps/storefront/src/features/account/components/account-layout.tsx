@@ -1,10 +1,8 @@
 import { useTranslation } from 'react-i18next'
 import { NavLink, Outlet, useParams } from 'react-router'
-import { ShieldUser, ShoppingBag, BookKey, LifeBuoy, LogOut, ShieldCheck } from 'lucide-react'
+import { ShieldUser, ShoppingBag, BookKey, LifeBuoy, LogOut } from 'lucide-react'
 import { cn } from '@workspace/ui/lib/utils'
 import { Button } from '@workspace/ui/components/button'
-import { Badge } from '@workspace/ui/components/badge'
-import { Blobatar } from '@workspace/ui/components/blobatar'
 import { useAuth } from '../../auth/hooks/use-auth'
 
 export function AccountLayout() {
@@ -37,32 +35,11 @@ export function AccountLayout() {
 
   return (
     <div className="container mx-auto max-w-7xl px-4 py-4 md:py-8">
-      {/* Header welcome banner with account tier badge & Blobatar */}
-      <div className="mb-4 md:mb-6 border-b border-border pb-4 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-        <div className="flex items-center gap-3.5 min-w-0">
-          <Blobatar
-            name={user?.full_name || user?.email || 'Customer'}
-            className="size-11 sm:size-12 shrink-0 border border-border shadow-xs"
-            blobatar={{
-              animate: 'hover',
-            }}
-          />
-          <div className="space-y-1 min-w-0">
-            <div className="flex flex-wrap items-center gap-2.5">
-              <h1 className="text-2xl md:text-3xl font-heading font-bold tracking-tight text-foreground truncate">
-                {t('welcome', { name: user?.full_name || user?.email || '' })}
-              </h1>
-              <Badge
-                variant="outline"
-                className="gap-1 border-primary/30 bg-primary/5 text-primary text-xs font-medium"
-              >
-                <ShieldCheck className="size-3.5" />
-                <span>{t('profile.accountTier', 'Verified Customer')}</span>
-              </Badge>
-            </div>
-            <p className="text-sm text-muted-foreground">{t('title')}</p>
-          </div>
-        </div>
+      {/* Header welcome banner */}
+      <div className="mb-4 md:mb-6 border-b border-border pb-4">
+        <h1 className="text-2xl md:text-3xl font-heading font-bold tracking-tight text-foreground truncate">
+          {t('welcome', { name: user?.full_name || user?.email || '' })}
+        </h1>
       </div>
 
       {/* Mobile Horizontal Sticky Segmented Chip-bar */}
