@@ -5,6 +5,8 @@ import { I18nextProvider } from 'react-i18next'
 import { i18n } from '@workspace/i18n/config'
 import { LoginForm } from './login-form'
 import { AuthProvider } from '../context/auth-provider'
+import { ApiClientError } from '@workspace/api/adapters/http/fetch-client'
+import * as authHook from '../hooks/use-auth'
 
 function renderLoginForm(initialRoute = '/en/login') {
   const lang = initialRoute.startsWith('/ar') ? 'ar' : 'en'
@@ -78,6 +80,7 @@ describe('LoginForm (login-03 adaptation)', () => {
     expect(arEmailInput).toHaveAttribute('dir', 'ltr')
     expect(arPasswordInput).toBeInTheDocument()
     expect(arPasswordInput).toHaveAttribute('dir', 'ltr')
+    expect(arPasswordInput.closest('[data-slot="input-group"]')).toHaveAttribute('dir', 'ltr')
     expect(screen.getByRole('link', { name: /نسيت كلمة المرور؟/i })).toBeInTheDocument()
     expect(screen.getByRole('button', { name: /تسجيل الدخول/i })).toBeInTheDocument()
   })
@@ -106,5 +109,41 @@ describe('LoginForm (login-03 adaptation)', () => {
 
     fireEvent.click(screen.getByRole('button', { name: /hide password/i }))
     expect(passwordInput).toHaveAttribute('type', 'password')
+  })
+
+  it('shows invalid credentials message without generic unexpected-error title', async () => {
+    const useAuthSpy = vi.spyOn(authHook, 'useAuth').mockReturnValue({
+      user: null,
+      isAuthenticated: false,
+      isLoading: false,
+      isInitializing: false,
+      login: vi.fn().mockRejectedValue(
+        new ApiClientError(401, 'AUTHENTICATION_FAILED', 'Invalid email or password')
+      ),
+      register: vi.fn(),
+      loginWithGoogle: vi.fn(),
+      logout: vi.fn(),
+      refreshProfile: vi.fn(),
+    })
+
+    renderLoginForm('/en/login')
+
+    fireEvent.change(screen.getByLabelText(/email address/i), {
+      target: { value: 'user@example.com' },
+    })
+    fireEvent.change(screen.getByLabelText(/^password$/i), {
+      target: { value: 'wrongpass' },
+    })
+
+    await act(async () => {
+      fireEvent.click(screen.getByRole('button', { name: /sign in/i }))
+    })
+
+    expect(
+      await screen.findByText(/invalid email or password\. please try again\./i)
+    ).toBeInTheDocument()
+    expect(screen.queryByText(/an unexpected error occurred/i)).not.toBeInTheDocument()
+
+    useAuthSpy.mockRestore()
   })
 })

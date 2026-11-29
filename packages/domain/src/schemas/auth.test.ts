@@ -186,6 +186,14 @@ describe('auth schemas', () => {
       expect(result.success).toBe(true)
     })
 
+    it('validates password reset confirmation with otp_token', () => {
+      const result = passwordResetConfirmSchema.safeParse({
+        token: 'jwt-reset-token',
+        new_password: 'NewStrongPassword123!',
+      })
+      expect(result.success).toBe(true)
+    })
+
     it('rejects invalid OTP code lengths or non-digit characters', () => {
       expect(
         passwordResetConfirmSchema.safeParse({

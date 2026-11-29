@@ -150,7 +150,6 @@ export function RegisterForm({ className, ...props }: RegisterFormProps) {
           {serverError && (
             <Alert variant="destructive" className="mb-4">
               <AlertCircle className="size-4" />
-              <AlertTitle>{t('errors.GENERIC_ERROR')}</AlertTitle>
               <AlertDescription>{serverError}</AlertDescription>
             </Alert>
           )}
@@ -236,7 +235,8 @@ export function RegisterForm({ className, ...props }: RegisterFormProps) {
                 <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                   <Field>
                     <FieldLabel htmlFor="register-password">{t('password')}</FieldLabel>
-                    <InputGroup className="h-9">
+                    {/* Explicit LTR group direction: password text and its trailing toggle stay aligned at the field end */}
+                    <InputGroup dir="ltr" className="h-9">
                       <InputGroupInput
                         id="register-password"
                         type={showPassword ? 'text' : 'password'}
@@ -266,7 +266,8 @@ export function RegisterForm({ className, ...props }: RegisterFormProps) {
                     <FieldLabel htmlFor="register-confirm-password">
                       {t('confirmPassword')}
                     </FieldLabel>
-                    <InputGroup className="h-9">
+                    {/* Explicit LTR group direction: password text and its trailing toggle stay aligned at the field end */}
+                    <InputGroup dir="ltr" className="h-9">
                       <InputGroupInput
                         id="register-confirm-password"
                         type={showConfirmPassword ? 'text' : 'password'}

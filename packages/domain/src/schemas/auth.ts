@@ -65,11 +65,16 @@ export const passwordResetRequestSchema = z.object({
 
 export type PasswordResetRequest = z.infer<typeof passwordResetRequestSchema>
 
-export const passwordResetConfirmSchema = z.object({
-  email: emailSchema,
-  code: otpCodeSchema,
-  new_password: passwordSchema,
-})
+export const passwordResetConfirmSchema = z
+  .object({
+    email: emailSchema.optional(),
+    code: otpCodeSchema.optional(),
+    token: z.string().trim().min(1).optional(),
+    new_password: passwordSchema,
+  })
+  .refine((data) => Boolean(data.token || (data.email && data.code)), {
+    message: 'Either reset token or email and verification code must be provided',
+  })
 
 export type PasswordResetConfirm = z.infer<typeof passwordResetConfirmSchema>
 
