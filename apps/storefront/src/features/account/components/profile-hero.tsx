@@ -1,10 +1,9 @@
 import { useTranslation } from 'react-i18next'
 import { useParams } from 'react-router'
-import { CheckCircle2, Pencil, Calendar, ShieldCheck, X } from 'lucide-react'
+import { BadgeCheck, Pencil, Calendar, X } from 'lucide-react'
 import { formatDate } from '@workspace/domain/formatters/date'
 import type { UserProfile } from '@workspace/domain/schemas/auth'
 import { Blobatar } from '@workspace/ui/components/blobatar'
-import { Badge } from '@workspace/ui/components/badge'
 import { Button } from '@workspace/ui/components/button'
 
 export interface ProfileHeroProps {
@@ -49,29 +48,18 @@ export function ProfileHero({ profile, isEditing, onToggleEdit }: ProfileHeroPro
               <h2 className="text-xl sm:text-2xl font-bold tracking-tight text-foreground truncate">
                 {profile.full_name || profile.email}
               </h2>
-              <Badge
-                variant="outline"
-                className="gap-1 border-primary/30 bg-primary/5 text-primary text-[11px] font-medium"
-              >
-                <ShieldCheck className="size-3" />
-                <span>{t('profile.accountTier')}</span>
-              </Badge>
+              <BadgeCheck
+                className="size-5 shrink-0 text-primary"
+                aria-label={t('profile.accountTier')}
+              />
             </div>
 
-            <p className="text-xs sm:text-sm text-muted-foreground truncate">
-              {profile.email}
-            </p>
-
-            <div className="flex flex-wrap items-center gap-4 pt-1 text-xs text-muted-foreground">
+            <div className="flex flex-wrap items-center gap-4 text-xs text-muted-foreground">
               <span className="inline-flex items-center gap-1.5">
                 <Calendar className="size-3.5 opacity-70" />
                 <span>
                   {t('profile.memberSince')} {formattedJoinedDate}
                 </span>
-              </span>
-              <span className="inline-flex items-center gap-1.5 text-success">
-                <CheckCircle2 className="size-3.5" />
-                <span>{t('profile.active')}</span>
               </span>
             </div>
           </div>

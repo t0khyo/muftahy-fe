@@ -1,6 +1,6 @@
 import * as React from 'react'
 import { useTranslation } from 'react-i18next'
-import { ShieldCheck, Mail, KeyRound, Lock, CheckCircle2 } from 'lucide-react'
+import { ShieldCheck, Mail, KeyRound, Lock, BadgeCheck } from 'lucide-react'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@workspace/ui/components/card'
 import { Button } from '@workspace/ui/components/button'
 import { Badge } from '@workspace/ui/components/badge'
@@ -39,20 +39,25 @@ export function ProfileSecurityCard({ email }: ProfileSecurityCardProps) {
         <CardContent className="space-y-4">
           {/* Email Verification Box */}
           <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 p-3.5 rounded-xl border border-border/70 bg-muted/30">
-            <div className="flex items-start gap-3 min-w-0">
+            <div className="flex items-start gap-3 flex-1 min-w-0 w-full">
               <div className="p-2 rounded-lg bg-card text-muted-foreground shrink-0 border border-border/50">
                 <Mail className="size-4" />
               </div>
-              <div className="space-y-1 min-w-0">
-                <div className="flex items-center gap-2">
-                  <p className="text-xs font-semibold text-foreground truncate">{email}</p>
+              <div className="space-y-1 flex-1 min-w-0">
+                <div className="flex flex-wrap items-center gap-1.5 min-w-0">
+                  <p className="text-xs font-semibold text-foreground truncate min-w-0 max-w-full">
+                    {email}
+                  </p>
                   {isEmailVerified ? (
-                    <Badge variant="outline" className="border-success/30 bg-success/10 text-success text-[10px] gap-1 py-0">
-                      <CheckCircle2 className="size-2.5" />
-                      <span>{t('profile.emailVerified')}</span>
-                    </Badge>
+                    <BadgeCheck
+                      className="size-4 shrink-0 text-primary"
+                      aria-label={t('profile.emailVerified')}
+                    />
                   ) : (
-                    <Badge variant="outline" className="border-warning/30 bg-warning/10 text-warning text-[10px] py-0">
+                    <Badge
+                      variant="outline"
+                      className="shrink-0 border-warning/30 bg-warning/10 text-warning text-[10px] py-0"
+                    >
                       {t('profile.emailUnverified')}
                     </Badge>
                   )}

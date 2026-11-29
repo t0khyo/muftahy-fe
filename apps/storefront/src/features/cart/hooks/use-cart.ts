@@ -348,6 +348,58 @@ export function useRemoveCartItem() {
   })
 }
 
+export function useClearCart() {
+  const { isAuthenticated } = useAuth()
+  const queryClient = useQueryClient()
+  const cartService = getCartService('storefront')
+  const clearGuest = useCartStore((s) => s.clear)
+
+  return useMutation({
+    onMutate: async () => {
+      clearGuest()
+      if (!isAuthenticated) {
+        return { previousCart: undefined }
+      }
+
+      await queryClient.cancelQueries({ queryKey: CART_QUERY_KEY })
+      const previousCart = queryClient.getQueryData<CartResponse>(CART_QUERY_KEY)
+
+      if (previousCart) {
+        queryClient.setQueryData<CartResponse>(
+          CART_QUERY_KEY,
+          recalculateCartTotals(previousCart, []),
+        )
+      }
+
+      return { previousCart }
+    },
+    mutationFn: async (itemIds: string[]) => {
+      if (!isAuthenticated || itemIds.length === 0) {
+        return null
+      }
+      const results = await Promise.all(itemIds.map((id) => cartService.removeItem(id)))
+      return results[results.length - 1] ?? null
+    },
+    onSuccess: (updatedCart) => {
+      if (isAuthenticated) {
+        if (updatedCart) {
+          queryClient.setQueryData<CartResponse>(CART_QUERY_KEY, updatedCart)
+        } else {
+          queryClient.invalidateQueries({ queryKey: CART_QUERY_KEY })
+        }
+      }
+    },
+    onError: (_err, _itemIds, context) => {
+      if (isAuthenticated) {
+        if (context?.previousCart) {
+          queryClient.setQueryData(CART_QUERY_KEY, context.previousCart)
+        }
+        queryClient.invalidateQueries({ queryKey: CART_QUERY_KEY })
+      }
+    },
+  })
+}
+
 export function useApplyPromoCode() {
   const cartService = getCartService('storefront')
   return useMutation({

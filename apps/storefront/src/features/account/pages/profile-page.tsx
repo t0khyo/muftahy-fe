@@ -4,7 +4,6 @@ import { useForm } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 import {
   Loader2,
-  Mail,
   Phone,
   User,
   CheckCircle2,
@@ -20,7 +19,6 @@ import { Skeleton } from '@workspace/ui/components/skeleton'
 import { useProfile } from '../hooks/use-profile'
 import { ProfileHero } from '../components/profile-hero'
 import { ProfileSecurityCard } from '../components/profile-security-card'
-import { ProfileShortcutsHub } from '../components/profile-shortcuts-hub'
 
 export function ProfilePage() {
   const { t } = useTranslation(['account', 'auth', 'common'])
@@ -209,18 +207,6 @@ export function ProfilePage() {
                         <FieldError>{errors.phone.message}</FieldError>
                       )}
                     </Field>
-
-                    {/* Readonly Identity Reference */}
-                    <Field>
-                      <FieldLabel className="text-muted-foreground">
-                        {t('profile.email')}
-                      </FieldLabel>
-                      <Input
-                        value={profile.email}
-                        disabled
-                        className="bg-muted/50 cursor-not-allowed opacity-80"
-                      />
-                    </Field>
                   </FieldGroup>
 
                   <div className="flex items-center gap-2 pt-3 border-t border-border/60">
@@ -273,23 +259,6 @@ export function ProfilePage() {
                     </div>
                   </div>
 
-                  {/* Email */}
-                  <div className="flex items-center justify-between p-3 rounded-xl border border-border/70 bg-muted/20">
-                    <div className="flex items-center gap-3 min-w-0">
-                      <div className="p-2 rounded-lg bg-card text-muted-foreground shrink-0 border border-border/50">
-                        <Mail className="size-4" />
-                      </div>
-                      <div className="min-w-0">
-                        <p className="text-[11px] text-muted-foreground">
-                          {t('profile.email')}
-                        </p>
-                        <p className="text-xs font-semibold text-foreground truncate mt-0.5">
-                          {profile.email}
-                        </p>
-                      </div>
-                    </div>
-                  </div>
-
                   {/* Phone */}
                   <div className="flex items-center justify-between p-3 rounded-xl border border-border/70 bg-muted/20">
                     <div className="flex items-center gap-3 min-w-0">
@@ -317,9 +286,6 @@ export function ProfilePage() {
           <ProfileSecurityCard email={profile.email} />
         </div>
       </div>
-
-      {/* 3. Account Shortcuts Hub */}
-      <ProfileShortcutsHub />
     </div>
   )
 }

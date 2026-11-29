@@ -1,9 +1,16 @@
 import { useTranslation } from 'react-i18next'
 import { useParams } from 'react-router'
-import { ShieldAlert, User, Info } from 'lucide-react'
+import { Headphones, Info } from 'lucide-react'
 import { formatDate } from '@workspace/domain/formatters/date'
 import type { CommentResponse } from '@workspace/domain/schemas/ticket'
 import { Bubble, BubbleContent } from '@workspace/ui/components/bubble'
+import {
+  Message,
+  MessageAvatar,
+  MessageContent,
+  MessageFooter,
+  MessageHeader,
+} from '@workspace/ui/components/message'
 
 interface TicketMessageItemProps {
   comment: CommentResponse
@@ -23,11 +30,11 @@ export function TicketMessageItem({ comment }: TicketMessageItemProps) {
 
   if (comment.author_type === 'system') {
     return (
-      <div className="flex justify-center my-3">
-        <div className="inline-flex items-center gap-2 rounded-full border border-border bg-muted/50 px-3.5 py-1 text-xs text-muted-foreground">
-          <Info className="h-3.5 w-3.5 shrink-0" />
+      <div className="flex justify-center py-1">
+        <div className="inline-flex items-center gap-1.5 rounded-full border border-border/60 bg-background/80 px-3 py-1 text-[11px] text-muted-foreground shadow-2xs">
+          <Info className="size-3 shrink-0" aria-hidden="true" />
           <span>{comment.content}</span>
-          <span className="text-[10px] opacity-70">({formattedTime})</span>
+          <span className="opacity-70 tabular-nums">({formattedTime})</span>
         </div>
       </div>
     )
@@ -36,32 +43,37 @@ export function TicketMessageItem({ comment }: TicketMessageItemProps) {
   const isCustomer = comment.author_type === 'customer'
 
   return (
-    <div className={`flex flex-col gap-1 my-2.5 max-w-[85%] ${isCustomer ? 'ms-auto items-end' : 'me-auto items-start'}`}>
-      <div className="flex items-center gap-1.5 text-xs text-muted-foreground px-1">
-        {isCustomer ? (
-          <>
-            <span className="font-medium text-foreground">{t('support.thread.customerAuthor')}</span>
-            <User className="h-3.5 w-3.5" />
-          </>
-        ) : (
-          <>
-            <ShieldAlert className="h-3.5 w-3.5 text-primary" />
-            <span className="font-medium text-primary">{t('support.thread.operatorAuthor')}</span>
-          </>
-        )}
-        <span>•</span>
-        <span className="text-[11px]">{formattedTime}</span>
-      </div>
+    <Message align={isCustomer ? 'end' : 'start'}>
+      {!isCustomer && (
+        <MessageAvatar
+          className="size-8 border border-primary/20 bg-primary/10 text-primary"
+          aria-hidden="true"
+        >
+          <Headphones className="size-4" />
+        </MessageAvatar>
+      )}
 
-      <Bubble
-        variant={isCustomer ? 'default' : 'secondary'}
-        align={isCustomer ? 'end' : 'start'}
-      >
-        <BubbleContent className="whitespace-pre-wrap break-words text-sm">
-          {comment.content}
-        </BubbleContent>
-      </Bubble>
-    </div>
+      <MessageContent className="gap-1">
+        {!isCustomer && (
+          <MessageHeader className="text-primary">
+            {comment.author_name || t('support.thread.operatorAuthor')}
+          </MessageHeader>
+        )}
+
+        <Bubble
+          variant={isCustomer ? 'default' : 'outline'}
+          align={isCustomer ? 'end' : 'start'}
+        >
+          <BubbleContent className="whitespace-pre-wrap break-words">
+            {comment.content}
+          </BubbleContent>
+        </Bubble>
+
+        <MessageFooter className="text-[11px] tabular-nums">
+          {formattedTime}
+        </MessageFooter>
+      </MessageContent>
+    </Message>
   )
 }
 

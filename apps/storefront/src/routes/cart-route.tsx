@@ -29,10 +29,10 @@ import { CartLineItem } from '../features/cart/components/cart-line-item'
 import {
   useApplyPromoCode,
   useCart,
+  useClearCart,
   useRemoveCartItem,
   useUpdateCartItemQuantity,
 } from '../features/cart/hooks/use-cart'
-import { useCartStore } from '../features/cart/stores/cart-store'
 
 export function CartRoute() {
   const { lang = 'en' } = useParams<{ lang: string }>()
@@ -42,8 +42,8 @@ export function CartRoute() {
   const cart = useCart()
   const { mutate: removeItemMutation } = useRemoveCartItem()
   const { mutate: updateQuantityMutation } = useUpdateCartItemQuantity()
+  const { mutate: clearCartMutation, isPending: isClearingCart } = useClearCart()
   const { mutateAsync: validatePromoMutation, isPending: isCheckingPromo } = useApplyPromoCode()
-  const clearLocalCart = useCartStore((s) => s.clear)
 
   const items = cart.items
   const count = cart.item_count
@@ -109,6 +109,16 @@ export function CartRoute() {
     [itemIds, removeItemMutation],
   )
 
+  const handleClearCart = React.useCallback(() => {
+    clearCartMutation(itemIds)
+    setPromoDiscount(null)
+    setFinalTotal(null)
+    setPromoError(null)
+    requestAnimationFrame(() => {
+      emptyBrowseRef.current?.focus()
+    })
+  }, [clearCartMutation, itemIds])
+
   const formattedSubtotal = formatMoney(cart.subtotal_egp, { currency: 'EGP', locale: lang })
   const formattedDiscount = promoDiscount
     ? formatMoney(promoDiscount, { currency: 'EGP', locale: lang })
@@ -146,7 +156,8 @@ export function CartRoute() {
                 type="button"
                 variant="ghost"
                 size="sm"
-                onClick={clearLocalCart}
+                disabled={isClearingCart}
+                onClick={handleClearCart}
                 className="text-xs text-muted-foreground hover:text-destructive gap-1.5 cursor-pointer"
               >
                 <Trash2 className="size-3.5" aria-hidden="true" />

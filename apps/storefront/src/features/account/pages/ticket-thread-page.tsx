@@ -1,14 +1,12 @@
-import { useState, type FormEvent } from 'react'
+import { useState, type FormEvent, type KeyboardEvent } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link, useParams } from 'react-router'
 import {
   ArrowLeft,
+  Headphones,
+  Paperclip,
   Send,
   Loader2,
-  Check,
-  Copy,
-  Eye,
-  EyeOff,
   AlertCircle,
   FileText,
   Lock,
@@ -16,9 +14,14 @@ import {
   RotateCcw,
   XCircle,
 } from 'lucide-react'
-import { Card, CardHeader, CardTitle, CardContent } from '@workspace/ui/components/card'
+import { Card } from '@workspace/ui/components/card'
 import { Button } from '@workspace/ui/components/button'
-import { Textarea } from '@workspace/ui/components/textarea'
+import {
+  InputGroup,
+  InputGroupAddon,
+  InputGroupButton,
+  InputGroupTextarea,
+} from '@workspace/ui/components/input-group'
 import {
   Alert,
   AlertTitle,
@@ -29,14 +32,17 @@ import {
   FieldLabel,
 } from '@workspace/ui/components/field'
 import {
-  Tooltip,
-  TooltipTrigger,
-  TooltipContent,
-} from '@workspace/ui/components/tooltip'
+  MessageScroller,
+  MessageScrollerButton,
+  MessageScrollerContent,
+  MessageScrollerItem,
+  MessageScrollerProvider,
+  MessageScrollerViewport,
+} from '@workspace/ui/components/message-scroller'
 import { Skeleton } from '@workspace/ui/components/skeleton'
-import { ScrambleMaskText } from '@workspace/ui/components/scramble-text'
 import { formatDate } from '@workspace/domain/formatters/date'
 import { useTicketDetail, useAddTicketComment } from '../hooks/use-tickets'
+import { KeyRevealBlock } from '../components/keys/key-reveal-block'
 import { TicketStatusBadge } from '../components/support/ticket-status-badge'
 import { TicketMessageItem } from '../components/support/ticket-message-item'
 
@@ -49,22 +55,7 @@ export function TicketThreadPage() {
   const [message, setMessage] = useState('')
   const [errorMsg, setErrorMsg] = useState<string | null>(null)
 
-  // Replacement key reveal/copy state
-  const [isReplacementRevealed, setIsReplacementRevealed] = useState(false)
-  const [isReplacementCopied, setIsReplacementCopied] = useState(false)
-
-  const handleCopyReplacementKey = async (serial: string) => {
-    try {
-      await navigator.clipboard.writeText(serial)
-      setIsReplacementCopied(true)
-      setTimeout(() => setIsReplacementCopied(false), 2000)
-    } catch {
-      // Ignore
-    }
-  }
-
-  const handleSendComment = async (e: FormEvent) => {
-    e.preventDefault()
+  const submitComment = async () => {
     if (!message.trim() || isAddingComment) return
 
     setErrorMsg(null)
@@ -74,6 +65,18 @@ export function TicketThreadPage() {
     } catch (err: unknown) {
       const msg = err instanceof Error ? err.message : 'Failed to send message.'
       setErrorMsg(msg)
+    }
+  }
+
+  const handleSendComment = async (e: FormEvent) => {
+    e.preventDefault()
+    await submitComment()
+  }
+
+  const handleComposerKeyDown = (e: KeyboardEvent<HTMLTextAreaElement>) => {
+    if (e.key === 'Enter' && !e.shiftKey) {
+      e.preventDefault()
+      void submitComment()
     }
   }
 
@@ -173,83 +176,10 @@ export function TicketThreadPage() {
               {t('support.thread.replacementBannerDesc')}
             </p>
 
-            <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3 rounded-lg border border-emerald-500/30 bg-background p-3">
-              <span
-                dir="ltr"
-                className={`font-mono text-sm sm:text-base font-bold tracking-wider select-all ${
-                  isReplacementRevealed ? 'text-primary' : 'text-muted-foreground'
-                }`}
-              >
-                <ScrambleMaskText
-                  value={ticket.replacement_key_serial}
-                  mask="•••••-•••••-•••••-•••••-•••••"
-                  revealed={isReplacementRevealed}
-                  hiddenAriaText={t('keys.keyHiddenAria')}
-                />
-              </span>
-
-              <div className="flex items-center gap-2 shrink-0">
-                <Tooltip>
-                  <TooltipTrigger
-                    render={
-                      <Button
-                        type="button"
-                        variant="outline"
-                        size="sm"
-                        onClick={() => setIsReplacementRevealed(!isReplacementRevealed)}
-                        className="h-8 gap-1.5 text-xs"
-                      />
-                    }
-                  >
-                    {isReplacementRevealed ? (
-                      <>
-                        <EyeOff className="h-3 w-3" />
-                        <span>{t('keys.hide')}</span>
-                      </>
-                    ) : (
-                      <>
-                        <Eye className="h-3 w-3" />
-                        <span>{t('keys.reveal')}</span>
-                      </>
-                    )}
-                  </TooltipTrigger>
-                  <TooltipContent>
-                    {isReplacementRevealed ? t('keys.hide') : t('keys.reveal')}
-                  </TooltipContent>
-                </Tooltip>
-
-                <Tooltip>
-                  <TooltipTrigger
-                    render={
-                      <Button
-                        type="button"
-                        variant={isReplacementCopied ? 'outline' : 'default'}
-                        size="sm"
-                        onClick={() =>
-                          handleCopyReplacementKey(ticket.replacement_key_serial!)
-                        }
-                        className="h-8 gap-1.5 text-xs"
-                      />
-                    }
-                  >
-                    {isReplacementCopied ? (
-                      <>
-                        <Check className="h-3 w-3 text-emerald-500" />
-                        <span>{t('keys.copied')}</span>
-                      </>
-                    ) : (
-                      <>
-                        <Copy className="h-3 w-3" />
-                        <span>{t('keys.copy')}</span>
-                      </>
-                    )}
-                  </TooltipTrigger>
-                  <TooltipContent>
-                    {isReplacementCopied ? t('keys.copied') : t('keys.copy')}
-                  </TooltipContent>
-                </Tooltip>
-              </div>
-            </div>
+            <KeyRevealBlock
+              serial={ticket.replacement_key_serial}
+              className="border-emerald-500/30 bg-background"
+            />
           </div>
         </Card>
       )}
@@ -303,64 +233,114 @@ export function TicketThreadPage() {
       )}
 
       {/* Conversation Messages Thread */}
-      <Card>
-        <CardHeader>
-          <CardTitle className="text-base sm:text-lg">
-            {t('support.title')}
-          </CardTitle>
-        </CardHeader>
-        <CardContent>
-          <div className="space-y-3">
-            {ticket.comments.map((comment) => (
-              <TicketMessageItem key={comment.id} comment={comment} />
-            ))}
+      <Card className="overflow-hidden p-0 gap-0">
+        {/* Chat Header */}
+        <div className="flex items-center justify-between gap-3 border-b border-border bg-card px-4 py-3 sm:px-5">
+          <div className="flex items-center gap-3 min-w-0">
+            <div
+              className="flex size-9 shrink-0 items-center justify-center rounded-full bg-primary/10 text-primary border border-primary/20"
+              aria-hidden="true"
+            >
+              <Headphones className="size-4" />
+            </div>
+            <div className="min-w-0">
+              <h3 className="text-sm font-semibold text-foreground truncate">
+                {t('support.thread.operatorAuthor')}
+              </h3>
+              <p className="text-xs text-muted-foreground truncate">
+                {t('support.title')}
+              </p>
+            </div>
           </div>
+          <TicketStatusBadge status={ticket.status} />
+        </div>
 
-          {/* Reply Form or Locked Notice */}
-          <div className="border-t border-border pt-4 mt-6">
-            {ticket.is_locked ? (
-              <Alert className="bg-muted border-border text-muted-foreground">
-                <Lock className="size-4" />
-                <AlertDescription className="text-xs">
-                  {t('support.thread.ticketLocked')}
-                </AlertDescription>
-              </Alert>
-            ) : (
-              <form onSubmit={handleSendComment} className="space-y-3">
-                {errorMsg && (
-                  <Alert variant="destructive">
-                    <AlertCircle className="size-4" />
-                    <AlertDescription className="text-xs">{errorMsg}</AlertDescription>
-                  </Alert>
-                )}
-                <Field>
-                  <FieldLabel htmlFor="reply_content" className="text-xs font-medium text-foreground">
-                    {t('support.thread.replyBoxLabel')}
-                  </FieldLabel>
-                  <Textarea
+        {/* Message Scroller Chat Canvas */}
+        <div className="bg-muted/25 h-[360px] sm:h-[420px]">
+          <MessageScrollerProvider autoScroll>
+            <MessageScroller>
+              <MessageScrollerViewport className="px-3 py-4 sm:px-5">
+                <MessageScrollerContent className="gap-4">
+                  {ticket.comments.map((comment) => (
+                    <MessageScrollerItem
+                      key={comment.id}
+                      messageId={comment.id}
+                      scrollAnchor={comment.author_type === 'customer'}
+                    >
+                      <TicketMessageItem comment={comment} />
+                    </MessageScrollerItem>
+                  ))}
+                </MessageScrollerContent>
+              </MessageScrollerViewport>
+              <MessageScrollerButton />
+            </MessageScroller>
+          </MessageScrollerProvider>
+        </div>
+
+        {/* Chat Composer or Locked Notice */}
+        <div className="border-t border-border bg-card p-3 sm:px-4 sm:py-3">
+          {ticket.is_locked ? (
+            <Alert className="bg-muted/60 border-border text-muted-foreground">
+              <Lock className="size-4" />
+              <AlertDescription className="text-xs">
+                {t('support.thread.ticketLocked')}
+              </AlertDescription>
+            </Alert>
+          ) : (
+            <form onSubmit={handleSendComment} className="flex flex-col gap-2">
+              {errorMsg && (
+                <Alert variant="destructive">
+                  <AlertCircle className="size-4" />
+                  <AlertDescription className="text-xs">{errorMsg}</AlertDescription>
+                </Alert>
+              )}
+              <Field className="gap-0">
+                <FieldLabel htmlFor="reply_content" className="sr-only">
+                  {t('support.thread.replyBoxLabel')}
+                </FieldLabel>
+                <InputGroup className="rounded-2xl bg-background dark:bg-input/30 has-disabled:opacity-100 has-disabled:bg-background dark:has-disabled:bg-input/30">
+                  <InputGroupTextarea
                     id="reply_content"
-                    rows={3}
+                    rows={1}
                     value={message}
                     onChange={(e) => setMessage(e.target.value)}
+                    onKeyDown={handleComposerKeyDown}
                     placeholder={t('support.thread.replyPlaceholder')}
                     disabled={isAddingComment}
+                    className="min-h-10 max-h-32 px-3.5 py-2.5 text-sm text-foreground placeholder:text-muted-foreground"
                   />
-                </Field>
-                <div className="flex justify-end">
-                  <Button
-                    type="submit"
-                    disabled={!message.trim() || isAddingComment}
-                    className="gap-2 text-xs"
-                  >
-                    {isAddingComment && <Loader2 className="h-3.5 w-3.5 animate-spin" />}
-                    <span>{isAddingComment ? t('support.thread.sending') : t('support.thread.sendReply')}</span>
-                    <Send className="h-3.5 w-3.5 rtl:rotate-180" />
-                  </Button>
-                </div>
-              </form>
-            )}
-          </div>
-        </CardContent>
+                  <InputGroupAddon align="block-end" className="justify-between px-2.5 pb-2">
+                    <InputGroupButton
+                      type="button"
+                      variant="ghost"
+                      size="icon-sm"
+                      disabled
+                      aria-label={t('support.dialog.attachments')}
+                      title={t('support.dialog.attachments')}
+                      className="rounded-full"
+                    >
+                      <Paperclip />
+                    </InputGroupButton>
+                    <InputGroupButton
+                      type="submit"
+                      variant="default"
+                      size="icon-sm"
+                      disabled={!message.trim() || isAddingComment}
+                      aria-label={isAddingComment ? t('support.thread.sending') : t('support.thread.sendReply')}
+                      className="rounded-full"
+                    >
+                      {isAddingComment ? (
+                        <Loader2 className="animate-spin" />
+                      ) : (
+                        <Send className="rtl:-scale-x-100" />
+                      )}
+                    </InputGroupButton>
+                  </InputGroupAddon>
+                </InputGroup>
+              </Field>
+            </form>
+          )}
+        </div>
       </Card>
     </div>
   )

@@ -1,4 +1,4 @@
-import { useState, type FormEvent, type ChangeEvent } from 'react'
+import { useEffect, useMemo, useState, type FormEvent, type ChangeEvent } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Upload, AlertCircle, FileCheck, Loader2 } from 'lucide-react'
 import { compressReceipt } from '@workspace/domain/media/image-compression'
@@ -18,13 +18,17 @@ import {
 } from '@workspace/ui/components/alert'
 import {
   FieldGroup,
+  FieldSet,
+  FieldLegend,
   Field,
+  FieldContent,
   FieldLabel,
+  FieldTitle,
 } from '@workspace/ui/components/field'
 import {
-  ToggleGroup,
-  ToggleGroupItem,
-} from '@workspace/ui/components/toggle-group'
+  RadioGroup,
+  RadioGroupItem,
+} from '@workspace/ui/components/radio-group'
 import { PaymentMethodLogo } from '../../../../components/payment-method-logo'
 import { useUploadReceipt } from '../../hooks/use-orders'
 
@@ -51,6 +55,19 @@ export function UploadReceiptDialog({
   const [fileStats, setFileStats] = useState<{ originalSize: number; compressedSize: number } | null>(null)
   const [errorMsg, setErrorMsg] = useState<string | null>(null)
   const [successMsg, setSuccessMsg] = useState<string | null>(null)
+
+  const previewUrl = useMemo(
+    () => (selectedFile ? URL.createObjectURL(selectedFile) : null),
+    [selectedFile],
+  )
+
+  useEffect(() => {
+    return () => {
+      if (previewUrl) {
+        URL.revokeObjectURL(previewUrl)
+      }
+    }
+  }, [previewUrl])
 
   const handleFileChange = async (e: ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0]
@@ -128,34 +145,40 @@ export function UploadReceiptDialog({
 
           <FieldGroup>
             {/* Payment Method Selector */}
-            <Field>
-              <FieldLabel>{t('orders.detail.selectMethod')}</FieldLabel>
-              <ToggleGroup
-                value={[paymentMethod]}
-                onValueChange={(val) => {
-                  if (val.length > 0) {
-                    setPaymentMethod(val[val.length - 1] as 'vodafone_cash' | 'instapay')
-                  }
-                }}
-                variant="outline"
-                className="grid grid-cols-2 gap-3 w-full"
+            <FieldSet>
+              <FieldLegend variant="label">{t('orders.detail.selectMethod')}</FieldLegend>
+              <RadioGroup
+                value={paymentMethod}
+                onValueChange={(val) =>
+                  setPaymentMethod(val as 'vodafone_cash' | 'instapay')
+                }
+                className="grid grid-cols-2 gap-3"
               >
-                <ToggleGroupItem
-                  value="vodafone_cash"
-                  className="h-auto py-3 flex flex-col items-center justify-center gap-1.5 text-xs font-medium"
-                >
-                  <PaymentMethodLogo method="vodafone_cash" size="sm" decorative />
-                  <span>{t('orders.detail.vodafoneCash')}</span>
-                </ToggleGroupItem>
-                <ToggleGroupItem
-                  value="instapay"
-                  className="h-auto py-3 flex flex-col items-center justify-center gap-1.5 text-xs font-medium"
-                >
-                  <PaymentMethodLogo method="instapay" size="sm" decorative />
-                  <span>{t('orders.detail.instapay')}</span>
-                </ToggleGroupItem>
-              </ToggleGroup>
-            </Field>
+                <FieldLabel htmlFor="method-vodafone-cash" className="cursor-pointer">
+                  <Field orientation="horizontal" className="items-center justify-between gap-2">
+                    <FieldContent className="flex-row items-center gap-2.5">
+                      <PaymentMethodLogo method="vodafone_cash" size="sm" decorative />
+                      <FieldTitle className="text-xs font-medium">
+                        {t('orders.detail.vodafoneCash')}
+                      </FieldTitle>
+                    </FieldContent>
+                    <RadioGroupItem value="vodafone_cash" id="method-vodafone-cash" />
+                  </Field>
+                </FieldLabel>
+
+                <FieldLabel htmlFor="method-instapay" className="cursor-pointer">
+                  <Field orientation="horizontal" className="items-center justify-between gap-2">
+                    <FieldContent className="flex-row items-center gap-2.5">
+                      <PaymentMethodLogo method="instapay" size="sm" decorative />
+                      <FieldTitle className="text-xs font-medium">
+                        {t('orders.detail.instapay')}
+                      </FieldTitle>
+                    </FieldContent>
+                    <RadioGroupItem value="instapay" id="method-instapay" />
+                  </Field>
+                </FieldLabel>
+              </RadioGroup>
+            </FieldSet>
 
             {/* Amount Input */}
             <Field>
@@ -173,7 +196,7 @@ export function UploadReceiptDialog({
             {/* File Picker */}
             <Field>
               <FieldLabel htmlFor="receipt_file">{t('orders.detail.receiptFileLabel')}</FieldLabel>
-              <div className="relative flex flex-col items-center justify-center rounded-lg border border-dashed border-border p-6 text-center hover:border-primary/50 transition-colors">
+              <div className="relative flex flex-col items-center justify-center rounded-lg border border-dashed border-border p-4 text-center hover:border-primary/50 transition-colors">
                 <input
                   id="receipt_file"
                   type="file"
@@ -181,17 +204,26 @@ export function UploadReceiptDialog({
                   onChange={handleFileChange}
                   className="absolute inset-0 cursor-pointer opacity-0"
                 />
-                <Upload className="h-8 w-8 text-muted-foreground mb-2" />
                 {isCompressing ? (
-                  <div className="flex items-center gap-1.5 text-xs text-primary font-medium">
-                    <Loader2 className="h-4 w-4 animate-spin" />
-                    <span>{t('orders.detail.compressingReceipt', 'Optimizing receipt (WebP)...')}</span>
+                  <div className="flex flex-col items-center py-2">
+                    <Upload className="h-8 w-8 text-muted-foreground mb-2" />
+                    <div className="flex items-center gap-1.5 text-xs text-primary font-medium">
+                      <Loader2 className="h-4 w-4 animate-spin" />
+                      <span>{t('orders.detail.compressingReceipt', 'Optimizing receipt (WebP)...')}</span>
+                    </div>
                   </div>
                 ) : selectedFile ? (
-                  <div className="flex flex-col items-center gap-1">
+                  <div className="flex flex-col items-center gap-2">
+                    {previewUrl && (
+                      <img
+                        src={previewUrl}
+                        alt={selectedFile.name}
+                        className="max-h-40 w-auto rounded-md border border-border/60 object-contain"
+                      />
+                    )}
                     <div className="flex items-center gap-1.5 text-xs text-primary font-medium">
-                      <FileCheck className="h-4 w-4" />
-                      <span>{selectedFile.name}</span>
+                      <FileCheck className="h-4 w-4 shrink-0" />
+                      <span className="truncate max-w-[260px]">{selectedFile.name}</span>
                     </div>
                     {fileStats && fileStats.originalSize > fileStats.compressedSize && (
                       <span className="text-[11px] text-muted-foreground font-mono">
@@ -200,9 +232,12 @@ export function UploadReceiptDialog({
                     )}
                   </div>
                 ) : (
-                  <p className="text-xs text-muted-foreground">
-                    {t('orders.detail.dropFilePrompt')}
-                  </p>
+                  <div className="flex flex-col items-center py-2">
+                    <Upload className="h-8 w-8 text-muted-foreground mb-2" />
+                    <p className="text-xs text-muted-foreground">
+                      {t('orders.detail.dropFilePrompt')}
+                    </p>
+                  </div>
                 )}
               </div>
             </Field>

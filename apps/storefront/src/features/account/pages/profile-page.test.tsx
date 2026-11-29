@@ -62,7 +62,7 @@ describe('ProfilePage (Design Taste & API Integration)', () => {
     }))
   })
 
-  it('renders profile hero, personal details, security card, and shortcuts hub in English', async () => {
+  it('renders profile hero, personal details, and security card in English', async () => {
     renderProfilePage('/en/account/profile')
 
     // Wait for mock user profile data to load
@@ -70,24 +70,19 @@ describe('ProfilePage (Design Taste & API Integration)', () => {
       expect(screen.getByRole('heading', { name: 'Ahmed Mohamed' })).toBeInTheDocument()
     })
 
-    // Verified badge & status
-    expect(screen.getByText('Verified Account')).toBeInTheDocument()
-    expect(screen.getAllByText('Active').length).toBeGreaterThan(0)
+    // Verified BadgeCheck icon & compact Unverified badge
+    expect(screen.getByLabelText('Verified Account')).toBeInTheDocument()
+    expect(screen.getByText('Unverified')).toBeInTheDocument()
 
     // Bento Sections
     expect(screen.getByText('Personal Information')).toBeInTheDocument()
     expect(screen.getByText('Security & Authentication')).toBeInTheDocument()
-    expect(screen.getByText('Account Services')).toBeInTheDocument()
+    expect(screen.queryByText('Account Services')).not.toBeInTheDocument()
 
     // Email (User ID and technical session tokens are omitted)
-    expect(screen.getAllByText('customer@example.com').length).toBeGreaterThan(0)
+    expect(screen.getAllByText('customer@example.com').length).toBe(1)
     expect(screen.queryByText('9b1deb4d-3b7d-4bad-9bdd-2b0d7b3dcb6d')).not.toBeInTheDocument()
     expect(screen.queryByText('Active Token Session')).not.toBeInTheDocument()
-
-    // Shortcuts Hub
-    expect(screen.getByText('View Orders')).toBeInTheDocument()
-    expect(screen.getByText('Key Vault')).toBeInTheDocument()
-    expect(screen.getByText('Customer Support')).toBeInTheDocument()
   })
 
   it('renders correctly in Arabic RTL', async () => {
@@ -97,10 +92,11 @@ describe('ProfilePage (Design Taste & API Integration)', () => {
       expect(screen.getByRole('heading', { name: 'Ahmed Mohamed' })).toBeInTheDocument()
     })
 
-    expect(screen.getByText('حساب موثق')).toBeInTheDocument()
+    expect(screen.getByLabelText('حساب موثق')).toBeInTheDocument()
+    expect(screen.getByText('غير مؤكد')).toBeInTheDocument()
     expect(screen.getByText('البيانات الشخصية')).toBeInTheDocument()
     expect(screen.getByText('الأمان وبيانات تسجيل الدخول')).toBeInTheDocument()
-    expect(screen.getByText('خدمات الحساب')).toBeInTheDocument()
+    expect(screen.queryByText('خدمات الحساب')).not.toBeInTheDocument()
   })
 
   it('switches to edit mode, edits name and phone, and updates successfully', async () => {

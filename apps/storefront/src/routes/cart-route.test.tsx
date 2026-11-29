@@ -3,8 +3,9 @@ import { render, screen, fireEvent, act } from "@testing-library/react"
 import { MemoryRouter, Route, Routes } from "react-router"
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query"
 import { I18nextProvider } from "react-i18next"
-import { getProductService } from "@workspace/api/factory"
+import { getCartService, getProductService } from "@workspace/api/factory"
 import { i18n } from "@workspace/i18n/config"
+import * as authHooks from "../features/auth/hooks/use-auth"
 import { useCartStore } from "../features/cart/stores/cart-store"
 import { CartRoute } from "./cart-route"
 import "../test-setup"
@@ -190,5 +191,100 @@ describe("CartRoute (Shopping Cart Page)", () => {
 
     expect(await screen.findByText("Windows 11 Professional")).toBeInTheDocument()
     expect(screen.queryByText(/only 2 left/i)).not.toBeInTheDocument()
+  })
+
+  it("clears all items from guest cart when clicking Clear bag", () => {
+    act(() => {
+      useCartStore.getState().addItem({
+        product_id: "00000000-0000-4000-8000-000000000001",
+        product_name: "Windows 11 Professional",
+        unit_price: 349.0,
+        is_preorder: false,
+      })
+      useCartStore.getState().addItem({
+        product_id: "00000000-0000-4000-8000-000000000002",
+        product_name: "Office 365 Personal",
+        unit_price: 499.0,
+        is_preorder: false,
+      })
+    })
+
+    renderCartRoute("/en/cart")
+
+    expect(screen.getByText("Windows 11 Professional")).toBeInTheDocument()
+    expect(screen.getByText("Office 365 Personal")).toBeInTheDocument()
+
+    fireEvent.click(screen.getByRole("button", { name: /clear bag/i }))
+
+    expect(
+      screen.getByRole("heading", { name: /your bag is empty/i })
+    ).toBeInTheDocument()
+    expect(useCartStore.getState().items).toHaveLength(0)
+  })
+
+  it("clears all items from authenticated cart via cartService.removeItem when clicking Clear bag", async () => {
+    vi.spyOn(authHooks, "useAuth").mockReturnValue({
+      isAuthenticated: true,
+      isInitializing: false,
+      user: {
+        id: "user-1",
+        email: "buyer@example.com",
+        full_name: "Buyer",
+        phone: null,
+        role: "customer",
+        is_active: true,
+        email_verified: true,
+        created_at: "2026-01-01T00:00:00Z",
+      },
+      logout: vi.fn(),
+    } as unknown as ReturnType<typeof authHooks.useAuth>)
+
+    const cartService = getCartService("storefront")
+    vi.spyOn(cartService, "getCart").mockResolvedValue({
+      id: "cart-1",
+      items: [
+        {
+          id: "item-1",
+          product_id: "00000000-0000-4000-8000-000000000001",
+          product_name: "Windows 11 Professional",
+          quantity: 1,
+          unit_price: 349,
+          is_preorder: false,
+        },
+        {
+          id: "item-2",
+          product_id: "00000000-0000-4000-8000-000000000002",
+          product_name: "Office 365 Personal",
+          quantity: 1,
+          unit_price: 499,
+          is_preorder: false,
+        },
+      ],
+      subtotal_egp: 848,
+      item_count: 2,
+    })
+
+    const removeItemSpy = vi.spyOn(cartService, "removeItem").mockResolvedValue({
+      id: "cart-1",
+      items: [],
+      subtotal_egp: 0,
+      item_count: 0,
+    })
+
+    renderCartRoute("/en/cart")
+
+    expect(await screen.findByText("Windows 11 Professional")).toBeInTheDocument()
+    expect(screen.getByText("Office 365 Personal")).toBeInTheDocument()
+
+    fireEvent.click(screen.getByRole("button", { name: /clear bag/i }))
+
+    expect(
+      await screen.findByRole("heading", { name: /your bag is empty/i })
+    ).toBeInTheDocument()
+    expect(removeItemSpy).toHaveBeenCalledTimes(2)
+    expect(removeItemSpy).toHaveBeenCalledWith("item-1")
+    expect(removeItemSpy).toHaveBeenCalledWith("item-2")
+
+    vi.restoreAllMocks()
   })
 })
