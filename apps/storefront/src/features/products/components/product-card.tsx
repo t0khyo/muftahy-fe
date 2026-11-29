@@ -115,6 +115,7 @@ export function ProductCard({
         {product.discount_percentage != null && Number(product.discount_percentage) > 0 && (
           <div className="absolute end-2 top-2 z-10">
             <Badge
+              dir="ltr"
               variant="outline"
               className="px-2 py-0.5 text-[10px] font-semibold bg-emerald-500/10 text-emerald-700 dark:text-emerald-400 border-emerald-500/20 backdrop-blur-xs"
             >

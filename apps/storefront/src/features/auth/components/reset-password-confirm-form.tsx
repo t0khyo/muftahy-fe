@@ -12,13 +12,13 @@ import {
   Card,
   CardContent,
   CardDescription,
-  CardFooter,
   CardHeader,
   CardTitle,
 } from '@workspace/ui/components/card'
 import { Alert, AlertDescription } from '@workspace/ui/components/alert'
 import {
   Field,
+  FieldDescription,
   FieldError,
   FieldGroup,
   FieldLabel,
@@ -39,22 +39,14 @@ import { toast } from '@workspace/ui/components/sonner'
 import { ApiClientError } from '@workspace/api/adapters/http/fetch-client'
 import { RecoverySteps } from './recovery-steps'
 
-const otpStepSchema = z.object({
-  code: z.string().length(6, 'Verification code must be exactly 6 digits'),
-})
+interface OtpStepInput {
+  code: string
+}
 
-const newPasswordStepSchema = z
-  .object({
-    new_password: z.string().min(8, 'Password must be at least 8 characters'),
-    confirm_password: z.string().min(1, 'Please confirm your password'),
-  })
-  .refine((data) => data.new_password === data.confirm_password, {
-    message: 'Passwords do not match',
-    path: ['confirm_password'],
-  })
-
-type OtpStepInput = z.infer<typeof otpStepSchema>
-type NewPasswordStepInput = z.infer<typeof newPasswordStepSchema>
+interface NewPasswordStepInput {
+  new_password: string
+  confirm_password: string
+}
 
 export interface ResetPasswordConfirmFormProps {
   email: string
@@ -92,6 +84,28 @@ export function ResetPasswordConfirmForm({
     return () => cancelAnimationFrame(frame)
   }, [subStep])
 
+  const otpStepSchema = React.useMemo(
+    () =>
+      z.object({
+        code: z.string().length(6, t('errors.otpRequired')),
+      }),
+    [t]
+  )
+
+  const newPasswordStepSchema = React.useMemo(
+    () =>
+      z
+        .object({
+          new_password: z.string().min(8, t('errors.passwordTooShort')),
+          confirm_password: z.string().min(1, t('errors.passwordTooShort')),
+        })
+        .refine((data) => data.new_password === data.confirm_password, {
+          message: t('errors.passwordMismatch'),
+          path: ['confirm_password'],
+        }),
+    [t]
+  )
+
   const otpForm = useForm<OtpStepInput>({
     resolver: zodResolver(otpStepSchema),
     defaultValues: {
@@ -126,21 +140,29 @@ export function ResetPasswordConfirmForm({
   const onResend = async () => {
     if (resendCooldown > 0 || isResending) return
     setServerError(null)
+    otpForm.reset({ code: '' })
+    otpForm.clearErrors('code')
     setIsResending(true)
     try {
       await authService.requestPasswordReset({ email })
       setResendCooldown(60)
       toast.success(t('codeResent'))
+      requestAnimationFrame(() => {
+        document.getElementById('otp-input')?.focus()
+      })
     } catch (err) {
       if (err instanceof ApiClientError) {
-        if (err.status === 429 && err.retryAfter) {
-          setResendCooldown(err.retryAfter)
-          setServerError(t('errors.RATE_LIMIT_EXCEEDED', { seconds: err.retryAfter }))
+        if (err.isNetworkError) {
+          setServerError(t('errors.NETWORK_ERROR'))
+        } else if (err.status === 429 || err.errorCode === 'OTP_COOLDOWN_ACTIVE') {
+          const waitSeconds = err.retryAfter ?? 60
+          setResendCooldown(waitSeconds)
+          setServerError(t('errors.RATE_LIMIT_EXCEEDED', { seconds: waitSeconds }))
         } else {
           setServerError(err.message || t('errors.GENERIC_ERROR'))
         }
       } else {
-        setServerError(err instanceof Error ? err.message : t('errors.GENERIC_ERROR'))
+        setServerError(t('errors.GENERIC_ERROR'))
       }
     } finally {
       setIsResending(false)
@@ -224,61 +246,64 @@ export function ResetPasswordConfirmForm({
 
   if (isSuccess) {
     return (
-      <Card className="w-full max-w-md mx-auto border-border/80 shadow-sm">
-        <CardHeader className="text-center space-y-2">
-          <RecoverySteps currentStep={4} />
-          <div className="mx-auto flex size-12 items-center justify-center rounded-full bg-success/10 text-success mb-1">
-            <CheckCircle2 className="size-6" />
-          </div>
-          <CardTitle className="text-xl font-bold tracking-tight font-heading">
-            {t('resetSuccess')}
-          </CardTitle>
-        </CardHeader>
-        <CardFooter className="flex justify-center py-4">
-          <Button
-            nativeButton={false}
-            render={<Link to={`/${lang}/login`} />}
-            className="h-10 w-full active:scale-[0.98] transition-transform"
-          >
-            {t('signIn')}
-          </Button>
-        </CardFooter>
-      </Card>
+      <div className="flex flex-col gap-6">
+        <Card className="w-full max-w-md mx-auto gap-6 py-6 border-border/80 shadow-sm">
+          <CardHeader className="px-6 text-center space-y-2">
+            <RecoverySteps currentStep={4} />
+            <div className="mx-auto flex size-12 items-center justify-center rounded-full bg-success/10 text-success mb-1">
+              <CheckCircle2 className="size-6" />
+            </div>
+            <CardTitle className="text-xl font-bold tracking-tight font-heading">
+              {t('resetSuccess')}
+            </CardTitle>
+          </CardHeader>
+          <CardContent className="px-6">
+            <Button
+              nativeButton={false}
+              render={<Link to={`/${lang}/login`} />}
+              className="h-10 w-full active:scale-[0.98] transition-transform"
+            >
+              {t('signIn')}
+            </Button>
+          </CardContent>
+        </Card>
+      </div>
     )
   }
 
   const currentStep = subStep === 'otp' ? 2 : 3
 
   return (
-    <Card className="w-full max-w-md mx-auto border-border/80 shadow-sm">
-      <CardHeader className="text-center space-y-2">
-        <RecoverySteps currentStep={currentStep} />
+    <div className="flex flex-col gap-6">
+      <Card className="w-full max-w-md mx-auto gap-6 py-6 border-border/80 shadow-sm">
+        <CardHeader className="px-6 text-center space-y-2">
+          <RecoverySteps currentStep={currentStep} />
 
-        {subStep === 'otp' ? (
-          <>
-            <CardTitle className="text-xl font-bold tracking-tight font-heading">
-              {t('enterOtp')}
-            </CardTitle>
-            <CardDescription className="text-sm text-muted-foreground flex flex-col items-center gap-1.5">
-              <span>{t('otpDescription', { email: '' }).trim()}</span>
-              <span className="inline-flex items-center rounded-md border border-border/70 bg-muted/50 px-2.5 py-0.5 text-xs font-medium text-foreground">
-                <bdi dir="ltr">{email}</bdi>
-              </span>
-            </CardDescription>
-          </>
-        ) : (
-          <>
-            <CardTitle className="text-xl font-bold tracking-tight font-heading">
-              {t('newPasswordTitle')}
-            </CardTitle>
-            <CardDescription className="text-sm text-muted-foreground">
-              {t('newPasswordDescription')}
-            </CardDescription>
-          </>
-        )}
-      </CardHeader>
+          {subStep === 'otp' ? (
+            <>
+              <CardTitle className="text-xl font-bold tracking-tight font-heading">
+                {t('enterOtp')}
+              </CardTitle>
+              <CardDescription className="text-sm text-muted-foreground flex flex-col items-center gap-2">
+                <span>{t('otpDescription', { email: '' }).trim()}</span>
+                <span className="inline-flex items-center rounded-md border border-border/70 bg-muted/50 px-2.5 py-0.5 text-xs font-medium text-foreground">
+                  <bdi dir="ltr">{email}</bdi>
+                </span>
+              </CardDescription>
+            </>
+          ) : (
+            <>
+              <CardTitle className="text-xl font-bold tracking-tight font-heading">
+                {t('newPasswordTitle')}
+              </CardTitle>
+              <CardDescription className="text-sm text-muted-foreground">
+                {t('newPasswordDescription')}
+              </CardDescription>
+            </>
+          )}
+        </CardHeader>
 
-      <CardContent>
+        <CardContent className="px-6">
         {serverError && (
           <Alert variant="destructive" className="mb-4">
             <AlertCircle className="size-4" />
@@ -348,33 +373,44 @@ export function ResetPasswordConfirmForm({
                 </Button>
               </div>
 
-              <div className={onChangeEmail ? 'grid grid-cols-2 gap-3' : 'flex flex-col'}>
-                {onChangeEmail && (
-                  <Button
-                    type="button"
-                    variant="outline"
-                    onClick={onChangeEmail}
-                    disabled={isSubmitting}
-                    className="h-10 w-full active:scale-[0.98] transition-transform"
-                  >
-                    {t('wizardBack')}
-                  </Button>
-                )}
-                <Button
-                  type="submit"
-                  className="h-10 w-full active:scale-[0.98] transition-transform"
-                  disabled={isSubmitting}
-                >
-                  {isSubmitting ? (
-                    <span className="flex items-center gap-2">
-                      <Loader2 className="size-4 animate-spin" />
-                      <span>{t('verifyingCode')}</span>
-                    </span>
-                  ) : (
-                    <span>{t('verifyCodeButton')}</span>
+              <Field>
+                <div className={onChangeEmail ? 'grid grid-cols-2 gap-3' : 'flex flex-col'}>
+                  {onChangeEmail && (
+                    <Button
+                      type="button"
+                      variant="outline"
+                      onClick={onChangeEmail}
+                      disabled={isSubmitting}
+                      className="h-10 w-full active:scale-[0.98] transition-transform"
+                    >
+                      {t('wizardBack')}
+                    </Button>
                   )}
-                </Button>
-              </div>
+                  <Button
+                    type="submit"
+                    className="h-10 w-full active:scale-[0.98] transition-transform"
+                    disabled={isSubmitting}
+                  >
+                    {isSubmitting ? (
+                      <span className="flex items-center gap-2">
+                        <Loader2 className="size-4 animate-spin" />
+                        <span>{t('verifyingCode')}</span>
+                      </span>
+                    ) : (
+                      <span>{t('verifyCodeButton')}</span>
+                    )}
+                  </Button>
+                </div>
+                <FieldDescription className="text-center pt-1">
+                  <Link
+                    to={`/${lang}/login`}
+                    className="group inline-flex items-center gap-1.5 text-sm text-muted-foreground hover:text-foreground font-medium transition-colors no-underline"
+                  >
+                    <span>{t('backToSignIn')}</span>
+                    <ArrowRight className="size-4 transition-transform duration-150 group-hover:translate-x-0.5 rtl:rotate-180 rtl:group-hover:-translate-x-0.5" />
+                  </Link>
+                </FieldDescription>
+              </Field>
             </FieldGroup>
           </form>
         ) : (
@@ -474,48 +510,50 @@ export function ResetPasswordConfirmForm({
                 </li>
               </ul>
 
-              <div className="grid grid-cols-2 gap-3">
-                <Button
-                  type="button"
-                  variant="outline"
-                  onClick={() => {
-                    setServerError(null)
-                    setSubStep('otp')
-                  }}
-                  disabled={isSubmitting}
-                  className="h-10 w-full active:scale-[0.98] transition-transform"
-                >
-                  {t('wizardBack')}
-                </Button>
-                <Button
-                  type="submit"
-                  className="h-10 w-full active:scale-[0.98] transition-transform"
-                  disabled={isSubmitting}
-                >
-                  {isSubmitting ? (
-                    <span className="flex items-center gap-2">
-                      <Loader2 className="size-4 animate-spin" />
-                      <span>{t('submitting')}</span>
-                    </span>
-                  ) : (
-                    <span>{t('verifyAndReset')}</span>
-                  )}
-                </Button>
-              </div>
+              <Field>
+                <div className="grid grid-cols-2 gap-3">
+                  <Button
+                    type="button"
+                    variant="outline"
+                    onClick={() => {
+                      setServerError(null)
+                      setSubStep('otp')
+                    }}
+                    disabled={isSubmitting}
+                    className="h-10 w-full active:scale-[0.98] transition-transform"
+                  >
+                    {t('wizardBack')}
+                  </Button>
+                  <Button
+                    type="submit"
+                    className="h-10 w-full active:scale-[0.98] transition-transform"
+                    disabled={isSubmitting}
+                  >
+                    {isSubmitting ? (
+                      <span className="flex items-center gap-2">
+                        <Loader2 className="size-4 animate-spin" />
+                        <span>{t('submitting')}</span>
+                      </span>
+                    ) : (
+                      <span>{t('verifyAndReset')}</span>
+                    )}
+                  </Button>
+                </div>
+                <FieldDescription className="text-center pt-1">
+                  <Link
+                    to={`/${lang}/login`}
+                    className="group inline-flex items-center gap-1.5 text-sm text-muted-foreground hover:text-foreground font-medium transition-colors no-underline"
+                  >
+                    <span>{t('backToSignIn')}</span>
+                    <ArrowRight className="size-4 transition-transform duration-150 group-hover:translate-x-0.5 rtl:rotate-180 rtl:group-hover:-translate-x-0.5" />
+                  </Link>
+                </FieldDescription>
+              </Field>
             </FieldGroup>
           </form>
         )}
       </CardContent>
-
-      <CardFooter className="flex justify-center border-t border-border py-3.5">
-        <Link
-          to={`/${lang}/login`}
-          className="group inline-flex items-center gap-1.5 text-sm text-muted-foreground hover:text-foreground font-medium transition-colors"
-        >
-          <span>{t('backToSignIn')}</span>
-          <ArrowRight className="size-4 transition-transform duration-150 group-hover:translate-x-0.5 rtl:rotate-180 rtl:group-hover:-translate-x-0.5" />
-        </Link>
-      </CardFooter>
     </Card>
+    </div>
   )
 }

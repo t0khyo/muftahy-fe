@@ -108,4 +108,18 @@ describe('AdminLoginForm', () => {
       expect(screen.getByRole('button', { name: /sign in/i })).toBeEnabled()
     })
   })
+
+  it('renders storefront link and keeps email and password fields LTR with trailing toggle', () => {
+    renderLogin()
+
+    const emailInput = screen.getByLabelText(/email/i)
+    const passwordInput = screen.getByLabelText(/^password$/i)
+    expect(emailInput).toHaveAttribute('dir', 'ltr')
+    expect(passwordInput).toHaveAttribute('dir', 'ltr')
+    expect(passwordInput.closest('[data-slot="input-group"]')).toHaveAttribute('dir', 'ltr')
+
+    const storeLink = screen.getByRole('link', { name: /visit the storefront/i })
+    expect(storeLink).toBeInTheDocument()
+    expect(storeLink.getAttribute('href')).toMatch(/\/en$/)
+  })
 })

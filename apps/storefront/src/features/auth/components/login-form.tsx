@@ -130,12 +130,12 @@ export function LoginForm({ className, ...props }: LoginFormProps) {
 
   return (
     <div className={cn('flex flex-col gap-6', className)} {...props}>
-      <Card className="border-border/80 shadow-sm">
-        <CardHeader className="text-center">
+      <Card className="gap-6 py-6 border-border/80 shadow-sm">
+        <CardHeader className="px-6 text-center">
           <CardTitle className="text-xl font-bold tracking-tight">{t('welcomeBack')}</CardTitle>
           <CardDescription>{t('loginWithSocial')}</CardDescription>
         </CardHeader>
-        <CardContent>
+        <CardContent className="px-6">
           {infoMessage && (
             <Alert variant="default" className="mb-4 border-primary/20 bg-primary/5 text-primary">
               <AlertDescription>{infoMessage}</AlertDescription>
@@ -163,7 +163,7 @@ export function LoginForm({ className, ...props }: LoginFormProps) {
                 <Button
                   variant="outline"
                   type="button"
-                  className="w-full gap-2 font-medium active:scale-[0.98] transition-all hover:bg-accent/60"
+                  className="h-10 w-full gap-2 font-medium active:scale-[0.98] transition-all hover:bg-accent/60"
                   onClick={signInWithGoogle}
                   disabled={isSubmitting || isGoogleLoading || retrySeconds !== null || !isGoogleAvailable}
                 >
@@ -206,7 +206,7 @@ export function LoginForm({ className, ...props }: LoginFormProps) {
                   autoComplete="email"
                   placeholder={t('emailPlaceholder')}
                   /* Explicit physical LTR direction: email addresses are always in Latin script */
-                  className="text-start [direction:ltr]"
+                  className="h-10 text-start [direction:ltr]"
                   {...register('email')}
                   disabled={isSubmitting || retrySeconds !== null}
                 />
@@ -225,7 +225,7 @@ export function LoginForm({ className, ...props }: LoginFormProps) {
                   </Link>
                 </div>
                 {/* Explicit LTR group direction: password text and its trailing toggle stay aligned at the field end */}
-                <InputGroup dir="ltr" className="h-9">
+                <InputGroup dir="ltr" className="h-10">
                   <InputGroupInput
                     id="login-password"
                     type={showPassword ? 'text' : 'password'}
@@ -255,7 +255,7 @@ export function LoginForm({ className, ...props }: LoginFormProps) {
               <Field>
                 <Button
                   type="submit"
-                  className="w-full active:scale-[0.98] transition-transform"
+                  className="h-10 w-full active:scale-[0.98] transition-transform"
                   disabled={isSubmitting || retrySeconds !== null}
                 >
                   {isSubmitting ? (

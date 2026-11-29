@@ -1,6 +1,6 @@
 import { useTranslation } from 'react-i18next'
 import { NavLink, Outlet, useParams } from 'react-router'
-import { User, ShoppingBag, KeyRound, LifeBuoy, LogOut, ShieldCheck } from 'lucide-react'
+import { ShieldUser, ShoppingBag, BookKey, LifeBuoy, LogOut, ShieldCheck } from 'lucide-react'
 import { cn } from '@workspace/ui/lib/utils'
 import { Button } from '@workspace/ui/components/button'
 import { Badge } from '@workspace/ui/components/badge'
@@ -16,7 +16,7 @@ export function AccountLayout() {
     {
       to: `/${lang}/account/profile`,
       label: t('nav.profile'),
-      icon: User,
+      icon: ShieldUser,
     },
     {
       to: `/${lang}/account/orders`,
@@ -26,7 +26,7 @@ export function AccountLayout() {
     {
       to: `/${lang}/account/keys`,
       label: t('nav.keys'),
-      icon: KeyRound,
+      icon: BookKey,
     },
     {
       to: `/${lang}/account/support`,
@@ -36,9 +36,9 @@ export function AccountLayout() {
   ]
 
   return (
-    <div className="container mx-auto max-w-7xl px-4 py-6 md:py-10">
+    <div className="container mx-auto max-w-7xl px-4 py-4 md:py-8">
       {/* Header welcome banner with account tier badge & Blobatar */}
-      <div className="mb-6 md:mb-8 border-b border-border pb-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+      <div className="mb-4 md:mb-6 border-b border-border pb-4 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div className="flex items-center gap-3.5 min-w-0">
           <Blobatar
             name={user?.full_name || user?.email || 'Customer'}
@@ -66,7 +66,7 @@ export function AccountLayout() {
       </div>
 
       {/* Mobile Horizontal Sticky Segmented Chip-bar */}
-      <div className="md:hidden sticky top-14 z-20 -mx-4 px-4 bg-background/95 backdrop-blur-md border-b border-border mb-6 py-2 overflow-x-auto no-scrollbar flex items-center gap-2">
+      <div className="md:hidden sticky top-12 z-20 -mx-4 px-4 bg-background/95 backdrop-blur-md border-b border-border mb-4 py-2 overflow-x-auto no-scrollbar flex items-center gap-2">
         {navItems.map((item) => {
           const Icon = item.icon
           return (

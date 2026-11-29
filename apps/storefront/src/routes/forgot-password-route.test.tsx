@@ -1,5 +1,5 @@
-import { render, screen, fireEvent, waitFor } from '@testing-library/react'
-import { describe, expect, it, vi, beforeEach } from 'vitest'
+import { render, screen, fireEvent, waitFor, act } from '@testing-library/react'
+import { describe, expect, it, vi, beforeEach, afterEach } from 'vitest'
 import { MemoryRouter, Route, Routes } from 'react-router'
 import { I18nextProvider } from 'react-i18next'
 import { i18n } from '@workspace/i18n/config'
@@ -47,6 +47,10 @@ describe('ForgotPasswordRoute (3-step recovery wizard)', () => {
     mockConfirmPasswordReset.mockResolvedValue({ status: 'success', message: 'updated' })
   })
 
+  afterEach(() => {
+    vi.useRealTimers()
+  })
+
   it('renders Step 1 in Arabic RTL with 3-step indicators, LTR email input, and trailing end-aligned arrow', () => {
     renderForgotPasswordRoute('/ar/forgot-password')
 
@@ -61,6 +65,7 @@ describe('ForgotPasswordRoute (3-step recovery wizard)', () => {
 
     const backToSignInLink = screen.getByRole('link', { name: /العودة لتسجيل الدخول/i })
     expect(backToSignInLink.lastElementChild?.tagName.toLowerCase()).toBe('svg')
+    expect(document.querySelector('[data-slot="card-footer"]')).toBeNull()
   })
 
   it('progresses through Step 1 -> Step 2 (Back preserves email) -> Step 3 (New Password) -> Complete', async () => {
@@ -143,7 +148,7 @@ describe('ForgotPasswordRoute (3-step recovery wizard)', () => {
     fireEvent.change(confirmPasswordInput, { target: { value: 'StrongPass123!' } })
     expect(matchRule).toHaveAttribute('data-met', 'true')
 
-    fireEvent.click(screen.getByRole('button', { name: /إعادة تعيين كلمة المرور/i }))
+    fireEvent.click(screen.getByRole('button', { name: /حفظ كلمة المرور/i }))
 
     await waitFor(() => {
       expect(mockConfirmPasswordReset).toHaveBeenCalledWith({
@@ -153,6 +158,7 @@ describe('ForgotPasswordRoute (3-step recovery wizard)', () => {
     })
 
     expect(await screen.findByText(/تم تحديث كلمة المرور بنجاح/i)).toBeInTheDocument()
+    expect(document.querySelector('[data-slot="card-footer"]')).toBeNull()
     stepItems = document.querySelectorAll('[data-slot="step-item"]')
     expect(stepItems[0]).toHaveAttribute('data-state', 'completed')
     expect(stepItems[1]).toHaveAttribute('data-state', 'completed')
@@ -209,5 +215,55 @@ describe('ForgotPasswordRoute (3-step recovery wizard)', () => {
     expect(
       await screen.findByText(/the verification code is incorrect or has expired/i)
     ).toBeInTheDocument()
+  })
+
+  it('clears OTP input and error on resend and localizes OTP validation errors in Arabic', async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true })
+    mockVerifyOtp.mockRejectedValue(
+      new ApiClientError(400, 'OTP_INVALID', 'Invalid verification code')
+    )
+
+    renderForgotPasswordRoute('/ar/forgot-password')
+
+    fireEvent.change(screen.getByLabelText(/البريد الإلكتروني/i), {
+      target: { value: 'customer@example.com' },
+    })
+    fireEvent.click(screen.getByRole('button', { name: /إرسال رمز التحقق/i }))
+
+    const verifyButton = await screen.findByRole('button', { name: /تأكيد الرمز/i })
+
+    // Incomplete OTP shows localized Arabic error (not English)
+    fireEvent.click(verifyButton)
+    expect(
+      await screen.findByText(/يجب أن يتكون رمز التحقق من 6 أرقام/i)
+    ).toBeInTheDocument()
+
+    // Enter invalid 6-digit OTP -> server error alert appears
+    const otpInput = document.getElementById('otp-input') as HTMLInputElement
+    fireEvent.change(otpInput, { target: { value: '123456' } })
+    expect(
+      await screen.findByText(/رمز التحقق غير صحيح أو انتهت صلاحيته/i)
+    ).toBeInTheDocument()
+
+    // Advance 60s cooldown so Resend button becomes enabled
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(61_000)
+    })
+
+    const resendButton = screen.getByRole('button', { name: /إعادة إرسال الرمز/i })
+    await waitFor(() => {
+      expect(resendButton).toBeEnabled()
+    })
+    fireEvent.click(resendButton)
+
+    await waitFor(() => {
+      expect(mockRequestPasswordReset).toHaveBeenCalledTimes(2)
+    })
+
+    // OTP input and error alert are cleared
+    expect((document.getElementById('otp-input') as HTMLInputElement).value).toBe('')
+    expect(
+      screen.queryByText(/رمز التحقق غير صحيح أو انتهت صلاحيته/i)
+    ).not.toBeInTheDocument()
   })
 })

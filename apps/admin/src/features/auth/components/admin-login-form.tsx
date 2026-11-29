@@ -18,15 +18,16 @@ import {
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@workspace/ui/components/card'
 import {
   Field,
+  FieldDescription,
   FieldError,
   FieldGroup,
   FieldLabel,
 } from '@workspace/ui/components/field'
 import { FormErrorAlert } from '../../../components/feedback/form-error-alert'
 import { resolveApiError } from '../../../lib/api-feedback'
+import { getStorefrontUrl } from '../../../lib/storefront-url'
 import { useAdminAuth } from '../hooks/use-admin-auth'
 import { getSanitizedReturnUrl } from '../lib/sanitize-return-to'
-import { BrandLogoMark } from '../../../components/brand-logo'
 
 export type AdminLoginFormProps = React.ComponentProps<'div'>
 
@@ -87,20 +88,17 @@ export function AdminLoginForm({ className, ...props }: AdminLoginFormProps) {
 
   return (
     <div className={cn('flex flex-col gap-6', className)} {...props}>
-      <Card className="border-border/80 shadow-sm">
-        <CardHeader className="text-center space-y-2 pb-4">
-          <div className="mx-auto mb-1 flex items-center justify-center">
-            <BrandLogoMark className="h-10 w-auto" idPrefix="admin-login-logo" />
-          </div>
+      <Card className="gap-6 py-6 border-border/80 shadow-sm">
+        <CardHeader className="px-6 text-center space-y-1.5">
           <CardTitle className="text-xl font-bold tracking-tight">
-            {t('admin:signInTitle', 'Administrator Access')}
+            {t('admin:signInTitle', 'Merchant Login')}
           </CardTitle>
-          <CardDescription className="text-xs text-muted-foreground">
-            {t('admin:signInSubtitle', 'Enter your operator credentials to access the management portal')}
+          <CardDescription className="text-sm text-muted-foreground">
+            {t('admin:signInSubtitle', 'Sign in to access the merchant management dashboard')}
           </CardDescription>
         </CardHeader>
 
-        <CardContent className="space-y-4">
+        <CardContent className="px-6 space-y-4">
           <FormErrorAlert clientError={serverError} />
 
           <form onSubmit={handleSubmit(onSubmit)}>
@@ -113,6 +111,8 @@ export function AdminLoginForm({ className, ...props }: AdminLoginFormProps) {
                   dir="ltr"
                   autoComplete="email"
                   placeholder={t('auth:emailPlaceholder')}
+                  /* Explicit physical LTR direction: email addresses are always in Latin script */
+                  className="h-10 text-start [direction:ltr]"
                   {...register('email')}
                   disabled={isSubmitting || retrySeconds !== null}
                 />
@@ -121,18 +121,22 @@ export function AdminLoginForm({ className, ...props }: AdminLoginFormProps) {
 
               <Field>
                 <FieldLabel htmlFor="admin-password">{t('auth:password')}</FieldLabel>
-                <InputGroup>
+                {/* Explicit LTR group direction: password text and its trailing toggle stay aligned at the field end */}
+                <InputGroup dir="ltr" className="h-10">
                   <InputGroupInput
                     id="admin-password"
                     type={showPassword ? 'text' : 'password'}
                     dir="ltr"
                     autoComplete="current-password"
                     placeholder={t('auth:passwordPlaceholder')}
+                    /* Explicit physical LTR direction: passwords are typed in Latin script */
+                    className="text-start [direction:ltr]"
                     {...register('password')}
                     disabled={isSubmitting || retrySeconds !== null}
                   />
                   <InputGroupAddon align="inline-end">
                     <InputGroupButton
+                      type="button"
                       size="icon-xs"
                       onClick={() => setShowPassword(!showPassword)}
                       aria-label={showPassword ? t('auth:hidePassword') : t('auth:showPassword')}
@@ -147,7 +151,7 @@ export function AdminLoginForm({ className, ...props }: AdminLoginFormProps) {
               <Field>
                 <Button
                   type="submit"
-                  className="w-full active:translate-y-px transition-all font-medium cursor-pointer shadow-xs"
+                  className="h-10 w-full active:translate-y-px transition-all font-medium cursor-pointer shadow-xs"
                   disabled={isSubmitting || retrySeconds !== null}
                 >
                   {isSubmitting ? (
@@ -156,7 +160,7 @@ export function AdminLoginForm({ className, ...props }: AdminLoginFormProps) {
                       <span>{t('auth:signingIn')}</span>
                     </span>
                   ) : retrySeconds !== null ? (
-                    <span>
+                    <span className="tabular-nums">
                       {t('auth:resendCooldown', {
                         seconds: formatNumber(retrySeconds, {
                           locale: i18n.language || 'en',
@@ -168,6 +172,15 @@ export function AdminLoginForm({ className, ...props }: AdminLoginFormProps) {
                     <span>{t('auth:signIn')}</span>
                   )}
                 </Button>
+                <FieldDescription className="text-center pt-1">
+                  {t('admin:lookingForStore', 'Looking to shop?')}{' '}
+                  <a
+                    href={getStorefrontUrl(`/${lang}`)}
+                    className="font-medium text-foreground underline underline-offset-4 hover:text-primary transition-colors"
+                  >
+                    {t('admin:visitStorefront', 'Visit the Storefront')}
+                  </a>
+                </FieldDescription>
               </Field>
             </FieldGroup>
           </form>

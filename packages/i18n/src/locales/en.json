@@ -1,6 +1,7 @@
 {
   "common": {
     "appName": "Muftahy",
+    "all": "All",
     "search": "Search",
     "loading": "Loading...",
     "error": "An error occurred",
@@ -632,10 +633,10 @@
     "title": "My Account",
     "welcome": "Welcome back, {{name}}",
     "nav": {
-      "profile": "Profile & Security",
-      "orders": "Order History",
-      "keys": "Digital Keys",
-      "support": "Support Tickets",
+      "profile": "Profile",
+      "orders": "Orders",
+      "keys": "Keys",
+      "support": "Support",
       "logout": "Sign Out"
     },
     "profile": {
@@ -833,6 +834,8 @@
     "subtitle": "Store Management Console",
     "signInTitle": "Merchant Login",
     "signInSubtitle": "Sign in to access the merchant management dashboard",
+    "lookingForStore": "Looking to shop?",
+    "visitStorefront": "Visit the Storefront",
     "unauthorized": "Access denied. Administrator privileges required.",
     "dashboard": "Dashboard",
     "overview": "Overview",

@@ -123,7 +123,7 @@ export function ListingToolbar({
   return (
     <div className={cn('flex flex-col gap-3', className)}>
       <div className="flex min-h-[48px] items-center justify-between gap-3 flex-wrap">
-        <div className="flex w-full sm:w-auto items-center gap-3 flex-1 min-w-0">
+        <div className="flex w-full basis-full sm:basis-auto sm:w-auto sm:flex-1 items-center gap-3 min-w-0">
           {/* Search Input */}
           <div className="relative w-full sm:w-64 lg:w-72">
             <SearchIcon
