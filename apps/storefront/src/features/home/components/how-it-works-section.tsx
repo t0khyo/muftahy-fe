@@ -92,10 +92,10 @@ export function HowItWorksSection({ config, className = '' }: HowItWorksSectionP
                 key={step.id}
                 className="relative flex flex-col items-center text-center group"
               >
-                {/* 1px Horizontal Connector Line between steps (mirrors in RTL) */}
+                {/* 1px Horizontal Connector Line between steps (disconnected from icons, mirrors in RTL) */}
                 {!isLast && (
                   <div
-                    className="absolute top-7 start-[calc(50%+36px)] w-[calc(100%-72px+2rem)] h-[1px] bg-border/60 pointer-events-none"
+                    className="absolute top-7 start-[calc(50%_+_2.75rem)] w-[calc(100%_-_3.5rem)] h-px bg-border/60 pointer-events-none"
                     aria-hidden="true"
                   />
                 )}
@@ -125,28 +125,28 @@ export function HowItWorksSection({ config, className = '' }: HowItWorksSectionP
         </ol>
 
         {/* Mobile Layout: Vertical Stepper with Leading Icon & Vertical Line */}
-        <ol className="flex flex-col gap-6 lg:hidden list-none p-0 m-0">
+        <ol className="flex flex-col lg:hidden list-none p-0 m-0">
           {STEPS.map((step, index) => {
             const Icon = step.icon
             const isLast = index === STEPS.length - 1
 
             return (
               <li key={step.id} className="relative flex gap-4 text-start">
-                {/* Leading side: 48px Icon + Vertical 1px connector line */}
+                {/* Leading side: 48px Icon + Vertical 1px connector line (disconnected from icons) */}
                 <div className="flex flex-col items-center shrink-0">
                   <div className="size-12 rounded-2xl bg-secondary/80 flex items-center justify-center text-foreground relative z-10">
                     <Icon className="size-5 text-foreground" />
                   </div>
                   {!isLast && (
                     <div
-                      className="w-[1px] flex-1 bg-border/60 my-2"
+                      className="w-px flex-1 bg-border/60 my-3"
                       aria-hidden="true"
                     />
                   )}
                 </div>
 
                 {/* Trailing side: Number, Title, Description */}
-                <div className={cn('flex flex-col', !isLast ? 'pb-6' : 'pb-1')}>
+                <div className={cn('flex flex-col', !isLast ? 'pb-8' : 'pb-1')}>
                   <span className="text-sm font-semibold tabular-nums text-muted-foreground">
                     {t(step.numberKey as never, { ns: 'home', defaultValue: step.number })}
                   </span>
