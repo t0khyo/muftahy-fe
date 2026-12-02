@@ -601,13 +601,13 @@ describe('Home Page Skeleton', () => {
     // Centered heading and subline
     expect(within(howItWorks).getByRole('heading', { name: /^how it works$/i })).toBeInTheDocument()
     expect(
-      within(howItWorks).getByText(/from choosing to using, in three simple steps\./i),
+      within(howItWorks).getByText(/from choosing to activating, in three simple steps\./i),
     ).toBeInTheDocument()
 
     // 3 steps
     expect(within(howItWorks).getAllByText(/choose your product/i).length).toBeGreaterThanOrEqual(1)
-    expect(within(howItWorks).getAllByText(/pay securely/i).length).toBeGreaterThanOrEqual(1)
-    expect(within(howItWorks).getAllByText(/receive it instantly/i).length).toBeGreaterThanOrEqual(1)
+    expect(within(howItWorks).getAllByText(/transfer & upload receipt/i).length).toBeGreaterThanOrEqual(1)
+    expect(within(howItWorks).getAllByText(/unlock your key/i).length).toBeGreaterThanOrEqual(1)
 
     // Western digits numbers
     expect(within(howItWorks).getAllByText('01').length).toBeGreaterThanOrEqual(1)
@@ -644,7 +644,7 @@ describe('Home Page Skeleton', () => {
     const howItWorks = container.querySelector<HTMLElement>('#how-it-works')!
     expect(within(howItWorks).getByRole('heading', { name: /خطوات الشراء/i })).toBeInTheDocument()
     expect(
-      within(howItWorks).getByText(/من الاختيار إلى الاستخدام في ثلاث خطوات بسيطة\./i),
+      within(howItWorks).getByText(/من الاختيار إلى التفعيل في ثلاث خطوات بسيطة\./i),
     ).toBeInTheDocument()
     expect(within(howItWorks).getAllByText(/اختر منتجك/i).length).toBeGreaterThanOrEqual(1)
     expect(

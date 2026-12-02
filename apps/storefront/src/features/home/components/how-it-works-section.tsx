@@ -75,8 +75,8 @@ export function HowItWorksSection({ config, className = '' }: HowItWorksSectionP
             {t((config.subtitleKey || 'howItWorks.subtitle') as never, {
               ns: 'home',
               defaultValue: isRtl
-                ? 'من الاختيار إلى الاستخدام في ثلاث خطوات بسيطة.'
-                : 'From choosing to using, in three simple steps.',
+                ? 'من الاختيار إلى التفعيل في ثلاث خطوات بسيطة.'
+                : 'From choosing to activating, in three simple steps.',
             })}
           </p>
         </div>

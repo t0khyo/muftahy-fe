@@ -464,16 +464,16 @@
     },
     "faq": {
       "title": "Frequently Asked Questions",
-      "q1": "How are digital keys delivered?",
-      "a1": "All keys and codes are delivered digitally to your customer account immediately after your purchase is confirmed.",
-      "q2": "How do I know if a key works in my region?",
-      "a2": "Each product clearly indicates its activation region (Global, GCC, Egypt, etc.) on its details page.",
-      "q3": "What payment methods are supported?",
-      "a3": "We accept major GCC debit and credit cards, regional payment methods, and international cards.",
-      "q4": "What is the policy regarding refunds?",
-      "a4": "Digital keys that have not been revealed or redeemed may be eligible for review under our standard policy.",
-      "q5": "How can I get help if my key does not activate?",
-      "a5": "Our support team is available via chat and email to assist you through the redemption process."
+      "q1": "How do I pay for my order?",
+      "a1": "Transfer the order total via Vodafone Cash or InstaPay, then upload a screenshot of your transfer receipt on your order page. Our team verifies it quickly and unlocks your keys.",
+      "q2": "When and where will I receive my digital key?",
+      "a2": "As soon as your payment receipt is confirmed, your key becomes available in Account → Keys (ready to reveal and copy) and is also emailed to you. Pre-order items are delivered automatically once fulfilled.",
+      "q3": "Are the licenses genuine, and what is the difference between Retail and OEM?",
+      "a3": "Yes, all keys are 100% genuine. Each product page clearly lists the license edition (Retail, OEM, or Volume) and activation details so you can pick the right fit for your device.",
+      "q4": "What if my key doesn't activate?",
+      "a4": "Open a support ticket directly from your Keys or Order page and share the error message. Our support team will help you activate it, or issue a replacement key or refund if the key is verified defective.",
+      "q5": "Can I cancel or refund an order?",
+      "a5": "You can cancel any order directly from your Orders page before payment is confirmed. Once a digital key is delivered, refunds are handled through a support ticket if the key is defective."
     },
     "bundles": {
       "title": "Bundles (Productivity-Led)",
@@ -481,23 +481,23 @@
     },
     "howItWorks": {
       "title": "How it works",
-      "subtitle": "From choosing to using, in three simple steps.",
+      "subtitle": "From choosing to activating, in three simple steps.",
       "helpLink": "Need help activating? Contact us",
       "steps": {
         "step1": {
           "number": "01",
           "title": "Choose your product",
-          "description": "Pick the game, license, or subscription, and check the platform and region."
+          "description": "Pick your software license or digital key and review its edition and compatibility."
         },
         "step2": {
           "number": "02",
-          "title": "Pay securely",
-          "description": "Complete your order in a few taps."
+          "title": "Transfer & upload receipt",
+          "description": "Pay via Vodafone Cash or InstaPay, then upload your transfer receipt on your order page."
         },
         "step3": {
           "number": "03",
-          "title": "Receive it instantly",
-          "description": "Your key or account details appear on screen and in your account, ready to use."
+          "title": "Unlock your key",
+          "description": "Once your payment is verified, reveal and copy your key from Account → Keys (and check your email)."
         }
       }
     },
