@@ -73,7 +73,7 @@ export function OpenTicketDialog({
 
     const targetItemId = orderItemId || initialOrderItemId
     if (!targetItemId) {
-      setErrorMsg('A valid Order Item ID is required.')
+      setErrorMsg(t('errors.orderItemIdRequired'))
       return
     }
 
@@ -92,7 +92,7 @@ export function OpenTicketDialog({
       onOpenChange(false)
       navigate(`/${lang}/account/support/${newTicket.id}`)
     } catch (err: unknown) {
-      const message = err instanceof Error ? err.message : 'Failed to submit defect ticket.'
+      const message = err instanceof Error ? err.message : t('errors.submitTicketFailed')
       setErrorMsg(message)
     }
   }

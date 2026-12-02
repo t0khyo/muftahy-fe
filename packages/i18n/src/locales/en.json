@@ -626,7 +626,10 @@
       "passwordTooShort": "Password must be at least 8 characters.",
       "invalidEmail": "Please enter a valid email address.",
       "fullNameRequired": "Full name must be at least 2 characters.",
-      "otpRequired": "Verification code must be 6 digits."
+      "otpRequired": "Verification code must be 6 digits.",
+      "passwordRequired": "Password is required.",
+      "confirmPasswordRequired": "Please confirm your password.",
+      "phoneTooLong": "Phone number must be at most 20 characters."
     }
   },
   "account": {
@@ -827,6 +830,13 @@
         "submitting": "Submitting...",
         "openSuccess": "Ticket lodged successfully. Our support team will inspect the key."
       }
+    },
+    "errors": {
+      "orderItemIdRequired": "A valid order item is required.",
+      "submitTicketFailed": "Failed to submit support ticket. Please try again.",
+      "sendMessageFailed": "Failed to send message. Please try again.",
+      "cancelOrderFailed": "Failed to cancel order. Please try again.",
+      "uploadReceiptFailed": "Upload failed. Please try again."
     }
   },
   "admin": {
@@ -1326,7 +1336,15 @@
         "categoryNameRequired": "Category name is required",
         "categoryNameMinLength": "Category name must be at least 2 characters",
         "categoryNameArMinLength": "Arabic category name must be at least 2 characters",
-        "categoryCodeRequired": "Category code is required"
+        "categoryCodeRequired": "Category code is required",
+        "displayNameControlChars": "Display name contains forbidden control characters.",
+        "displayNameAngleBrackets": "Display name cannot contain '<' or '>' characters.",
+        "displayNameLength": "Display name must be between 2 and 255 characters.",
+        "displayNameAlphanumeric": "Display name must contain at least one letter or number.",
+        "whatsappFormat": "Must be 7–15 digits in international format without a leading 0.",
+        "supportEmailInvalid": "Must be a valid email address.",
+        "socialHandleInvalid": "Handle must be 1–64 characters without HTML or control characters.",
+        "socialUrlInvalid": "Must be a valid https:// URL with a public domain."
       }
     },
     "settings": {

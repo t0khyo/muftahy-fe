@@ -115,7 +115,7 @@ export function UploadReceiptDialog({
         setSuccessMsg(null)
       }, 1200)
     } catch (err: unknown) {
-      const message = err instanceof Error ? err.message : 'Upload failed. Please try again.'
+      const message = err instanceof Error ? err.message : t('errors.uploadReceiptFailed')
       setErrorMsg(message)
     }
   }

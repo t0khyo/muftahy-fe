@@ -89,8 +89,18 @@ export function VerifyEmailDialog({ email, trigger, open, onOpenChange, onSucces
       setIsSuccess(true)
       onSuccess?.()
     } catch (err) {
-      if (err instanceof ApiClientError && err.errorCode === 'INVALID_CREDENTIALS') {
-        setServerError(t('errors.INVALID_CREDENTIALS'))
+      if (err instanceof ApiClientError) {
+        if (err.isNetworkError) {
+          setServerError(t('errors.NETWORK_ERROR'))
+        } else if (err.status === 429 || err.errorCode === 'RATE_LIMIT_EXCEEDED') {
+          setServerError(t('errors.RATE_LIMIT_EXCEEDED', { seconds: err.retryAfter ?? 60 }))
+        } else if (err.errorCode === 'INVALID_CREDENTIALS' || err.errorCode === 'OTP_INVALID') {
+          setServerError(t('errors.OTP_INVALID'))
+        } else if (err.errorCode === 'OTP_MAX_ATTEMPTS_EXCEEDED') {
+          setServerError(t('errors.OTP_MAX_ATTEMPTS_EXCEEDED'))
+        } else {
+          setServerError(err.message || t('errors.GENERIC_ERROR'))
+        }
       } else {
         setServerError(err instanceof Error ? err.message : t('errors.GENERIC_ERROR'))
       }

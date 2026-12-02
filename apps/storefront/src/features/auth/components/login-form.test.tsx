@@ -93,7 +93,19 @@ describe('LoginForm (login-03 adaptation)', () => {
       fireEvent.click(submitBtn)
     })
 
-    expect(await screen.findByText(/invalid email/i)).toBeInTheDocument()
+    expect(await screen.findByText(/please enter a valid email address/i)).toBeInTheDocument()
+  })
+
+  it('validates required fields in Arabic before submitting', async () => {
+    renderLoginForm('/ar/login')
+
+    const submitBtn = screen.getByRole('button', { name: /تسجيل الدخول/i })
+    await act(async () => {
+      fireEvent.click(submitBtn)
+    })
+
+    expect(await screen.findByText(/يرجى إدخال عنوان بريد إلكتروني صالح/i)).toBeInTheDocument()
+    expect(screen.getByText(/يرجى إدخال كلمة المرور/i)).toBeInTheDocument()
   })
 
   it('toggles password visibility with accessible button labels', () => {

@@ -44,6 +44,21 @@ export function AdminProfileRoute() {
     },
   })
 
+  const translateDisplayNameError = (message?: string): string | undefined => {
+    switch (message) {
+      case 'Display name contains forbidden control characters':
+        return t('admin:feedback.validation.displayNameControlChars')
+      case "Display name cannot contain '<' or '>' characters":
+        return t('admin:feedback.validation.displayNameAngleBrackets')
+      case 'Display name must be between 2 and 255 characters':
+        return t('admin:feedback.validation.displayNameLength')
+      case 'Display name must contain at least one letter or number':
+        return t('admin:feedback.validation.displayNameAlphanumeric')
+      default:
+        return message
+    }
+  }
+
   const handleSave = async (data: AdminProfileUpdate) => {
     resetUpdateError()
     const normalizedName = normalizeAdminDisplayName(data.display_name)
@@ -146,7 +161,7 @@ export function AdminProfileRoute() {
                   )}
                 </p>
                 {errors.display_name && (
-                  <FieldError>{errors.display_name.message}</FieldError>
+                  <FieldError>{translateDisplayNameError(errors.display_name.message)}</FieldError>
                 )}
               </Field>
 

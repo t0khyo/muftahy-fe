@@ -4,8 +4,9 @@ import { zodResolver } from '@hookform/resolvers/zod'
 import { useTranslation } from 'react-i18next'
 import { useNavigate, useParams, useSearchParams } from 'react-router'
 import { Eye, EyeOff, Loader2 } from 'lucide-react'
+import { z } from 'zod'
 import { cn } from '@workspace/ui/lib/utils'
-import { loginRequestSchema, type LoginRequest } from '@workspace/domain/schemas/auth'
+import type { LoginRequest } from '@workspace/domain/schemas/auth'
 import { formatNumber } from '@workspace/domain/formatters/number'
 import { Button } from '@workspace/ui/components/button'
 import { Input } from '@workspace/ui/components/input'
@@ -46,12 +47,21 @@ export function AdminLoginForm({ className, ...props }: AdminLoginFormProps) {
   const returnUrl = React.useMemo(() => getSanitizedReturnUrl(searchParams, lang), [searchParams, lang])
   const initialEmail = searchParams.get('email') || ''
 
+  const loginSchema = React.useMemo(
+    () =>
+      z.object({
+        email: z.string().trim().email(t('auth:errors.invalidEmail')).toLowerCase(),
+        password: z.string().min(1, t('auth:errors.passwordRequired')),
+      }),
+    [t],
+  )
+
   const {
     register,
     handleSubmit,
     formState: { errors },
   } = useForm<LoginRequest>({
-    resolver: zodResolver(loginRequestSchema),
+    resolver: zodResolver(loginSchema),
     defaultValues: {
       email: initialEmail,
       password: '',

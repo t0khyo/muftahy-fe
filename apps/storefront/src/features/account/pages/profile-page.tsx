@@ -2,6 +2,7 @@ import * as React from 'react'
 import { useTranslation } from 'react-i18next'
 import { useForm } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
+import { z } from 'zod'
 import {
   Loader2,
   Phone,
@@ -9,7 +10,7 @@ import {
   CheckCircle2,
   AlertCircle,
 } from 'lucide-react'
-import { updateProfileRequestSchema, type UpdateProfileRequest } from '@workspace/domain/schemas/auth'
+import type { UpdateProfileRequest } from '@workspace/domain/schemas/auth'
 import { Button } from '@workspace/ui/components/button'
 import { Input } from '@workspace/ui/components/input'
 import { FieldGroup, Field, FieldLabel, FieldError } from '@workspace/ui/components/field'
@@ -28,13 +29,22 @@ export function ProfilePage() {
   const [successMessage, setSuccessMessage] = React.useState<string | null>(null)
   const [serverError, setServerError] = React.useState<string | null>(null)
 
+  const profileSchema = React.useMemo(
+    () =>
+      z.object({
+        full_name: z.string().trim().min(2, t('auth:errors.fullNameRequired')).max(255).optional(),
+        phone: z.string().trim().max(20, t('auth:errors.phoneTooLong')).nullable().optional(),
+      }),
+    [t],
+  )
+
   const {
     register,
     handleSubmit,
     reset,
     formState: { errors },
   } = useForm<UpdateProfileRequest>({
-    resolver: zodResolver(updateProfileRequestSchema),
+    resolver: zodResolver(profileSchema),
     values: {
       full_name: profile?.full_name || '',
       phone: profile?.phone || '',

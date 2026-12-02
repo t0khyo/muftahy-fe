@@ -67,7 +67,23 @@ export function ChangePasswordDialog({ email, open, onOpenChange }: ChangePasswo
       setCodeSent(true)
       setCooldown(60)
     } catch (err) {
-      setServerError(err instanceof Error ? err.message : t('auth:errors.GENERIC_ERROR'))
+      if (err instanceof ApiClientError) {
+        if (err.isNetworkError) {
+          setServerError(t('auth:errors.NETWORK_ERROR'))
+        } else if (
+          err.status === 429 ||
+          err.errorCode === 'OTP_COOLDOWN_ACTIVE' ||
+          err.errorCode === 'RATE_LIMIT_EXCEEDED'
+        ) {
+          const waitSeconds = err.retryAfter ?? 60
+          setCooldown(waitSeconds)
+          setServerError(t('auth:errors.RATE_LIMIT_EXCEEDED', { seconds: waitSeconds }))
+        } else {
+          setServerError(err.message || t('auth:errors.GENERIC_ERROR'))
+        }
+      } else {
+        setServerError(err instanceof Error ? err.message : t('auth:errors.GENERIC_ERROR'))
+      }
     } finally {
       setIsSendingCode(false)
     }
@@ -102,8 +118,18 @@ export function ChangePasswordDialog({ email, open, onOpenChange }: ChangePasswo
       })
       setIsSuccess(true)
     } catch (err) {
-      if (err instanceof ApiClientError && err.errorCode === 'INVALID_CREDENTIALS') {
-        setServerError(t('auth:errors.INVALID_CREDENTIALS'))
+      if (err instanceof ApiClientError) {
+        if (err.isNetworkError) {
+          setServerError(t('auth:errors.NETWORK_ERROR'))
+        } else if (err.status === 429 || err.errorCode === 'RATE_LIMIT_EXCEEDED') {
+          setServerError(t('auth:errors.RATE_LIMIT_EXCEEDED', { seconds: err.retryAfter ?? 60 }))
+        } else if (err.errorCode === 'INVALID_CREDENTIALS' || err.errorCode === 'OTP_INVALID') {
+          setServerError(t('auth:errors.OTP_INVALID'))
+        } else if (err.errorCode === 'OTP_MAX_ATTEMPTS_EXCEEDED') {
+          setServerError(t('auth:errors.OTP_MAX_ATTEMPTS_EXCEEDED'))
+        } else {
+          setServerError(err.message || t('auth:errors.GENERIC_ERROR'))
+        }
       } else {
         setServerError(err instanceof Error ? err.message : t('auth:errors.GENERIC_ERROR'))
       }

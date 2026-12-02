@@ -63,7 +63,7 @@ export function TicketThreadPage() {
       await addComment(message.trim())
       setMessage('')
     } catch (err: unknown) {
-      const msg = err instanceof Error ? err.message : 'Failed to send message.'
+      const msg = err instanceof Error ? err.message : t('errors.sendMessageFailed')
       setErrorMsg(msg)
     }
   }

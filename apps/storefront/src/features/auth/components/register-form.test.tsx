@@ -77,7 +77,7 @@ describe('RegisterForm (signup-03 adaptation with Google Sign Up)', () => {
     expect(screen.getByRole('button', { name: /المتابعة باستخدام Google/i })).toBeInTheDocument()
     expect(screen.queryByRole('button', { name: /apple/i })).not.toBeInTheDocument()
     expect(screen.getByText(/أو المتابعة عبر/i)).toBeInTheDocument()
-    expect(screen.getByLabelText(/الاسم بالكامل/i)).toBeInTheDocument()
+    expect(screen.getByLabelText(/^الاسم$/i)).toBeInTheDocument()
     const arEmailInput = screen.getByLabelText(/البريد الإلكتروني/i)
     const arPasswordInput = screen.getByLabelText(/^كلمة المرور/i)
     const arConfirmPasswordInput = screen.getByLabelText(/تأكيد كلمة المرور/i)

@@ -630,7 +630,10 @@
       "passwordTooShort": "يجب أن تتكون كلمة المرور من 8 أحرف على الأقل.",
       "invalidEmail": "يرجى إدخال عنوان بريد إلكتروني صالح.",
       "fullNameRequired": "يجب أن يتكون الاسم من حرفين على الأقل.",
-      "otpRequired": "يجب أن يتكون رمز التحقق من 6 أرقام."
+      "otpRequired": "يجب أن يتكون رمز التحقق من 6 أرقام.",
+      "passwordRequired": "يرجى إدخال كلمة المرور.",
+      "confirmPasswordRequired": "يرجى تأكيد كلمة المرور.",
+      "phoneTooLong": "يجب ألا يتجاوز رقم الهاتف 20 حرفاً."
     }
   },
   "account": {
@@ -831,6 +834,13 @@
         "submitting": "جاري الإرسال...",
         "openSuccess": "تم فتح تذكرة الدعم بنجاح، وسيقوم فريقنا بفحص المفتاح."
       }
+    },
+    "errors": {
+      "orderItemIdRequired": "يرجى اختيار منتج صالح من الطلب.",
+      "submitTicketFailed": "تعذر إرسال تذكرة الدعم. يرجى المحاولة مرة أخرى.",
+      "sendMessageFailed": "تعذر إرسال الرسالة. يرجى المحاولة مرة أخرى.",
+      "cancelOrderFailed": "تعذر إلغاء الطلب. يرجى المحاولة مرة أخرى.",
+      "uploadReceiptFailed": "فشل رفع الإيصال. يرجى المحاولة مرة أخرى."
     }
   },
   "admin": {
@@ -1330,7 +1340,15 @@
         "categoryNameRequired": "اسم التصنيف مطلوب",
         "categoryNameMinLength": "اسم التصنيف يجب أن يكون حرفين على الأقل",
         "categoryNameArMinLength": "اسم التصنيف بالعربية يجب أن يكون حرفين على الأقل",
-        "categoryCodeRequired": "رمز التصنيف مطلوب"
+        "categoryCodeRequired": "رمز التصنيف مطلوب",
+        "displayNameControlChars": "الاسم الظاهر يحتوي على رموز تحكم غير مسموح بها.",
+        "displayNameAngleBrackets": "لا يمكن أن يحتوي الاسم الظاهر على '<' أو '>'.",
+        "displayNameLength": "يجب أن يتراوح الاسم الظاهر بين حرفين و255 حرفاً.",
+        "displayNameAlphanumeric": "يجب أن يحتوي الاسم الظاهر على حرف أو رقم واحد على الأقل.",
+        "whatsappFormat": "يجب أن يكون من 7 إلى 15 رقماً بالصيغة الدولية بدون صفر في البداية.",
+        "supportEmailInvalid": "يرجى إدخال عنوان بريد إلكتروني صالح.",
+        "socialHandleInvalid": "يجب أن يكون المعرّف بين 1 و64 حرفاً بدون وسوم HTML أو رموز تحكم.",
+        "socialUrlInvalid": "يجب إدخال رابط https:// صالح بنطاق عام."
       }
     },
     "settings": {

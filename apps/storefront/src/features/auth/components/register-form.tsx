@@ -36,20 +36,13 @@ import { cancelGoogleOneTap, useGoogleAuth } from '../hooks/use-google-auth'
 import { getSanitizedReturnUrl } from '../lib/sanitize-return-to'
 import { ApiClientError } from '@workspace/api/adapters/http/fetch-client'
 
-const clientRegisterSchema = z
-  .object({
-    full_name: z.string().trim().min(2, 'Full name must be at least 2 characters'),
-    email: z.string().trim().email('Invalid email address').toLowerCase(),
-    password: z.string().min(8, 'Password must be at least 8 characters'),
-    confirmPassword: z.string().min(1, 'Confirm password is required'),
-    phone: z.string().trim().optional(),
-  })
-  .refine((data) => data.password === data.confirmPassword, {
-    message: 'Passwords do not match',
-    path: ['confirmPassword'],
-  })
-
-type ClientRegisterInput = z.infer<typeof clientRegisterSchema>
+type ClientRegisterInput = {
+  full_name: string
+  email: string
+  password: string
+  confirmPassword: string
+  phone?: string
+}
 
 export type RegisterFormProps = React.ComponentProps<'div'>
 
@@ -66,6 +59,23 @@ export function RegisterForm({ className, ...props }: RegisterFormProps) {
   const [showConfirmPassword, setShowConfirmPassword] = React.useState(false)
 
   const returnUrl = React.useMemo(() => getSanitizedReturnUrl(searchParams, lang), [searchParams, lang])
+
+  const clientRegisterSchema = React.useMemo(
+    () =>
+      z
+        .object({
+          full_name: z.string().trim().min(2, t('errors.fullNameRequired')).max(255),
+          email: z.string().trim().email(t('errors.invalidEmail')).toLowerCase(),
+          password: z.string().min(8, t('errors.passwordTooShort')),
+          confirmPassword: z.string().min(1, t('errors.confirmPasswordRequired')),
+          phone: z.string().trim().max(20, t('errors.phoneTooLong')).optional(),
+        })
+        .refine((data) => data.password === data.confirmPassword, {
+          message: t('errors.passwordMismatch'),
+          path: ['confirmPassword'],
+        }),
+    [t],
+  )
 
   const {
     register,

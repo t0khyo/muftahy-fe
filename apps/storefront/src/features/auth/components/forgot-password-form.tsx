@@ -4,7 +4,8 @@ import { zodResolver } from '../../../lib/zod-resolver'
 import { useTranslation } from 'react-i18next'
 import { Link, useParams } from 'react-router'
 import { Loader2, AlertCircle, ArrowRight } from 'lucide-react'
-import { passwordResetRequestSchema, type PasswordResetRequest } from '@workspace/domain/schemas/auth'
+import { z } from 'zod'
+import type { PasswordResetRequest } from '@workspace/domain/schemas/auth'
 import { getAuthService } from '@workspace/api/factory'
 import { ApiClientError } from '@workspace/api/adapters/http/fetch-client'
 import { Button } from '@workspace/ui/components/button'
@@ -45,12 +46,20 @@ export function ForgotPasswordForm({
 
   const authService = React.useMemo(() => getAuthService('storefront'), [])
 
+  const resetRequestSchema = React.useMemo(
+    () =>
+      z.object({
+        email: z.string().trim().email(t('errors.invalidEmail')).toLowerCase(),
+      }),
+    [t],
+  )
+
   const {
     register,
     handleSubmit,
     formState: { errors },
   } = useForm<PasswordResetRequest>({
-    resolver: zodResolver(passwordResetRequestSchema),
+    resolver: zodResolver(resetRequestSchema),
     defaultValues: {
       email: initialEmail,
     },

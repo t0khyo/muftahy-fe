@@ -78,6 +78,21 @@ export function AdminSettingsRoute() {
     values: toFormValues(settings),
   })
 
+  const translateSettingsError = (message?: string): string | undefined => {
+    switch (message) {
+      case 'Must be 7–15 digits in international format without leading 0':
+        return t('admin:feedback.validation.whatsappFormat')
+      case 'Must be a valid email address':
+        return t('admin:feedback.validation.supportEmailInvalid')
+      case 'Handle must be 1–64 characters without HTML or control characters':
+        return t('admin:feedback.validation.socialHandleInvalid')
+      case 'Must be a valid https:// URL with a public domain':
+        return t('admin:feedback.validation.socialUrlInvalid')
+      default:
+        return message
+    }
+  }
+
   const onSubmit = async (data: AdminSettingsFormValues) => {
     resetUpdateError()
     const payload = toAdminSettingsUpdatePayload(data)
@@ -172,7 +187,7 @@ export function AdminSettingsRoute() {
                   )}
                 </FieldDescription>
                 {errors.whatsapp_number?.message && (
-                  <FieldError>{errors.whatsapp_number.message}</FieldError>
+                  <FieldError>{translateSettingsError(errors.whatsapp_number.message)}</FieldError>
                 )}
               </Field>
 
@@ -190,7 +205,7 @@ export function AdminSettingsRoute() {
                   {...register('support_email')}
                 />
                 {errors.support_email?.message && (
-                  <FieldError>{errors.support_email.message}</FieldError>
+                  <FieldError>{translateSettingsError(errors.support_email.message)}</FieldError>
                 )}
               </Field>
 
@@ -207,7 +222,7 @@ export function AdminSettingsRoute() {
                   {...register('social_handle')}
                 />
                 {errors.social_handle?.message && (
-                  <FieldError>{errors.social_handle.message}</FieldError>
+                  <FieldError>{translateSettingsError(errors.social_handle.message)}</FieldError>
                 )}
               </Field>
             </FieldGroup>
@@ -243,7 +258,7 @@ export function AdminSettingsRoute() {
                   {...register('social_links.instagram')}
                 />
                 {errors.social_links?.instagram?.message && (
-                  <FieldError>{errors.social_links.instagram.message}</FieldError>
+                  <FieldError>{translateSettingsError(errors.social_links.instagram.message)}</FieldError>
                 )}
               </Field>
 
@@ -261,7 +276,7 @@ export function AdminSettingsRoute() {
                   {...register('social_links.facebook')}
                 />
                 {errors.social_links?.facebook?.message && (
-                  <FieldError>{errors.social_links.facebook.message}</FieldError>
+                  <FieldError>{translateSettingsError(errors.social_links.facebook.message)}</FieldError>
                 )}
               </Field>
 
@@ -279,7 +294,7 @@ export function AdminSettingsRoute() {
                   {...register('social_links.x')}
                 />
                 {errors.social_links?.x?.message && (
-                  <FieldError>{errors.social_links.x.message}</FieldError>
+                  <FieldError>{translateSettingsError(errors.social_links.x.message)}</FieldError>
                 )}
               </Field>
 
@@ -297,7 +312,7 @@ export function AdminSettingsRoute() {
                   {...register('social_links.tiktok')}
                 />
                 {errors.social_links?.tiktok?.message && (
-                  <FieldError>{errors.social_links.tiktok.message}</FieldError>
+                  <FieldError>{translateSettingsError(errors.social_links.tiktok.message)}</FieldError>
                 )}
               </Field>
 
@@ -315,7 +330,7 @@ export function AdminSettingsRoute() {
                   {...register('social_links.youtube')}
                 />
                 {errors.social_links?.youtube?.message && (
-                  <FieldError>{errors.social_links.youtube.message}</FieldError>
+                  <FieldError>{translateSettingsError(errors.social_links.youtube.message)}</FieldError>
                 )}
               </Field>
 
@@ -333,7 +348,7 @@ export function AdminSettingsRoute() {
                   {...register('social_links.discord')}
                 />
                 {errors.social_links?.discord?.message && (
-                  <FieldError>{errors.social_links.discord.message}</FieldError>
+                  <FieldError>{translateSettingsError(errors.social_links.discord.message)}</FieldError>
                 )}
               </Field>
             </FieldGroup>

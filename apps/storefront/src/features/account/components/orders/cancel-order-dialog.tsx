@@ -39,7 +39,7 @@ export function CancelOrderDialog({
       await cancelOrder(orderId)
       onOpenChange(false)
     } catch (err: unknown) {
-      const message = err instanceof Error ? err.message : 'Failed to cancel order.'
+      const message = err instanceof Error ? err.message : t('errors.cancelOrderFailed')
       setErrorMsg(message)
     }
   }
