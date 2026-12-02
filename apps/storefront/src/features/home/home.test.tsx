@@ -377,7 +377,7 @@ describe('Home Page Skeleton', () => {
     expect(screen.getByText(/frequently asked questions/i)).toBeInTheDocument()
     expect(screen.getByText(/how do i pay for my order\?/i)).toBeInTheDocument()
     expect(screen.getByText(/when and where will i receive my digital key\?/i)).toBeInTheDocument()
-    expect(screen.getByText(/are the licenses genuine, and what is the difference between retail and oem\?/i)).toBeInTheDocument()
+    expect(screen.getByText(/are the licenses genuine\?/i)).toBeInTheDocument()
     expect(screen.getByText(/what if my key doesn't activate\?/i)).toBeInTheDocument()
     expect(screen.getByText(/can i cancel or refund an order\?/i)).toBeInTheDocument()
   })
