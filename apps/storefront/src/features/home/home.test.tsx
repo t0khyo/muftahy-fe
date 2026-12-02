@@ -375,11 +375,11 @@ describe('Home Page Skeleton', () => {
     renderHomePage('/en')
 
     expect(screen.getByText(/frequently asked questions/i)).toBeInTheDocument()
-    expect(screen.getByText(/how are digital keys delivered\?/i)).toBeInTheDocument()
-    expect(screen.getByText(/how do i know if a key works in my region\?/i)).toBeInTheDocument()
-    expect(screen.getByText(/what payment methods are supported\?/i)).toBeInTheDocument()
-    expect(screen.getByText(/what is the policy regarding refunds\?/i)).toBeInTheDocument()
-    expect(screen.getByText(/how can i get help if my key does not activate\?/i)).toBeInTheDocument()
+    expect(screen.getByText(/how do i pay for my order\?/i)).toBeInTheDocument()
+    expect(screen.getByText(/when and where will i receive my digital key\?/i)).toBeInTheDocument()
+    expect(screen.getByText(/are the licenses genuine, and what is the difference between retail and oem\?/i)).toBeInTheDocument()
+    expect(screen.getByText(/what if my key doesn't activate\?/i)).toBeInTheDocument()
+    expect(screen.getByText(/can i cancel or refund an order\?/i)).toBeInTheDocument()
   })
 
   it('renders real ProductCard components in product rail and bundles', async () => {
@@ -528,7 +528,7 @@ describe('Home Page Skeleton', () => {
     expect(screen.getByRole('heading', { name: /bundles \(productivity-led\)/i })).toBeInTheDocument()
 
     expect(screen.getByTestId('social-proof-skeleton')).toBeInTheDocument()
-    expect(screen.getByRole('heading', { name: /social proof/i })).toBeInTheDocument()
+    expect(screen.getByRole('heading', { name: /what customers say/i })).toBeInTheDocument()
   })
 
   it('renders Support section in Apple-store visual language with WhatsApp card and topic chips', () => {
@@ -665,7 +665,7 @@ describe('Home Page Skeleton', () => {
 
     // Arabic skeleton sections
     expect(screen.getByRole('heading', { name: /حزم البرامج والإنتاجية/i })).toBeInTheDocument()
-    expect(screen.getByRole('heading', { name: /آراء وتقييمات العملاء/i })).toBeInTheDocument()
+    expect(screen.getByRole('heading', { name: /ماذا يقول عملاؤنا/i })).toBeInTheDocument()
 
     // Arabic FAQ
     expect(screen.getByText(/الأسئلة الشائعة/i)).toBeInTheDocument()
