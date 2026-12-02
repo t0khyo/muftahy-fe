@@ -126,7 +126,7 @@ export function DetailBuyBox({
             </span>
           )}
           {product.discount_percentage != null && Number(product.discount_percentage) > 0 && (
-            <Badge variant="destructive" className="text-xs font-bold">
+            <Badge dir="ltr" variant="destructive" className="text-xs font-bold">
               -{formatNumber(Number(product.discount_percentage), {
                 locale: lang,
                 maximumFractionDigits: 0,
