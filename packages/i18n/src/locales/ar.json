@@ -558,7 +558,7 @@
     "emailPlaceholder": "name@example.com",
     "password": "كلمة المرور",
     "passwordPlaceholder": "••••••••",
-    "fullName": "الاسم بالكامل",
+    "fullName": "الاسم",
     "fullNamePlaceholder": "أحمد محمد",
     "phone": "رقم الهاتف (اختياري)",
     "phonePlaceholder": "01012345678",

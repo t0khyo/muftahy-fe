@@ -82,6 +82,10 @@ export function RootLayout() {
     return <Navigate to={`/${detectDeviceLanguage()}`} replace />
   }
 
+  const isAuthPage = /^\/(?:ar|en)\/(?:login|register|forgot-password)(?:\/|$)/.test(
+    location.pathname,
+  )
+
   return (
     <div key={currentLang} className="flex min-h-screen flex-col bg-background text-foreground">
       {/* Scroll sentinel for header IntersectionObserver border detection */}
@@ -95,7 +99,7 @@ export function RootLayout() {
       <main id="main" tabIndex={-1} className="flex-1 focus:outline-none">
         <Outlet />
       </main>
-      <SiteFooter />
+      {!isAuthPage && <SiteFooter />}
       <Toaster
         theme={theme}
         dir={currentLang === 'ar' ? 'rtl' : 'ltr'}
