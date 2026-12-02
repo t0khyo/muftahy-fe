@@ -3,35 +3,15 @@ import { ApiClientError, NativeFetchClient } from './fetch-client'
 import { TokenStorage } from './token-storage'
 
 describe('NativeFetchClient', () => {
-  let mockStorage: Record<string, string> = {}
   let tokenStorage: TokenStorage
 
   beforeEach(() => {
-    mockStorage = {}
-    const storageMock = {
-      getItem: (k: string) => mockStorage[k] ?? null,
-      setItem: (k: string, v: string) => {
-        mockStorage[k] = v
-      },
-      removeItem: (k: string) => {
-        delete mockStorage[k]
-      },
-      clear: () => {
-        mockStorage = {}
-      },
-      length: 0,
-      key: () => null,
-    } as unknown as Storage
-
-    vi.stubGlobal('localStorage', storageMock)
-    vi.stubGlobal('window', { localStorage: storageMock, addEventListener: vi.fn(), removeEventListener: vi.fn() })
-    tokenStorage = new TokenStorage('test_')
+    tokenStorage = new TokenStorage('muftahy_storefront_', 'customer')
   })
 
   it('attaches Bearer token to authenticated requests', async () => {
     tokenStorage.setTokens({
       access_token: 'valid-token',
-      refresh_token: 'refresh-token',
       expires_in: 900,
     })
 
@@ -89,10 +69,9 @@ describe('NativeFetchClient', () => {
     }
   })
 
-  it('deduplicates concurrent 401s into a single refresh call and retries pending requests', async () => {
+  it('deduplicates concurrent 401s into a single cookie-backed refresh call and retries pending requests', async () => {
     tokenStorage.setTokens({
       access_token: 'old-access-token',
-      refresh_token: 'uuid-refresh-token-1',
     })
 
     let refreshCallCount = 0
@@ -102,13 +81,14 @@ describe('NativeFetchClient', () => {
       const urlStr = url.toString()
       if (urlStr.includes('/auth/refresh')) {
         refreshCallCount++
+        expect(init?.credentials).toBe('include')
+        expect((init?.headers as Record<string, string>)['X-Requested-With']).toBe('XMLHttpRequest')
         return {
           ok: true,
           status: 200,
           headers: new Headers({ 'content-type': 'application/json' }),
           json: async () => ({
             access_token: 'new-rotated-token',
-            refresh_token: 'uuid-refresh-token-2',
             token_type: 'bearer',
             expires_in: 900,
           }),
@@ -157,14 +137,12 @@ describe('NativeFetchClient', () => {
 
     // Refresh MUST be called exactly once
     expect(refreshCallCount).toBe(1)
-    // New refresh token stored
-    expect(tokenStorage.getRefreshToken()).toBe('uuid-refresh-token-2')
+    expect(tokenStorage.getAccessToken()).toBe('new-rotated-token')
   })
 
   it('triggers onAuthRequired and clears tokens when refresh fails with 401', async () => {
     tokenStorage.setTokens({
       access_token: 'expired-access',
-      refresh_token: 'bad-refresh-token',
     })
 
     const onAuthRequired = vi.fn()
@@ -199,13 +177,62 @@ describe('NativeFetchClient', () => {
 
     await expect(client.request('/users/me')).rejects.toThrow(ApiClientError)
     expect(onAuthRequired).toHaveBeenCalledTimes(1)
-    expect(tokenStorage.getRefreshToken()).toBeNull()
+    expect(tokenStorage.getAccessToken()).toBeNull()
+  })
+
+  it('routes admin refresh to /auth/admin/refresh and skips refresh retry on /auth/admin/mfa/', async () => {
+    const adminStorage = new TokenStorage('muftahy_admin_', 'admin')
+    adminStorage.setTokens({ access_token: 'admin-access' })
+
+    const mockFetch = vi.fn(async (url: string) => {
+      if (url.toString().includes('/auth/admin/mfa/verify')) {
+        return {
+          ok: false,
+          status: 401,
+          statusText: 'Unauthorized',
+          headers: new Headers({ 'content-type': 'application/json' }),
+          json: async () => ({ error_code: 'MFA_INVALID_CODE', message: 'Invalid code' }),
+        }
+      }
+      if (url.toString().includes('/auth/admin/refresh')) {
+        return {
+          ok: true,
+          status: 200,
+          headers: new Headers({ 'content-type': 'application/json' }),
+          json: async () => ({
+            access_token: 'fresh-admin-access',
+            token_type: 'bearer',
+            expires_in: 900,
+          }),
+        }
+      }
+      return {
+        ok: false,
+        status: 401,
+        statusText: 'Unauthorized',
+        headers: new Headers({ 'content-type': 'application/json' }),
+        json: async () => ({ error_code: 'AUTHENTICATION_FAILED', message: 'Expired' }),
+      }
+    })
+
+    const adminClient = new NativeFetchClient({
+      baseURL: 'http://localhost:8000/api/v1',
+      tokenStorage: adminStorage,
+      fetchFn: mockFetch as unknown as typeof fetch,
+    })
+
+    await expect(adminClient.request('/auth/admin/mfa/verify', { method: 'POST' })).rejects.toThrow(
+      ApiClientError,
+    )
+    expect(mockFetch).toHaveBeenCalledTimes(1)
+
+    await expect(adminClient.request('/admin/me')).rejects.toThrow(ApiClientError)
+    expect(mockFetch.mock.calls.some((call) => call[0].includes('/auth/admin/refresh'))).toBe(true)
   })
 
   it('supports streaming binary data via requestBlob with authentication', async () => {
     tokenStorage.setTokens({
       access_token: 'binary-access-token',
-      refresh_token: 'refresh-token',
     })
 
     const dummyBlob = new Blob(['sample-image-data'], { type: 'image/png' })

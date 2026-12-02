@@ -6,10 +6,12 @@ import type {
   UserProfile,
 } from '@workspace/domain/schemas/auth'
 
+/** Storefront auth state hydrated silently via HttpOnly refresh cookie (`isInitializing`). */
 export interface AuthContextValue {
   user: UserProfile | null
   isAuthenticated: boolean
   isLoading: boolean
+  /** True while cold tab boot checks the host-only `sm_customer_refresh` cookie session. */
   isInitializing: boolean
   login: (credentials: LoginRequest) => Promise<UserProfile>
   register: (payload: RegisterRequest) => Promise<{ autoLoginFailed: boolean }>

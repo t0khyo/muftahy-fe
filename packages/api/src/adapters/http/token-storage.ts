@@ -28,71 +28,87 @@ export function parseJwtPayload(token: string): JwtPayload | null {
 
 export interface StoredTokens {
   access_token: string
-  refresh_token: string
   token_type?: string
   expires_in?: number
 }
 
+export interface TokenSyncEvent {
+  type: 'TOKEN_UPDATE' | 'LOGOUT'
+  accessToken: string | null
+  expiresAt: number | null
+}
+
+type TokenChangeListener = (tokens: { accessToken: string | null }) => void
+
 export class TokenStorage {
   private readonly prefix: string
   private readonly expectedAudience?: string
+  private readonly listeners = new Set<TokenChangeListener>()
+  private readonly channel: BroadcastChannel | null = null
+  private accessToken: string | null = null
+  private expiresAt: number | null = null
 
   constructor(prefix: 'muftahy_storefront_' | 'muftahy_admin_' | string, expectedAudience?: string) {
     this.prefix = prefix
     this.expectedAudience = expectedAudience
+
+    if (typeof BroadcastChannel !== 'undefined') {
+      this.channel = new BroadcastChannel(`${this.prefix}auth_sync`)
+      this.channel.onmessage = (event: MessageEvent<TokenSyncEvent>) => {
+        const msg = event.data
+        if (!msg || typeof msg !== 'object') return
+
+        if (msg.type === 'LOGOUT') {
+          this.clearTokens({ broadcast: false })
+          return
+        }
+
+        if (msg.type === 'TOKEN_UPDATE' && msg.accessToken) {
+          this.accessToken = msg.accessToken
+          this.expiresAt = msg.expiresAt
+          this.notifyListeners()
+        }
+      }
+    }
   }
 
-  private getKey(key: string): string {
-    return `${this.prefix}${key}`
+  private notifyListeners(): void {
+    const current = this.getAccessToken()
+    for (const listener of this.listeners) {
+      listener({ accessToken: current })
+    }
   }
 
-  private getStorage(): Storage | null {
-    if (typeof window !== 'undefined' && window.localStorage) {
-      return window.localStorage
-    }
-    if (typeof localStorage !== 'undefined') {
-      return localStorage
-    }
-    return null
+  getPrefix(): string {
+    return this.prefix
   }
 
   getAccessToken(): string | null {
-    const storage = this.getStorage()
-    if (!storage) return null
-
-    const token = storage.getItem(this.getKey('access_token'))
+    const token = this.accessToken
     if (!token) return null
 
     const payload = parseJwtPayload(token)
     if (payload) {
-      // Check audience mismatch: if audience is present and does not match expected, wipe storage
+      // Check audience mismatch: if audience is present and does not match expected, wipe memory
       if (this.expectedAudience && payload.aud && payload.aud !== this.expectedAudience) {
-        this.clearTokens()
+        this.clearTokens({ broadcast: false })
         return null
       }
 
-      // Decoupled eviction: if expired, return null for access token, but do NOT wipe refresh token!
       if (payload.exp && Date.now() >= payload.exp * 1000) {
         return null
       }
     }
 
-    return token
-  }
+    if (this.expiresAt !== null && Date.now() >= this.expiresAt) {
+      return null
+    }
 
-  getRefreshToken(): string | null {
-    const storage = this.getStorage()
-    if (!storage) return null
-    return storage.getItem(this.getKey('refresh_token'))
+    return token
   }
 
   hasValidToken(): boolean {
     return this.getAccessToken() !== null
-  }
-
-  hasRefreshToken(): boolean {
-    const token = this.getRefreshToken()
-    return typeof token === 'string' && token.trim().length > 0
   }
 
   getExpectedAudience(): string | undefined {
@@ -106,46 +122,50 @@ export class TokenStorage {
     return payload?.aud ?? null
   }
 
-  setTokens(tokens: StoredTokens): void {
-    const storage = this.getStorage()
-    if (!storage) return
-
-    storage.setItem(this.getKey('access_token'), tokens.access_token)
-    storage.setItem(this.getKey('refresh_token'), tokens.refresh_token)
-
-    if (tokens.token_type) {
-      storage.setItem(this.getKey('token_type'), tokens.token_type)
-    }
-
+  setTokens(tokens: StoredTokens, options?: { broadcast?: boolean }): void {
     const payload = parseJwtPayload(tokens.access_token)
-    const expiresInSeconds = tokens.expires_in ?? (payload?.exp ? payload.exp - Math.floor(Date.now() / 1000) : 900)
-    const expiresAt = Date.now() + Math.max(0, expiresInSeconds) * 1000
-    storage.setItem(this.getKey('expires_at'), expiresAt.toString())
-  }
-
-  clearTokens(): void {
-    const storage = this.getStorage()
-    if (!storage) return
-
-    storage.removeItem(this.getKey('access_token'))
-    storage.removeItem(this.getKey('refresh_token'))
-    storage.removeItem(this.getKey('token_type'))
-    storage.removeItem(this.getKey('expires_at'))
-  }
-
-  onTokensChanged(callback: (tokens: { accessToken: string | null; refreshToken: string | null }) => void): () => void {
-    if (typeof window === 'undefined') return () => {}
-
-    const handleStorage = (event: StorageEvent) => {
-      if (event.key === null || event.key.startsWith(this.prefix)) {
-        callback({
-          accessToken: this.getAccessToken(),
-          refreshToken: this.getRefreshToken(),
-        })
-      }
+    if (this.expectedAudience && payload?.aud && payload.aud !== this.expectedAudience) {
+      this.clearTokens({ broadcast: false })
+      return
     }
 
-    window.addEventListener('storage', handleStorage)
-    return () => window.removeEventListener('storage', handleStorage)
+    const expiresInSeconds =
+      tokens.expires_in ?? (payload?.exp ? payload.exp - Math.floor(Date.now() / 1000) : 900)
+    const expiresAt = Date.now() + Math.max(0, expiresInSeconds) * 1000
+
+    this.accessToken = tokens.access_token
+    this.expiresAt = expiresAt
+
+    if (options?.broadcast !== false) {
+      this.channel?.postMessage({
+        type: 'TOKEN_UPDATE',
+        accessToken: this.accessToken,
+        expiresAt: this.expiresAt,
+      } satisfies TokenSyncEvent)
+    }
+
+    this.notifyListeners()
+  }
+
+  clearTokens(options?: { broadcast?: boolean }): void {
+    this.accessToken = null
+    this.expiresAt = null
+
+    if (options?.broadcast !== false) {
+      this.channel?.postMessage({
+        type: 'LOGOUT',
+        accessToken: null,
+        expiresAt: null,
+      } satisfies TokenSyncEvent)
+    }
+
+    this.notifyListeners()
+  }
+
+  onTokensChanged(callback: TokenChangeListener): () => void {
+    this.listeners.add(callback)
+    return () => {
+      this.listeners.delete(callback)
+    }
   }
 }

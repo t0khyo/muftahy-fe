@@ -47,7 +47,10 @@ export const ticketDetailListSchema = z.array(ticketDetailSchema)
 
 export const openTicketFormSchema = z.object({
   order_item_id: z.string().uuid({ message: 'Valid order item ID is required' }),
-  initial_comment: z.string().min(10, 'Please provide details about the activation failure (at least 10 characters)'),
+  initial_comment: z
+    .string()
+    .min(10, 'Please provide details about the activation failure (at least 10 characters)')
+    .max(4000, 'Details must be at most 4000 characters'),
   attachments: z.array(
     z.custom<File>((val) => typeof File !== 'undefined' && val instanceof File, {
       message: 'Must be a valid file',
@@ -58,7 +61,7 @@ export const openTicketFormSchema = z.object({
 export type OpenTicketFormInput = z.infer<typeof openTicketFormSchema>
 
 export const addCommentFormSchema = z.object({
-  content: z.string().min(1, 'Message cannot be empty'),
+  content: z.string().min(1, 'Message cannot be empty').max(4000, 'Message must be at most 4000 characters'),
 })
 
 export type AddCommentFormInput = z.infer<typeof addCommentFormSchema>
@@ -67,7 +70,7 @@ export const ticketResolveRequestSchema = z.object({
   outcome: ticketOutcomeSchema,
   replacement_key_id: z.string().uuid().optional(),
   admin_override: z.boolean().default(false),
-  customer_message: z.string().optional(),
+  customer_message: z.string().max(4000).optional(),
 })
 
 export type TicketResolveRequest = z.infer<typeof ticketResolveRequestSchema>

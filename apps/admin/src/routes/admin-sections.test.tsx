@@ -47,6 +47,11 @@ describe('Admin Section Workstation Pages', () => {
       isLoading: false,
       isInitializing: false,
       login: vi.fn(),
+      mfaChallenge: null,
+      setupAdminMfaEnrollment: vi.fn(),
+      confirmAdminMfaEnrollment: vi.fn(),
+      verifyAdminMfa: vi.fn(),
+      clearMfaChallenge: vi.fn(),
       logout: vi.fn(),
       refreshProfile: vi.fn(),
     })

@@ -66,7 +66,7 @@ export function RegisterForm({ className, ...props }: RegisterFormProps) {
         .object({
           full_name: z.string().trim().min(2, t('errors.fullNameRequired')).max(255),
           email: z.string().trim().email(t('errors.invalidEmail')).toLowerCase(),
-          password: z.string().min(8, t('errors.passwordTooShort')),
+          password: z.string().min(8, t('errors.passwordTooShort')).max(128),
           confirmPassword: z.string().min(1, t('errors.confirmPasswordRequired')),
           phone: z.string().trim().max(20, t('errors.phoneTooLong')).optional(),
         })
@@ -93,10 +93,10 @@ export function RegisterForm({ className, ...props }: RegisterFormProps) {
   })
 
   const { signInWithGoogle, isAvailable: isGoogleAvailable, isLoading: isGoogleLoading, isInApp } = useGoogleAuth({
-    onSuccess: async (code) => {
+    onSuccess: async ({ code, state }) => {
       setServerError(null)
       try {
-        const profile = await loginWithGoogle(code)
+        const profile = await loginWithGoogle({ code, state })
         const targetLang = profile?.preferred_locale ? fromBackendLocale(profile.preferred_locale) : lang
         if (targetLang !== lang && (targetLang === 'ar' || targetLang === 'en')) {
           applyLanguage(targetLang)

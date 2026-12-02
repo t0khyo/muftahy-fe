@@ -5,7 +5,10 @@ import { z } from 'zod'
  */
 export const emailSchema = z.string().trim().email('Invalid email address').toLowerCase()
 
-export const passwordSchema = z.string().min(8, 'Password must be at least 8 characters')
+export const passwordSchema = z
+  .string()
+  .min(8, 'Password must be at least 8 characters')
+  .max(128, 'Password must be at most 128 characters')
 
 export const otpCodeSchema = z
   .string()
@@ -45,6 +48,7 @@ export type UpdateProfileRequest = z.infer<typeof updateProfileRequestSchema>
 export const googleLoginRequestSchema = z
   .object({
     code: z.string().trim().min(1, 'Authorization code is required').optional(),
+    state: z.string().trim().min(1).optional(),
     credential: z.string().trim().min(1, 'Google credential is required').optional(),
   })
   .refine((data) => Boolean(data.code || data.credential), {
@@ -53,11 +57,11 @@ export const googleLoginRequestSchema = z
 
 export type GoogleLoginRequest = z.infer<typeof googleLoginRequestSchema>
 
-export const refreshTokenRequestSchema = z.object({
-  refresh_token: z.string().trim().min(1, 'Refresh token is required'),
+export const googleOAuthStateResponseSchema = z.object({
+  state: z.string().min(1),
 })
 
-export type RefreshTokenRequest = z.infer<typeof refreshTokenRequestSchema>
+export type GoogleOAuthStateResponse = z.infer<typeof googleOAuthStateResponseSchema>
 
 export const passwordResetRequestSchema = z.object({
   email: emailSchema,
@@ -78,9 +82,12 @@ export const passwordResetConfirmSchema = z
 
 export type PasswordResetConfirm = z.infer<typeof passwordResetConfirmSchema>
 
+export const otpPurposeSchema = z.enum(['verification', 'password_reset'])
+export type OTPPurpose = z.infer<typeof otpPurposeSchema>
+
 export const otpRequestSchema = z.object({
   email: emailSchema,
-  purpose: z.string().trim().optional().default('verification'),
+  purpose: otpPurposeSchema.optional().default('verification'),
 })
 
 export type OTPRequest = z.infer<typeof otpRequestSchema>
@@ -88,7 +95,7 @@ export type OTPRequest = z.infer<typeof otpRequestSchema>
 export const otpVerifySchema = z.object({
   email: emailSchema,
   code: otpCodeSchema,
-  purpose: z.string().trim().optional().default('verification'),
+  purpose: otpPurposeSchema.optional().default('verification'),
 })
 
 export type OTPVerify = z.infer<typeof otpVerifySchema>
@@ -98,12 +105,48 @@ export type OTPVerify = z.infer<typeof otpVerifySchema>
  */
 export const tokenResponseSchema = z.object({
   access_token: z.string().min(1),
-  refresh_token: z.string().min(1),
   token_type: z.literal('bearer'),
   expires_in: z.number().int().positive(),
 })
 
 export type TokenResponse = z.infer<typeof tokenResponseSchema>
+
+export const adminLoginResponseSchema = z.object({
+  mfa_required: z.boolean(),
+  mfa_enrollment_required: z.boolean(),
+  challenge_token: z.string().min(1),
+  expires_in: z.number().int().positive(),
+})
+
+export type AdminLoginResponse = z.infer<typeof adminLoginResponseSchema>
+
+export const adminMfaChallengeSchema = z.object({
+  challenge_token: z.string().trim().min(1),
+})
+
+export type AdminMfaChallengeRequest = z.infer<typeof adminMfaChallengeSchema>
+
+export const adminMfaEnrollSetupResponseSchema = z.object({
+  otpauth_uri: z.string().min(1),
+  secret: z.string().min(1),
+})
+
+export type AdminMfaEnrollSetupResponse = z.infer<typeof adminMfaEnrollSetupResponseSchema>
+
+export const adminMfaVerifySchema = z.object({
+  challenge_token: z.string().trim().min(1),
+  code: otpCodeSchema,
+})
+
+export type AdminMfaVerifyRequest = z.infer<typeof adminMfaVerifySchema>
+
+export const adminPasswordResetSchema = z.object({
+  current_password: z.string().min(1, 'Current password is required').max(128),
+  new_password: passwordSchema,
+  totp_code: otpCodeSchema,
+})
+
+export type AdminPasswordResetRequest = z.infer<typeof adminPasswordResetSchema>
 
 export const registerSuccessResponseSchema = z.object({
   status: z.string(),
@@ -185,6 +228,13 @@ export const apiErrorCodeSchema = z.enum([
   'INVALID_IMAGE_FORMAT',
   'IMAGE_TOO_LARGE',
   'INVALID_DATE_RANGE',
+  'MFA_REQUIRED',
+  'MFA_INVALID_CODE',
+  'MFA_CHALLENGE_EXPIRED',
+  'MFA_CHALLENGE_LOCKED',
+  'CSRF_VALIDATION_FAILED',
+  'TOKEN_REVOKED',
+  'TICKET_REFUNDED',
 ])
 
 export type ApiErrorCode = z.infer<typeof apiErrorCodeSchema>

@@ -46,7 +46,7 @@ export type OrderItemDetail = z.infer<typeof orderItemDetailSchema>
 export const paymentAttemptSchema = z.object({
   id: z.string().uuid(),
   order_id: z.string().uuid(),
-  receipt_image_path: z.string(),
+  receipt_image_path: z.string().nullable().optional(),
   payment_method: z.string(),
   amount_claimed_egp: z.coerce.number().nullable().optional(),
   status: z.string(),

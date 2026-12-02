@@ -6,7 +6,7 @@ import { useNavigate, useParams, useSearchParams } from 'react-router'
 import { Eye, EyeOff, Loader2 } from 'lucide-react'
 import { z } from 'zod'
 import { cn } from '@workspace/ui/lib/utils'
-import type { LoginRequest } from '@workspace/domain/schemas/auth'
+import type { AdminLoginResponse, LoginRequest } from '@workspace/domain/schemas/auth'
 import { formatNumber } from '@workspace/domain/formatters/number'
 import { Button } from '@workspace/ui/components/button'
 import { Input } from '@workspace/ui/components/input'
@@ -29,6 +29,7 @@ import { resolveApiError } from '../../../lib/api-feedback'
 import { getStorefrontUrl } from '../../../lib/storefront-url'
 import { useAdminAuth } from '../hooks/use-admin-auth'
 import { getSanitizedReturnUrl } from '../lib/sanitize-return-to'
+import { AdminMfaStep } from './admin-mfa-step'
 
 export type AdminLoginFormProps = React.ComponentProps<'div'>
 
@@ -37,12 +38,19 @@ export function AdminLoginForm({ className, ...props }: AdminLoginFormProps) {
   const { lang = 'en' } = useParams<{ lang: string }>()
   const [searchParams] = useSearchParams()
   const navigate = useNavigate()
-  const { login } = useAdminAuth()
+  const {
+    login,
+    setupAdminMfaEnrollment,
+    confirmAdminMfaEnrollment,
+    verifyAdminMfa,
+    clearMfaChallenge,
+  } = useAdminAuth()
 
   const [showPassword, setShowPassword] = React.useState(false)
   const [serverError, setServerError] = React.useState<string | null>(null)
   const [retrySeconds, setRetrySeconds] = React.useState<number | null>(null)
   const [isSubmitting, setIsSubmitting] = React.useState(false)
+  const [pendingChallenge, setPendingChallenge] = React.useState<AdminLoginResponse | null>(null)
 
   const returnUrl = React.useMemo(() => getSanitizedReturnUrl(searchParams, lang), [searchParams, lang])
   const initialEmail = searchParams.get('email') || ''
@@ -83,8 +91,8 @@ export function AdminLoginForm({ className, ...props }: AdminLoginFormProps) {
     setIsSubmitting(true)
 
     try {
-      await login(data)
-      navigate(returnUrl, { replace: true })
+      const challenge = await login(data)
+      setPendingChallenge(challenge)
     } catch (err) {
       const resolved = resolveApiError(err, 'auth:errors.GENERIC_ERROR')
       if (resolved.isRateLimited) {
@@ -94,6 +102,23 @@ export function AdminLoginForm({ className, ...props }: AdminLoginFormProps) {
     } finally {
       setIsSubmitting(false)
     }
+  }
+
+  if (pendingChallenge) {
+    return (
+      <AdminMfaStep
+        challenge={pendingChallenge}
+        setupEnrollment={setupAdminMfaEnrollment}
+        confirmEnrollment={confirmAdminMfaEnrollment}
+        verifyMfa={verifyAdminMfa}
+        onSuccess={() => navigate(returnUrl, { replace: true })}
+        onBack={() => {
+          setPendingChallenge(null)
+          clearMfaChallenge()
+        }}
+        className={className}
+      />
+    )
   }
 
   return (

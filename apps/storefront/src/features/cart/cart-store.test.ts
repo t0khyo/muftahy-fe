@@ -191,4 +191,74 @@ describe('Cart Store & Selectors', () => {
     expect(r2.synced).toBe(0) // Second invocation exited early due to isSyncing latch
     expect(mockCartService.addItem).toHaveBeenCalledTimes(1)
   })
+
+  it('clamps guest cart additions/updates to 50 and accounts for server quantities during sync', async () => {
+    useCartStore.getState().addItem(
+      {
+        id: 'item-clamp',
+        product_id: 'prod-clamp',
+        product_name: 'Limited Key',
+        unit_price: 100,
+      },
+      65,
+    )
+    expect(useCartStore.getState().items[0]?.quantity).toBe(50)
+
+    useCartStore.getState().updateQuantity('item-clamp', 80)
+    expect(useCartStore.getState().items[0]?.quantity).toBe(50)
+
+    useCartStore.getState().clear()
+    useCartStore.getState().addItem(
+      { product_id: 'prod-a', product_name: 'Prod A', unit_price: 50 },
+      15,
+    )
+    useCartStore.getState().addItem(
+      { product_id: 'prod-b', product_name: 'Prod B', unit_price: 50 },
+      5,
+    )
+
+    const mockCartService: CartService = {
+      getCart: vi.fn().mockResolvedValue({
+        id: 'srv-1',
+        items: [
+          {
+            id: 'srv-a',
+            product_id: 'prod-a',
+            product_name: 'Prod A',
+            quantity: 40,
+            is_preorder: false,
+            unit_price: 50,
+          },
+          {
+            id: 'srv-b',
+            product_id: 'prod-b',
+            product_name: 'Prod B',
+            quantity: 50,
+            is_preorder: false,
+            unit_price: 50,
+          },
+        ],
+        subtotal_egp: 4500,
+        item_count: 90,
+      }),
+      addItem: vi.fn().mockResolvedValue({
+        id: 'srv-1',
+        items: [],
+        subtotal_egp: 5000,
+        item_count: 100,
+      }),
+      removeItem: vi.fn(),
+      updateItemQuantity: vi.fn(),
+      validatePromo: vi.fn(),
+      checkout: vi.fn(),
+    }
+
+    const syncRes = await useCartStore.getState().syncGuestCart(mockCartService)
+    expect(syncRes.synced).toBe(1)
+    expect(syncRes.failed).toBe(0)
+    // prod-a clamped to 50 - 40 = 10; prod-b skipped cleanly since server already has 50
+    expect(mockCartService.addItem).toHaveBeenCalledTimes(1)
+    expect(mockCartService.addItem).toHaveBeenCalledWith('prod-a', 10)
+    expect(useCartStore.getState().items).toHaveLength(0)
+  })
 })

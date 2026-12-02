@@ -9,17 +9,34 @@ import { AdminLoginForm } from './admin-login-form'
 
 describe('AdminLoginForm', () => {
   const mockLogin = vi.fn()
+  const mockSetupEnrollment = vi.fn()
+  const mockConfirmEnrollment = vi.fn()
+  const mockVerifyMfa = vi.fn()
+  const mockClearMfaChallenge = vi.fn()
 
   beforeEach(() => {
     vi.restoreAllMocks()
     mockLogin.mockReset()
+    mockSetupEnrollment.mockReset()
+    mockConfirmEnrollment.mockReset()
+    mockVerifyMfa.mockReset()
+    mockClearMfaChallenge.mockReset()
+
     vi.spyOn(useAdminAuthModule, 'useAdminAuth').mockReturnValue({
       login: mockLogin,
+      setupAdminMfaEnrollment: mockSetupEnrollment,
+      confirmAdminMfaEnrollment: mockConfirmEnrollment,
+      verifyAdminMfa: mockVerifyMfa,
+      clearMfaChallenge: mockClearMfaChallenge,
+      mfaChallenge: null,
       logout: vi.fn(),
       isAuthenticated: false,
       isLoading: false,
+      isInitializing: false,
       user: null,
-    } as unknown as ReturnType<typeof useAdminAuthModule.useAdminAuth>)
+      role: null,
+      refreshProfile: vi.fn(),
+    })
   })
 
   afterEach(() => {
@@ -121,5 +138,78 @@ describe('AdminLoginForm', () => {
     const storeLink = screen.getByRole('link', { name: /visit the storefront/i })
     expect(storeLink).toBeInTheDocument()
     expect(storeLink.getAttribute('href')).toMatch(/\/en$/)
+  })
+
+  it('transitions to 6-digit MFA verification step and submits challenge_token + code', async () => {
+    mockLogin.mockResolvedValueOnce({
+      mfa_required: true,
+      mfa_enrollment_required: false,
+      challenge_token: 'chal-verify-1',
+      expires_in: 300,
+    })
+    mockVerifyMfa.mockResolvedValueOnce(undefined)
+
+    renderLogin()
+
+    fireEvent.change(screen.getByLabelText(/email/i), {
+      target: { value: 'operator@muftahy.test' },
+    })
+    fireEvent.change(screen.getByPlaceholderText(/••••••••|password/i), {
+      target: { value: 'OperatorPass123!' },
+    })
+    fireEvent.click(screen.getByRole('button', { name: /sign in/i }))
+
+    const otpInput = await screen.findByLabelText(/6-digit authentication code/i)
+    expect(otpInput).toHaveAttribute('id', 'admin-mfa-code')
+
+    fireEvent.change(otpInput, { target: { value: '123456' } })
+    fireEvent.click(screen.getByRole('button', { name: /verify code/i }))
+
+    await waitFor(() => {
+      expect(mockVerifyMfa).toHaveBeenCalledWith({
+        challenge_token: 'chal-verify-1',
+        code: '123456',
+      })
+    })
+    expect(await screen.findByText('Dashboard Home')).toBeInTheDocument()
+  })
+
+  it('renders QR code SVG and Base32 secret during first-login MFA enrollment', async () => {
+    mockLogin.mockResolvedValueOnce({
+      mfa_required: true,
+      mfa_enrollment_required: true,
+      challenge_token: 'chal-enroll-1',
+      expires_in: 300,
+    })
+    mockSetupEnrollment.mockResolvedValueOnce({
+      secret: 'JBSWY3DPEHPK3PXP',
+      otpauth_uri: 'otpauth://totp/SouqMuftah:operator@muftahy.test?secret=JBSWY3DPEHPK3PXP',
+    })
+    mockConfirmEnrollment.mockResolvedValueOnce(undefined)
+
+    const { container } = renderLogin()
+
+    fireEvent.change(screen.getByLabelText(/email/i), {
+      target: { value: 'operator@muftahy.test' },
+    })
+    fireEvent.change(screen.getByPlaceholderText(/••••••••|password/i), {
+      target: { value: 'OperatorPass123!' },
+    })
+    fireEvent.click(screen.getByRole('button', { name: /sign in/i }))
+
+    expect(await screen.findByText('JBSWY3DPEHPK3PXP')).toBeInTheDocument()
+    expect(container.querySelector('svg')).toBeInTheDocument()
+
+    const otpInput = screen.getByRole('textbox')
+    fireEvent.change(otpInput, { target: { value: '654321' } })
+    fireEvent.click(screen.getByRole('button', { name: /verify & enable 2fa/i }))
+
+    await waitFor(() => {
+      expect(mockConfirmEnrollment).toHaveBeenCalledWith({
+        challenge_token: 'chal-enroll-1',
+        code: '654321',
+      })
+    })
+    expect(await screen.findByText('Dashboard Home')).toBeInTheDocument()
   })
 })

@@ -4,17 +4,27 @@ import { describe, expect, it, vi } from 'vitest'
 import { AdminGuard } from './admin-guard'
 import * as useAdminAuthModule from '../hooks/use-admin-auth'
 
+const baseAdminAuthContextValue: ReturnType<typeof useAdminAuthModule.useAdminAuth> = {
+  user: null,
+  role: null,
+  isAuthenticated: false,
+  isLoading: false,
+  isInitializing: false,
+  mfaChallenge: null,
+  login: vi.fn(),
+  setupAdminMfaEnrollment: vi.fn(),
+  confirmAdminMfaEnrollment: vi.fn(),
+  verifyAdminMfa: vi.fn(),
+  clearMfaChallenge: vi.fn(),
+  logout: vi.fn(),
+  refreshProfile: vi.fn(),
+}
+
 describe('AdminGuard', () => {
   it('renders loading spinner while isInitializing is true', () => {
     vi.spyOn(useAdminAuthModule, 'useAdminAuth').mockReturnValue({
-      user: null,
-      role: null,
-      isAuthenticated: false,
-      isLoading: false,
+      ...baseAdminAuthContextValue,
       isInitializing: true,
-      login: vi.fn(),
-      logout: vi.fn(),
-      refreshProfile: vi.fn(),
     })
 
     render(
@@ -38,14 +48,7 @@ describe('AdminGuard', () => {
 
   it('redirects unauthenticated user to login with returnUrl', () => {
     vi.spyOn(useAdminAuthModule, 'useAdminAuth').mockReturnValue({
-      user: null,
-      role: null,
-      isAuthenticated: false,
-      isLoading: false,
-      isInitializing: false,
-      login: vi.fn(),
-      logout: vi.fn(),
-      refreshProfile: vi.fn(),
+      ...baseAdminAuthContextValue,
     })
 
     render(
@@ -70,6 +73,7 @@ describe('AdminGuard', () => {
 
   it('renders protected children when admin is authenticated', () => {
     vi.spyOn(useAdminAuthModule, 'useAdminAuth').mockReturnValue({
+      ...baseAdminAuthContextValue,
       user: {
         id: 'admin-1',
         email: 'admin1@souqmuftah.com',
@@ -81,11 +85,6 @@ describe('AdminGuard', () => {
       },
       role: 'admin',
       isAuthenticated: true,
-      isLoading: false,
-      isInitializing: false,
-      login: vi.fn(),
-      logout: vi.fn(),
-      refreshProfile: vi.fn(),
     })
 
     render(

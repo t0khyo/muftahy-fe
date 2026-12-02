@@ -1,6 +1,7 @@
 import * as React from 'react'
 import { useTranslation } from 'react-i18next'
 import { Loader2, AlertCircle, CheckCircle2, KeyRound } from 'lucide-react'
+import { passwordSchema } from '@workspace/domain/schemas/auth'
 import { getAuthService } from '@workspace/api/factory'
 import { ApiClientError } from '@workspace/api/adapters/http/fetch-client'
 import { Button } from '@workspace/ui/components/button'
@@ -98,8 +99,9 @@ export function ChangePasswordDialog({ email, open, onOpenChange }: ChangePasswo
       return
     }
 
-    if (newPassword.length < 8) {
-      setServerError(t('auth:errors.passwordTooShort'))
+    const passwordValidation = passwordSchema.safeParse(newPassword)
+    if (!passwordValidation.success) {
+      setServerError(passwordValidation.error.issues[0]?.message ?? t('auth:errors.passwordTooShort'))
       return
     }
 
@@ -273,7 +275,7 @@ export function ChangePasswordDialog({ email, open, onOpenChange }: ChangePasswo
               <Button
                 type="submit"
                 size="sm"
-                disabled={code.length !== 6 || newPassword.length < 8 || isSubmitting}
+                disabled={code.length !== 6 || !passwordSchema.safeParse(newPassword).success || isSubmitting}
               >
                 {isSubmitting ? (
                   <span className="flex items-center gap-1.5">

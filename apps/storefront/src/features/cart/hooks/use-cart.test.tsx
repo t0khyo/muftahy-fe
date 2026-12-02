@@ -2,8 +2,10 @@ import * as React from 'react'
 import { renderHook, act, waitFor } from '@testing-library/react'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { ApiClientError } from '@workspace/api/adapters/http/fetch-client'
 import { getCartService } from '@workspace/api/factory'
 import type { CartService } from '@workspace/api/services/cart-service'
+import { toast } from '@workspace/ui/components/sonner'
 import { AuthContext, type AuthContextValue } from '../../auth/context/auth-context'
 import { useCartStore } from '../stores/cart-store'
 import {
@@ -515,5 +517,51 @@ describe('useCart hooks', () => {
       expect(result.current.cart.items.map((i) => i.id)).toEqual(['i1', 'i2'])
       expect(result.current.cart.subtotal_egp).toBe(300)
     })
+  })
+
+  it('clamps quantity to 50 and shows localized error toast on 422 limit exceeded', async () => {
+    const toastSpy = vi.spyOn(toast, 'error').mockImplementation(() => '')
+    mockCartService.getCart.mockResolvedValue({
+      id: 'server-cart-1',
+      items: [
+        {
+          id: 'line-item-1',
+          product_id: 'prod-1',
+          product_name: 'Office 2021',
+          quantity: 45,
+          is_preorder: false,
+          unit_price: 100,
+        },
+      ],
+      subtotal_egp: 4500,
+      item_count: 45,
+    })
+    mockCartService.updateItemQuantity.mockRejectedValueOnce(
+      new ApiClientError(422, 'VALIDATION_ERROR', 'Input should be less than or equal to 50'),
+    )
+
+    const { result } = renderHook(
+      () => ({
+        cart: useCart(),
+        updateQty: useUpdateCartItemQuantity(),
+      }),
+      { wrapper: createWrapper(true) },
+    )
+
+    await waitFor(() => {
+      expect(result.current.cart.items).toHaveLength(1)
+    })
+
+    await act(async () => {
+      await expect(
+        result.current.updateQty.mutateAsync({ itemId: 'line-item-1', quantity: 55 }),
+      ).rejects.toBeInstanceOf(ApiClientError)
+    })
+
+    expect(toastSpy).toHaveBeenCalledTimes(1)
+    await waitFor(() => {
+      expect(result.current.cart.items[0]?.quantity).toBe(50)
+    })
+    toastSpy.mockRestore()
   })
 })

@@ -23,104 +23,93 @@ describe('parseJwtPayload', () => {
   })
 })
 
-describe('TokenStorage', () => {
-  let mockStorage: Record<string, string> = {}
+describe('TokenStorage (in-memory + BroadcastChannel)', () => {
+  let storageSetItemSpy: ReturnType<typeof vi.fn>
 
   beforeEach(() => {
-    mockStorage = {}
-    const storageMock = {
-      getItem: (k: string) => mockStorage[k] ?? null,
-      setItem: (k: string, v: string) => {
-        mockStorage[k] = v
-      },
-      removeItem: (k: string) => {
-        delete mockStorage[k]
-      },
-      clear: () => {
-        mockStorage = {}
-      },
-      length: 0,
-      key: () => null,
-    } as unknown as Storage
-
-    vi.stubGlobal('localStorage', storageMock)
-    vi.stubGlobal('window', { localStorage: storageMock, addEventListener: vi.fn(), removeEventListener: vi.fn() })
+    storageSetItemSpy = vi.fn()
+    vi.stubGlobal('localStorage', {
+      getItem: vi.fn(),
+      setItem: storageSetItemSpy,
+      removeItem: vi.fn(),
+      clear: vi.fn(),
+    })
   })
 
-  it('isolates storage keys using prefix', () => {
-    const storefront = new TokenStorage('muftahy_storefront_')
-    const admin = new TokenStorage('muftahy_admin_')
+  it('stores access tokens strictly in memory without writing to localStorage', () => {
+    const storefront = new TokenStorage('muftahy_storefront_', 'customer')
+    const admin = new TokenStorage('muftahy_admin_', 'admin')
 
-    storefront.setTokens({
-      access_token: createMockJwt({ aud: 'customer', exp: Math.floor(Date.now() / 1000) + 900 }),
-      refresh_token: 'sf-refresh',
-    })
+    const sfJwt = createMockJwt({ aud: 'customer', exp: Math.floor(Date.now() / 1000) + 900 })
+    const adminJwt = createMockJwt({ aud: 'admin', exp: Math.floor(Date.now() / 1000) + 900 })
 
-    admin.setTokens({
-      access_token: createMockJwt({ aud: 'admin', exp: Math.floor(Date.now() / 1000) + 900 }),
-      refresh_token: 'admin-refresh',
-    })
+    storefront.setTokens({ access_token: sfJwt, expires_in: 900 })
+    admin.setTokens({ access_token: adminJwt, expires_in: 900 })
 
-    expect(storefront.getRefreshToken()).toBe('sf-refresh')
-    expect(admin.getRefreshToken()).toBe('admin-refresh')
-    expect(mockStorage['muftahy_storefront_refresh_token']).toBe('sf-refresh')
-    expect(mockStorage['muftahy_admin_refresh_token']).toBe('admin-refresh')
+    expect(storefront.getAccessToken()).toBe(sfJwt)
+    expect(admin.getAccessToken()).toBe(adminJwt)
+    expect(storageSetItemSpy).not.toHaveBeenCalled()
   })
 
-  it('decouples access token expiration from refresh token retention', () => {
-    const storage = new TokenStorage('muftahy_storefront_')
-
-    // Access token expired 10 minutes ago
+  it('returns null once access token expires', () => {
+    const storage = new TokenStorage('muftahy_storefront_', 'customer')
     const expiredToken = createMockJwt({
       aud: 'customer',
       exp: Math.floor(Date.now() / 1000) - 600,
     })
 
-    storage.setTokens({
-      access_token: expiredToken,
-      refresh_token: 'valid-30-day-refresh-token',
-    })
-
-    // Access token reports null
+    storage.setTokens({ access_token: expiredToken })
     expect(storage.getAccessToken()).toBeNull()
     expect(storage.hasValidToken()).toBe(false)
-
-    // But refresh token is still safely stored and retained!
-    expect(storage.getRefreshToken()).toBe('valid-30-day-refresh-token')
-    expect(storage.hasRefreshToken()).toBe(true)
   })
 
-  it('wipes storage when audience mismatches expectedAudience', () => {
+  it('rejects tokens when audience mismatches expectedAudience', () => {
     const adminStorage = new TokenStorage('muftahy_admin_', 'admin')
-
-    // Storing a customer token in admin storage
     const customerToken = createMockJwt({
       aud: 'customer',
       exp: Math.floor(Date.now() / 1000) + 900,
     })
 
-    adminStorage.setTokens({
-      access_token: customerToken,
-      refresh_token: 'some-refresh',
-    })
-
-    // Upon checking, mismatch is detected and cleared
+    adminStorage.setTokens({ access_token: customerToken })
     expect(adminStorage.getAccessToken()).toBeNull()
-    expect(adminStorage.getRefreshToken()).toBeNull()
-    expect(adminStorage.hasRefreshToken()).toBe(false)
+    expect(adminStorage.hasValidToken()).toBe(false)
   })
 
-  it('clears all prefixed keys on clearTokens()', () => {
-    const storage = new TokenStorage('muftahy_storefront_')
-    storage.setTokens({
-      access_token: 'acc',
-      refresh_token: 'ref',
-      token_type: 'bearer',
+  it('notifies subscribers on setTokens, clearTokens, and BroadcastChannel events', () => {
+    const listeners: Array<(event: MessageEvent) => void> = []
+    const postMessageSpy = vi.fn()
+
+    class MockBroadcastChannel {
+      onmessage: ((event: MessageEvent) => void) | null = null
+      constructor(_name: string) {
+        listeners.push((event: MessageEvent) => {
+          this.onmessage?.(event)
+        })
+      }
+      postMessage = postMessageSpy
+    }
+
+    vi.stubGlobal('BroadcastChannel', MockBroadcastChannel)
+
+    const storage = new TokenStorage('muftahy_storefront_', 'customer')
+    const seen: Array<string | null> = []
+    const unsub = storage.onTokensChanged(({ accessToken }) => {
+      seen.push(accessToken)
     })
 
-    expect(storage.getRefreshToken()).toBe('ref')
-    storage.clearTokens()
-    expect(storage.getRefreshToken()).toBeNull()
+    const jwt1 = createMockJwt({ aud: 'customer', exp: Math.floor(Date.now() / 1000) + 900 })
+    storage.setTokens({ access_token: jwt1, expires_in: 900 })
+    expect(postMessageSpy).toHaveBeenCalledWith(
+      expect.objectContaining({ type: 'TOKEN_UPDATE', accessToken: jwt1 }),
+    )
+
+    // Simulate incoming cross-tab LOGOUT broadcast
+    const receiver = listeners[listeners.length - 1]
+    receiver?.({ data: { type: 'LOGOUT', accessToken: null, expiresAt: null } } as MessageEvent)
     expect(storage.getAccessToken()).toBeNull()
+    expect(seen).toEqual([jwt1, null])
+
+    unsub()
+    vi.unstubAllGlobals()
   })
 })

@@ -291,9 +291,14 @@ export class NativeFetchClient {
 
   private async executeWithLock<T>(fn: () => Promise<T>): Promise<T> {
     if (typeof navigator !== 'undefined' && navigator.locks?.request) {
-      return navigator.locks.request('muftahy_auth_refresh', fn)
+      const lockName = `${this.tokenStorage?.getPrefix() ?? 'muftahy_storefront_'}refresh_lock`
+      return navigator.locks.request(lockName, fn)
     }
     return fn()
+  }
+
+  private getRefreshPath(): string {
+    return this.tokenStorage?.getExpectedAudience() === 'admin' ? '/auth/admin/refresh' : '/auth/refresh'
   }
 
   private async performTokenRefresh(
@@ -307,22 +312,16 @@ export class NativeFetchClient {
       return { accessToken: currentToken, sessionExpired: false }
     }
 
-    const refreshToken = this.tokenStorage.getRefreshToken()
-    if (!refreshToken) {
-      this.tokenStorage.clearTokens()
-      this.onAuthRequired?.()
-      return { accessToken: null, sessionExpired: true }
-    }
-
     try {
       const fetchImpl = this.getFetch()
-      const response = await fetchImpl(this.buildUrl('/auth/refresh'), {
+      const response = await fetchImpl(this.buildUrl(this.getRefreshPath()), {
         method: 'POST',
+        credentials: 'include',
         headers: {
           'Content-Type': 'application/json',
           'Accept-Language': this.resolveAcceptLanguage(),
+          'X-Requested-With': 'XMLHttpRequest',
         },
-        body: JSON.stringify({ refresh_token: refreshToken }),
       })
 
       if (!response.ok) {
@@ -333,14 +332,12 @@ export class NativeFetchClient {
 
       const data = (await response.json()) as {
         access_token: string
-        refresh_token: string
         token_type?: string
         expires_in?: number
       }
 
       this.tokenStorage.setTokens({
         access_token: data.access_token,
-        refresh_token: data.refresh_token,
         token_type: data.token_type,
         expires_in: data.expires_in,
       })
@@ -396,7 +393,18 @@ export class NativeFetchClient {
 
     // Handle 401 Unauthorized with single-flight latch
     let isSessionExpired = false
-    if (response.status === 401 && !options.isRetry && !path.includes('/auth/refresh') && !path.includes('/auth/login')) {
+    const skipRefreshPaths = [
+      '/auth/refresh',
+      '/auth/login',
+      '/auth/admin/refresh',
+      '/auth/admin/login',
+      '/auth/admin/mfa/',
+    ]
+    const shouldAttemptRefresh =
+      response.status === 401 &&
+      !options.isRetry &&
+      !skipRefreshPaths.some((prefix) => path.includes(prefix))
+    if (shouldAttemptRefresh) {
       if (!this.refreshPromise) {
         this.refreshPromise = this.executeWithLock(() => this.performTokenRefresh(accessToken)).finally(() => {
           this.refreshPromise = null

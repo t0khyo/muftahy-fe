@@ -2,13 +2,13 @@ import { z } from 'zod'
 
 export const cartItemAddRequestSchema = z.object({
   product_id: z.string().uuid(),
-  quantity: z.number().int().positive().default(1),
+  quantity: z.number().int().positive().max(50, 'Maximum 50 units per item').default(1),
 })
 
 export type CartItemAddRequest = z.infer<typeof cartItemAddRequestSchema>
 
 export const cartItemUpdateRequestSchema = z.object({
-  quantity: z.number().int().positive(),
+  quantity: z.number().int().positive().max(50, 'Maximum 50 units per item'),
 })
 
 export type CartItemUpdateRequest = z.infer<typeof cartItemUpdateRequestSchema>

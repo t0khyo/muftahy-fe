@@ -1,10 +1,13 @@
 import { useEffect, useRef } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { getCartService } from '@workspace/api/factory'
+import { ApiClientError } from '@workspace/api/adapters/http/fetch-client'
 import type { CartCheckoutRequest, CartResponse } from '@workspace/domain/schemas/cart'
 import type { ProductVariant } from '@workspace/domain/schemas/product'
+import { i18n } from '@workspace/i18n/config'
+import { toast } from '@workspace/ui/components/sonner'
 import { useAuth } from '../../auth/hooks/use-auth'
-import { useCartStore } from '../stores/cart-store'
+import { MAX_CART_ITEM_QUANTITY, useCartStore } from '../stores/cart-store'
 
 export const CART_QUERY_KEY = ['cart'] as const
 
@@ -207,6 +210,26 @@ export function useAddToCart() {
         }
       }
     },
+    onError: (err, vars) => {
+      if (err instanceof ApiClientError && err.status === 422) {
+        toast.error(i18n.t('cart:quantityLimitExceeded'))
+        useCartStore.getState().updateQuantity(vars.productId, MAX_CART_ITEM_QUANTITY)
+        if (isAuthenticated) {
+          const currentCart = queryClient.getQueryData<CartResponse>(CART_QUERY_KEY)
+          if (currentCart) {
+            const clampedItems = currentCart.items.map((item) =>
+              item.product_id === vars.productId
+                ? { ...item, quantity: Math.min(MAX_CART_ITEM_QUANTITY, item.quantity) }
+                : item,
+            )
+            queryClient.setQueryData<CartResponse>(
+              CART_QUERY_KEY,
+              recalculateCartTotals(currentCart, clampedItems),
+            )
+          }
+        }
+      }
+    },
   })
 }
 
@@ -227,7 +250,7 @@ export function useUpdateCartItemQuantity() {
       quantity: number
       maxStock?: number
     }) => {
-      const nextQty = Math.max(1, quantity)
+      const nextQty = Math.min(MAX_CART_ITEM_QUANTITY, Math.max(1, quantity))
       if (!isAuthenticated) {
         updateGuestQuantity(itemId, nextQty, maxStock)
         return { previousCart: undefined, seq: undefined }
@@ -276,12 +299,26 @@ export function useUpdateCartItemQuantity() {
         mergeCartPreservingOrder(currentCart, updatedCart),
       )
     },
-    onError: (_err, vars, context) => {
+    onError: (err, vars, context) => {
       if (!isAuthenticated) return
       if (
         context?.seq !== undefined &&
         latestSeqByItemRef.current.get(vars.itemId) !== context.seq
       ) {
+        return
+      }
+      if (err instanceof ApiClientError && err.status === 422) {
+        toast.error(i18n.t('cart:quantityLimitExceeded'))
+        const currentCart = queryClient.getQueryData<CartResponse>(CART_QUERY_KEY)
+        if (currentCart) {
+          const clampedItems = currentCart.items.map((item) =>
+            item.id === vars.itemId ? { ...item, quantity: MAX_CART_ITEM_QUANTITY } : item,
+          )
+          queryClient.setQueryData<CartResponse>(
+            CART_QUERY_KEY,
+            recalculateCartTotals(currentCart, clampedItems),
+          )
+        }
         return
       }
       if (context?.previousCart) {

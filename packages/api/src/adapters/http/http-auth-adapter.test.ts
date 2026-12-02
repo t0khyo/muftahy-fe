@@ -5,12 +5,11 @@ import { HttpAuthAdapter } from './http-auth-adapter'
 describe('HttpAuthAdapter', () => {
   const mockTokenResponse = {
     access_token: 'access-token-123',
-    refresh_token: 'refresh-token-456',
-    token_type: 'bearer',
+    token_type: 'bearer' as const,
     expires_in: 900,
   }
 
-  it('calls POST /auth/login with credentials and returns tokens', async () => {
+  it('calls POST /auth/login with credentials: include', async () => {
     const mockFetch = vi.fn().mockResolvedValue({
       ok: true,
       status: 200,
@@ -33,6 +32,7 @@ describe('HttpAuthAdapter', () => {
       'http://localhost:8000/api/v1/auth/login',
       expect.objectContaining({
         method: 'POST',
+        credentials: 'include',
         body: JSON.stringify({
           email: 'customer@example.com',
           password: 'StrongPassword123',
@@ -42,18 +42,12 @@ describe('HttpAuthAdapter', () => {
     expect(res.access_token).toBe('access-token-123')
   })
 
-  it('calls POST /auth/register with user info and returns registration result', async () => {
-    const registerResponse = {
-      status: 'success',
-      message: 'Account created successfully',
-      user_id: '18f9103c-829d-47be-a567-2794ebef4023',
-    }
-
+  it('fetches Google OAuth state with credentials: include', async () => {
     const mockFetch = vi.fn().mockResolvedValue({
       ok: true,
       status: 200,
       headers: new Headers({ 'content-type': 'application/json' }),
-      json: async () => registerResponse,
+      json: async () => ({ state: 'oauth-csrf-state-123' }),
     })
 
     const client = new NativeFetchClient({
@@ -62,59 +56,102 @@ describe('HttpAuthAdapter', () => {
     })
     const adapter = new HttpAuthAdapter(client)
 
-    const res = await adapter.register({
-      email: 'newuser@example.com',
-      password: 'StrongPassword123',
-      full_name: 'New User',
-    })
-
+    const res = await adapter.requestGoogleState()
+    expect(res.state).toBe('oauth-csrf-state-123')
     expect(mockFetch).toHaveBeenCalledWith(
-      'http://localhost:8000/api/v1/auth/register',
+      'http://localhost:8000/api/v1/auth/login/google/state',
       expect.objectContaining({
         method: 'POST',
-        body: JSON.stringify({
-          email: 'newuser@example.com',
-          password: 'StrongPassword123',
-          full_name: 'New User',
+        credentials: 'include',
+      }),
+    )
+  })
+
+  it('calls cookie-backed POST /auth/refresh and /auth/logout with X-Requested-With header', async () => {
+    const mockFetch = vi
+      .fn()
+      .mockResolvedValueOnce({
+        ok: true,
+        status: 200,
+        headers: new Headers({ 'content-type': 'application/json' }),
+        json: async () => mockTokenResponse,
+      })
+      .mockResolvedValueOnce({
+        ok: true,
+        status: 200,
+        headers: new Headers({ 'content-type': 'application/json' }),
+        json: async () => ({ status: 'success', message: 'Logged out successfully' }),
+      })
+
+    const client = new NativeFetchClient({
+      baseURL: 'http://localhost:8000/api/v1',
+      fetchFn: mockFetch as unknown as typeof fetch,
+    })
+    const adapter = new HttpAuthAdapter(client)
+
+    const refreshed = await adapter.refreshToken()
+    expect(refreshed.access_token).toBe('access-token-123')
+    const refreshCall = mockFetch.mock.calls[0]
+    expect(refreshCall[0]).toBe('http://localhost:8000/api/v1/auth/refresh')
+    expect(refreshCall[1].credentials).toBe('include')
+    expect((refreshCall[1].headers as Headers).get('X-Requested-With')).toBe('XMLHttpRequest')
+    expect(refreshCall[1].body).toBeUndefined()
+
+    const loggedOut = await adapter.logout()
+    expect(loggedOut.message).toBe('Logged out successfully')
+    const logoutCall = mockFetch.mock.calls[1]
+    expect(logoutCall[0]).toBe('http://localhost:8000/api/v1/auth/logout')
+    expect(logoutCall[1].credentials).toBe('include')
+    expect((logoutCall[1].headers as Headers).get('X-Requested-With')).toBe('XMLHttpRequest')
+  })
+
+  it('calls admin MFA login, enroll, verify, refresh, and logout endpoints', async () => {
+    const mockFetch = vi
+      .fn()
+      .mockResolvedValueOnce({
+        ok: true,
+        status: 200,
+        headers: new Headers({ 'content-type': 'application/json' }),
+        json: async () => ({
+          mfa_required: false,
+          mfa_enrollment_required: true,
+          challenge_token: 'chal-1',
+          expires_in: 300,
         }),
-      }),
-    )
-    expect(res.user_id).toBe('18f9103c-829d-47be-a567-2794ebef4023')
-  })
-
-  it('calls POST /auth/refresh with refresh_token and returns updated tokens', async () => {
-    const mockFetch = vi.fn().mockResolvedValue({
-      ok: true,
-      status: 200,
-      headers: new Headers({ 'content-type': 'application/json' }),
-      json: async () => mockTokenResponse,
-    })
-
-    const client = new NativeFetchClient({
-      baseURL: 'http://localhost:8000/api/v1',
-      fetchFn: mockFetch as unknown as typeof fetch,
-    })
-    const adapter = new HttpAuthAdapter(client)
-
-    const res = await adapter.refreshToken('old-refresh-token')
-
-    expect(mockFetch).toHaveBeenCalledWith(
-      'http://localhost:8000/api/v1/auth/refresh',
-      expect.objectContaining({
-        method: 'POST',
-        body: JSON.stringify({ refresh_token: 'old-refresh-token' }),
-      }),
-    )
-    expect(res.access_token).toBe('access-token-123')
-  })
-
-  it('calls POST /auth/logout with refresh_token and returns status', async () => {
-    const mockFetch = vi.fn().mockResolvedValue({
-      ok: true,
-      status: 200,
-      headers: new Headers({ 'content-type': 'application/json' }),
-      json: async () => ({ message: 'Logged out successfully' }),
-    })
+      })
+      .mockResolvedValueOnce({
+        ok: true,
+        status: 200,
+        headers: new Headers({ 'content-type': 'application/json' }),
+        json: async () => ({
+          otpauth_uri: 'otpauth://totp/Souq%20Muftah:a@b.com?secret=BASE32',
+          secret: 'BASE32',
+        }),
+      })
+      .mockResolvedValueOnce({
+        ok: true,
+        status: 200,
+        headers: new Headers({ 'content-type': 'application/json' }),
+        json: async () => mockTokenResponse,
+      })
+      .mockResolvedValueOnce({
+        ok: true,
+        status: 200,
+        headers: new Headers({ 'content-type': 'application/json' }),
+        json: async () => mockTokenResponse,
+      })
+      .mockResolvedValueOnce({
+        ok: true,
+        status: 200,
+        headers: new Headers({ 'content-type': 'application/json' }),
+        json: async () => mockTokenResponse,
+      })
+      .mockResolvedValueOnce({
+        ok: true,
+        status: 200,
+        headers: new Headers({ 'content-type': 'application/json' }),
+        json: async () => ({ status: 'success', message: 'Logged out' }),
+      })
 
     const client = new NativeFetchClient({
       baseURL: 'http://localhost:8000/api/v1',
@@ -122,15 +159,24 @@ describe('HttpAuthAdapter', () => {
     })
     const adapter = new HttpAuthAdapter(client)
 
-    const res = await adapter.logout('refresh-token-456')
+    const challenge = await adapter.adminLogin({ email: 'admin@example.com', password: 'pw' })
+    expect(challenge.mfa_enrollment_required).toBe(true)
 
-    expect(mockFetch).toHaveBeenCalledWith(
-      'http://localhost:8000/api/v1/auth/logout',
-      expect.objectContaining({
-        method: 'POST',
-        body: JSON.stringify({ refresh_token: 'refresh-token-456' }),
-      }),
-    )
-    expect(res.message).toBe('Logged out successfully')
+    const setup = await adapter.setupAdminMfaEnrollment({ challenge_token: 'chal-1' })
+    expect(setup.secret).toBe('BASE32')
+
+    const enrolled = await adapter.confirmAdminMfaEnrollment({ challenge_token: 'chal-1', code: '123456' })
+    expect(enrolled.access_token).toBe('access-token-123')
+
+    const verified = await adapter.verifyAdminMfa({ challenge_token: 'chal-2', code: '654321' })
+    expect(verified.access_token).toBe('access-token-123')
+
+    const refreshed = await adapter.adminRefreshToken()
+    expect(refreshed.access_token).toBe('access-token-123')
+    expect(mockFetch.mock.calls[4][0]).toBe('http://localhost:8000/api/v1/auth/admin/refresh')
+
+    const loggedOut = await adapter.adminLogout()
+    expect(loggedOut.status).toBe('success')
+    expect(mockFetch.mock.calls[5][0]).toBe('http://localhost:8000/api/v1/auth/admin/logout')
   })
 })

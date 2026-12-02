@@ -102,8 +102,9 @@ describe('ticket schemas', () => {
       expect(parsed.content).toBe('Any update on this ticket please?')
     })
 
-    it('rejects empty comment', () => {
+    it('rejects empty comment or comment exceeding 4000 characters', () => {
       expect(() => addCommentFormSchema.parse({ content: '' })).toThrow()
+      expect(() => addCommentFormSchema.parse({ content: 'x'.repeat(4001) })).toThrow()
     })
   })
 

@@ -20,7 +20,7 @@ describe('cartItemAddRequestSchema', () => {
     }
   })
 
-  it('rejects invalid uuid or non-positive quantity', () => {
+  it('rejects invalid uuid, non-positive quantity, or quantities above 50', () => {
     expect(
       cartItemAddRequestSchema.safeParse({
         product_id: 'invalid-id',
@@ -32,6 +32,13 @@ describe('cartItemAddRequestSchema', () => {
       cartItemAddRequestSchema.safeParse({
         product_id: '18f9103c-829d-47be-a567-2794ebef4023',
         quantity: 0,
+      }).success,
+    ).toBe(false)
+
+    expect(
+      cartItemAddRequestSchema.safeParse({
+        product_id: '18f9103c-829d-47be-a567-2794ebef4023',
+        quantity: 51,
       }).success,
     ).toBe(false)
   })

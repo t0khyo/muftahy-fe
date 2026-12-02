@@ -1,13 +1,22 @@
-import { renderHook, waitFor } from '@testing-library/react'
+import { renderHook, waitFor, act } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import {
   cancelGoogleOneTap,
   disableGoogleOneTapAutoSelect,
   GOOGLE_ONE_TAP_DISMISSED_KEY,
+  useGoogleAuth,
   useGoogleOneTap,
   type GoogleIdConfiguration,
   type GooglePromptMomentNotification,
 } from './use-google-auth'
+
+const mockRequestGoogleState = vi.fn()
+
+vi.mock('@workspace/api/factory', () => ({
+  getAuthService: () => ({
+    requestGoogleState: mockRequestGoogleState,
+  }),
+}))
 
 const mockUsePublicSettings = vi.fn()
 
@@ -136,6 +145,45 @@ describe('useGoogleOneTap', () => {
 
     expect(cancelMock).toHaveBeenCalledTimes(1)
     expect(disableAutoSelectMock).toHaveBeenCalledTimes(1)
+  })
+})
+
+describe('useGoogleAuth', () => {
+  it('prefetches server OAuth state and forwards { code, state } from GIS popup callback', async () => {
+    mockRequestGoogleState.mockResolvedValue({ state: 'server-csrf-state-xyz' })
+    const initCodeClientMock = vi.fn().mockImplementation((cfg) => ({
+      requestCode: () => {
+        cfg.callback({ code: 'auth-code-999' })
+      },
+    }))
+
+    window.google = {
+      accounts: {
+        oauth2: {
+          initCodeClient: initCodeClientMock,
+        },
+      },
+    }
+
+    const onSuccess = vi.fn()
+    const { result } = renderHook(() => useGoogleAuth({ onSuccess }))
+
+    await waitFor(() => {
+      expect(mockRequestGoogleState).toHaveBeenCalledTimes(1)
+    })
+
+    await act(async () => {
+      result.current.signInWithGoogle()
+    })
+
+    await waitFor(() => {
+      expect(onSuccess).toHaveBeenCalledWith({
+        code: 'auth-code-999',
+        state: 'server-csrf-state-xyz',
+      })
+    })
+
+    delete window.google
   })
 })
 

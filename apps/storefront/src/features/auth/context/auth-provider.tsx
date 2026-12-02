@@ -39,38 +39,45 @@ export function AuthProvider({ children }: AuthProviderProps) {
   }, [userService, tokenStorage])
 
   const isAuthenticatedRef = React.useRef(isAuthenticated)
+  const isLocalAuthInFlightRef = React.useRef(false)
   React.useEffect(() => {
     isAuthenticatedRef.current = isAuthenticated
   }, [isAuthenticated])
 
-  // Silent session hydration on mount (runs once; never re-triggered by isAuthenticated changes)
+  // Cold-boot silent session hydration via HttpOnly refresh cookie (under navigator.locks)
   React.useEffect(() => {
     let mounted = true
 
     async function hydrate() {
-      if (tokenStorage.hasRefreshToken()) {
-        try {
-          const profile = await userService.getProfile()
-          if (mounted) {
-            setUser(profile)
-            setIsAuthenticated(true)
-          }
-        } catch {
-          if (mounted) {
-            tokenStorage.clearTokens()
-            setUser(null)
-            setIsAuthenticated(false)
-          }
+      isLocalAuthInFlightRef.current = true
+      const runSilentRefresh = async () => {
+        if (!tokenStorage.getAccessToken()) {
+          const tokens = await authService.refreshToken()
+          tokenStorage.setTokens(tokens)
         }
-      } else {
+        return userService.getProfile()
+      }
+
+      try {
+        const profile =
+          typeof navigator !== 'undefined' && navigator.locks?.request
+            ? await navigator.locks.request('muftahy_storefront_refresh_lock', runSilentRefresh)
+            : await runSilentRefresh()
         if (mounted) {
+          setUser(profile)
+          setIsAuthenticated(true)
+        }
+      } catch {
+        if (mounted) {
+          tokenStorage.clearTokens({ broadcast: false })
           setUser(null)
           setIsAuthenticated(false)
         }
-      }
-
-      if (mounted) {
-        setIsInitializing(false)
+      } finally {
+        isLocalAuthInFlightRef.current = false
+        if (mounted) {
+          setIsInitializing(false)
+        }
       }
     }
 
@@ -79,16 +86,16 @@ export function AuthProvider({ children }: AuthProviderProps) {
     return () => {
       mounted = false
     }
-  }, [tokenStorage, userService])
+  }, [authService, tokenStorage, userService])
 
-  // Listen to cross-tab storage synchronization
+  // Listen to cross-tab BroadcastChannel auth synchronization
   React.useEffect(() => {
-    const unsubscribe = tokenStorage.onTokensChanged(({ refreshToken }) => {
-      if (!refreshToken) {
+    const unsubscribe = tokenStorage.onTokensChanged(({ accessToken }) => {
+      if (!accessToken) {
         setUser(null)
         setIsAuthenticated(false)
         queryClient.clear()
-      } else if (!isAuthenticatedRef.current) {
+      } else if (!isAuthenticatedRef.current && !isLocalAuthInFlightRef.current) {
         refreshProfile()
       }
     })
@@ -101,6 +108,7 @@ export function AuthProvider({ children }: AuthProviderProps) {
   const login = React.useCallback(
     async (credentials: LoginRequest): Promise<UserProfile> => {
       setIsLoading(true)
+      isLocalAuthInFlightRef.current = true
       try {
         const tokens = await authService.login(credentials)
         tokenStorage.setTokens(tokens)
@@ -109,18 +117,19 @@ export function AuthProvider({ children }: AuthProviderProps) {
         setIsAuthenticated(true)
         return profile
       } finally {
+        isLocalAuthInFlightRef.current = false
         setIsLoading(false)
       }
     },
-    [authService, tokenStorage, userService]
+    [authService, tokenStorage, userService],
   )
 
   const register = React.useCallback(
     async (payload: RegisterRequest): Promise<{ autoLoginFailed: boolean }> => {
       setIsLoading(true)
+      isLocalAuthInFlightRef.current = true
       try {
         await authService.register(payload)
-        // Background auto-login
         try {
           const tokens = await authService.login({
             email: payload.email,
@@ -132,19 +141,20 @@ export function AuthProvider({ children }: AuthProviderProps) {
           setIsAuthenticated(true)
           return { autoLoginFailed: false }
         } catch {
-          // Registration succeeded, but auto-login encountered an error
           return { autoLoginFailed: true }
         }
       } finally {
+        isLocalAuthInFlightRef.current = false
         setIsLoading(false)
       }
     },
-    [authService, tokenStorage, userService]
+    [authService, tokenStorage, userService],
   )
 
   const loginWithGoogle = React.useCallback(
     async (payload: string | GoogleLoginRequest): Promise<UserProfile> => {
       setIsLoading(true)
+      isLocalAuthInFlightRef.current = true
       try {
         const requestPayload: GoogleLoginRequest =
           typeof payload === 'string' ? { code: payload } : payload
@@ -155,19 +165,17 @@ export function AuthProvider({ children }: AuthProviderProps) {
         setIsAuthenticated(true)
         return profile
       } finally {
+        isLocalAuthInFlightRef.current = false
         setIsLoading(false)
       }
     },
-    [authService, tokenStorage, userService]
+    [authService, tokenStorage, userService],
   )
 
   const logout = React.useCallback(async (): Promise<void> => {
     setIsLoading(true)
     try {
-      const refreshToken = tokenStorage.getRefreshToken()
-      if (refreshToken) {
-        await authService.logout(refreshToken).catch(() => {})
-      }
+      await authService.logout().catch(() => {})
     } finally {
       disableGoogleOneTapAutoSelect()
       tokenStorage.clearTokens()
@@ -190,7 +198,7 @@ export function AuthProvider({ children }: AuthProviderProps) {
       logout,
       refreshProfile,
     }),
-    [user, isAuthenticated, isLoading, isInitializing, login, register, loginWithGoogle, logout, refreshProfile]
+    [user, isAuthenticated, isLoading, isInitializing, login, register, loginWithGoogle, logout, refreshProfile],
   )
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>

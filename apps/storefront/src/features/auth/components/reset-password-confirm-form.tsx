@@ -5,6 +5,7 @@ import { useTranslation } from 'react-i18next'
 import { Link, useParams } from 'react-router'
 import { Eye, EyeOff, Loader2, AlertCircle, CheckCircle2, ArrowRight, Check } from 'lucide-react'
 import { z } from 'zod'
+import { passwordSchema } from '@workspace/domain/schemas/auth'
 import { getAuthService } from '@workspace/api/factory'
 import { cn } from '@workspace/ui/lib/utils'
 import { Button } from '@workspace/ui/components/button'
@@ -96,7 +97,7 @@ export function ResetPasswordConfirmForm({
     () =>
       z
         .object({
-          new_password: z.string().min(8, t('errors.passwordTooShort')),
+          new_password: passwordSchema,
           confirm_password: z.string().min(1, t('errors.passwordTooShort')),
         })
         .refine((data) => data.new_password === data.confirm_password, {
@@ -227,7 +228,11 @@ export function ResetPasswordConfirmForm({
       if (err instanceof ApiClientError) {
         if (err.status === 429 && err.retryAfter) {
           setServerError(t('errors.RATE_LIMIT_EXCEEDED', { seconds: err.retryAfter }))
-        } else if (err.errorCode === 'INVALID_CREDENTIALS' || err.errorCode === 'OTP_INVALID') {
+        } else if (
+          err.errorCode === 'INVALID_CREDENTIALS' ||
+          err.errorCode === 'OTP_INVALID' ||
+          err.errorCode === 'PASSWORD_RESET_INVALID'
+        ) {
           setOtpToken(null)
           setVerifiedCode('')
           otpForm.reset({ code: '' })

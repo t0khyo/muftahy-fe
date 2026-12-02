@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
+import { getAuthService } from '@workspace/api/factory'
 import { usePublicSettings } from '../../settings/hooks/use-public-settings'
 import { isInAppBrowser } from '../lib/in-app-browser'
 
@@ -39,7 +40,8 @@ declare global {
             client_id: string
             scope: string
             ux_mode?: 'popup' | 'redirect'
-            callback: (response: { code?: string; error?: string }) => void
+            state?: string
+            callback: (response: { code?: string; state?: string; error?: string }) => void
             error_callback?: (err: unknown) => void
           }) => {
             requestCode: () => void
@@ -135,14 +137,18 @@ function markOneTapDismissedForSession(): void {
 }
 
 interface UseGoogleAuthOptions {
-  onSuccess: (code: string) => void | Promise<void>
+  onSuccess: (payload: { code: string; state: string }) => void | Promise<void>
   onError?: (error: Error) => void
 }
+
+const STATE_REFRESH_INTERVAL_MS = 4 * 60 * 1000
 
 export function useGoogleAuth({ onSuccess, onError }: UseGoogleAuthOptions) {
   const [isLoading, setIsLoading] = useState(false)
   const [scriptLoaded, setScriptLoaded] = useState(false)
   const codeClientRef = useRef<{ requestCode: () => void } | null>(null)
+  const oauthStateRef = useRef<string>('')
+  const oauthStateFetchedAtRef = useRef<number>(0)
   const onSuccessRef = useRef(onSuccess)
   const onErrorRef = useRef(onError)
   const { data: settings } = usePublicSettings()
@@ -156,40 +162,54 @@ export function useGoogleAuth({ onSuccess, onError }: UseGoogleAuthOptions) {
   const isInApp = isInAppBrowser()
   const isAvailable = Boolean(clientId) && !isInApp
 
-  const initCodeClient = useCallback(
-    (resolvedClientId: string) => {
-      if (!window.google?.accounts?.oauth2) return null
-      return window.google.accounts.oauth2.initCodeClient({
-        client_id: resolvedClientId,
-        scope: 'openid email profile',
-        ux_mode: 'popup',
-        callback: (response) => {
-          setIsLoading(false)
-          if (response.code) {
-            onSuccessRef.current(response.code)
-          } else if (response.error) {
-            onErrorRef.current?.(new Error(response.error))
-          }
-        },
-        error_callback: (err) => {
-          setIsLoading(false)
-          onErrorRef.current?.(err instanceof Error ? err : new Error('Google OAuth popup closed or failed'))
-        },
-      })
-    },
-    []
-  )
+  const initCodeClient = useCallback((resolvedClientId: string, resolvedState?: string) => {
+    if (!window.google?.accounts?.oauth2) return null
+    return window.google.accounts.oauth2.initCodeClient({
+      client_id: resolvedClientId,
+      scope: 'openid email profile',
+      ux_mode: 'popup',
+      state: resolvedState || oauthStateRef.current || undefined,
+      callback: (response) => {
+        setIsLoading(false)
+        if (response.code) {
+          onSuccessRef.current({
+            code: response.code,
+            state: response.state || oauthStateRef.current,
+          })
+        } else if (response.error) {
+          onErrorRef.current?.(new Error(response.error))
+        }
+      },
+      error_callback: (err) => {
+        setIsLoading(false)
+        onErrorRef.current?.(err instanceof Error ? err : new Error('Google OAuth popup closed or failed'))
+      },
+    })
+  }, [])
+
+  const refreshOAuthState = useCallback(async (): Promise<string> => {
+    const authService = getAuthService('storefront')
+    const { state } = await authService.requestGoogleState()
+    oauthStateRef.current = state
+    oauthStateFetchedAtRef.current = Date.now()
+    if (clientId && window.google?.accounts?.oauth2) {
+      codeClientRef.current = initCodeClient(clientId, state)
+    }
+    return state
+  }, [clientId, initCodeClient])
 
   useEffect(() => {
     if (!isAvailable || !clientId) return
     let active = true
 
+    refreshOAuthState().catch(() => {})
+
     loadGoogleIdentityScript()
       .then(() => {
         if (!active) return
         setScriptLoaded(true)
-        if (!codeClientRef.current) {
-          codeClientRef.current = initCodeClient(clientId)
+        if (!codeClientRef.current || oauthStateRef.current) {
+          codeClientRef.current = initCodeClient(clientId, oauthStateRef.current)
         }
       })
       .catch((err) => {
@@ -198,10 +218,22 @@ export function useGoogleAuth({ onSuccess, onError }: UseGoogleAuthOptions) {
         }
       })
 
+    const onWindowFocus = () => {
+      if (Date.now() - oauthStateFetchedAtRef.current >= STATE_REFRESH_INTERVAL_MS || !oauthStateRef.current) {
+        refreshOAuthState().catch(() => {})
+      }
+    }
+    window.addEventListener('focus', onWindowFocus)
+    const timer = window.setInterval(() => {
+      refreshOAuthState().catch(() => {})
+    }, STATE_REFRESH_INTERVAL_MS)
+
     return () => {
       active = false
+      window.removeEventListener('focus', onWindowFocus)
+      window.clearInterval(timer)
     }
-  }, [clientId, initCodeClient, isAvailable])
+  }, [clientId, initCodeClient, isAvailable, refreshOAuthState])
 
   const signInWithGoogle = useCallback(() => {
     if (!isAvailable || !clientId) {
@@ -213,26 +245,30 @@ export function useGoogleAuth({ onSuccess, onError }: UseGoogleAuthOptions) {
 
     cancelGoogleOneTap()
     setIsLoading(true)
-    if (codeClientRef.current) {
-      codeClientRef.current.requestCode()
-    } else {
-      loadGoogleIdentityScript()
-        .then(() => {
-          setScriptLoaded(true)
-          const client = initCodeClient(clientId)
-          if (client) {
-            codeClientRef.current = client
-            client.requestCode()
-          } else {
-            setIsLoading(false)
-          }
-        })
-        .catch((err) => {
-          setIsLoading(false)
-          onErrorRef.current?.(err instanceof Error ? err : new Error('Failed to load Google Sign-In'))
-        })
+
+    const startPopup = async () => {
+      if (
+        !oauthStateRef.current ||
+        Date.now() - oauthStateFetchedAtRef.current >= STATE_REFRESH_INTERVAL_MS
+      ) {
+        await refreshOAuthState()
+      }
+      await loadGoogleIdentityScript()
+      setScriptLoaded(true)
+      const client = initCodeClient(clientId, oauthStateRef.current)
+      if (client) {
+        codeClientRef.current = client
+        client.requestCode()
+      } else {
+        setIsLoading(false)
+      }
     }
-  }, [clientId, initCodeClient, isAvailable])
+
+    startPopup().catch((err) => {
+      setIsLoading(false)
+      onErrorRef.current?.(err instanceof Error ? err : new Error('Failed to load Google Sign-In'))
+    })
+  }, [clientId, initCodeClient, isAvailable, refreshOAuthState])
 
   return {
     signInWithGoogle,

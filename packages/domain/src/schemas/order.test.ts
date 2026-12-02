@@ -104,7 +104,7 @@ describe('order schemas', () => {
           {
             id: '880e8400-e29b-41d4-a716-446655440003',
             order_id: '550e8400-e29b-41d4-a716-446655440000',
-            receipt_image_path: '/receipts/r1.jpg',
+            receipt_image_path: null,
             payment_method: 'vodafone_cash',
             amount_claimed_egp: 450,
             status: 'submitted',

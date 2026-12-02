@@ -3,6 +3,8 @@ import { persist } from 'zustand/middleware'
 import type { CartService } from '@workspace/api/services/cart-service'
 import type { ProductVariant } from '@workspace/domain/schemas/product'
 
+export const MAX_CART_ITEM_QUANTITY = 50
+
 export interface CartItem {
   id: string
   product_id: string
@@ -65,7 +67,7 @@ export const useCartStore = create<CartState>()(
           const existingIndex = state.items.findIndex(
             (i) => i.id === itemId || i.product_id === productId,
           )
-          const qty = Math.max(1, quantity ?? item.quantity ?? 1)
+          const qty = Math.min(MAX_CART_ITEM_QUANTITY, Math.max(1, quantity ?? item.quantity ?? 1))
 
           let unitPrice = 0
           if (typeof item.unit_price === 'number') {
@@ -84,7 +86,9 @@ export const useCartStore = create<CartState>()(
 
           if (existingIndex >= 0) {
             const nextItems = state.items.map((it, idx) =>
-              idx === existingIndex ? { ...it, quantity: it.quantity + qty } : it,
+              idx === existingIndex
+                ? { ...it, quantity: Math.min(MAX_CART_ITEM_QUANTITY, it.quantity + qty) }
+                : it,
             )
             return {
               items: nextItems,
@@ -118,10 +122,10 @@ export const useCartStore = create<CartState>()(
           const existing = state.items.find((i) => i.id === id)
           if (!existing) return state
 
-          let newQty = Math.max(1, quantity)
+          let newQty = Math.min(MAX_CART_ITEM_QUANTITY, Math.max(1, quantity))
           if (maxStock !== undefined && maxStock > 0) {
             if (newQty > existing.quantity && newQty > maxStock) {
-              newQty = Math.max(existing.quantity, maxStock)
+              newQty = Math.min(MAX_CART_ITEM_QUANTITY, Math.max(existing.quantity, maxStock))
             }
           }
 
@@ -153,9 +157,29 @@ export const useCartStore = create<CartState>()(
         const remaining: CartItem[] = []
 
         try {
+          let serverCart: Awaited<ReturnType<CartService['getCart']>> | null = null
+          try {
+            serverCart = (await cartService.getCart()) ?? null
+          } catch {
+            serverCart = null
+          }
+          const serverQtyMap = new Map<string, number>()
+          for (const serverItem of serverCart?.items ?? []) {
+            serverQtyMap.set(
+              serverItem.product_id,
+              (serverQtyMap.get(serverItem.product_id) ?? 0) + serverItem.quantity,
+            )
+          }
+
           for (const item of state.items) {
+            const serverQty = serverQtyMap.get(item.product_id) ?? 0
+            const clampedAddQty = Math.min(item.quantity, MAX_CART_ITEM_QUANTITY - serverQty)
+            if (clampedAddQty <= 0) {
+              continue
+            }
             try {
-              await cartService.addItem(item.product_id, item.quantity)
+              await cartService.addItem(item.product_id, clampedAddQty)
+              serverQtyMap.set(item.product_id, serverQty + clampedAddQty)
               synced++
             } catch {
               failed++

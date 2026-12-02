@@ -1,5 +1,8 @@
 import { describe, expect, it } from 'vitest'
 import {
+  adminLoginResponseSchema,
+  adminMfaVerifySchema,
+  adminPasswordResetSchema,
   apiErrorResponseSchema,
   googleLoginRequestSchema,
   loginRequestSchema,
@@ -59,13 +62,22 @@ describe('auth schemas', () => {
       }
     })
 
-    it('rejects passwords shorter than 8 characters', () => {
-      const result = registerRequestSchema.safeParse({
-        email: 'user@example.com',
-        password: 'short',
-        full_name: 'Ahmed Mohamed',
-      })
-      expect(result.success).toBe(false)
+    it('rejects passwords shorter than 8 or longer than 128 characters', () => {
+      expect(
+        registerRequestSchema.safeParse({
+          email: 'user@example.com',
+          password: 'short',
+          full_name: 'Ahmed Mohamed',
+        }).success,
+      ).toBe(false)
+
+      expect(
+        registerRequestSchema.safeParse({
+          email: 'user@example.com',
+          password: 'a'.repeat(129),
+          full_name: 'Ahmed Mohamed',
+        }).success,
+      ).toBe(false)
     })
 
     it('rejects full names shorter than 2 characters', () => {
@@ -127,9 +139,10 @@ describe('auth schemas', () => {
   })
 
   describe('googleLoginRequestSchema', () => {
-    it('validates non-empty authorization code', () => {
+    it('validates non-empty authorization code and optional state', () => {
       const result = googleLoginRequestSchema.safeParse({
         code: '4/0AeanS0bXYZ123456789_sample_code',
+        state: 'csrf-state-123',
       })
       expect(result.success).toBe(true)
     })
@@ -147,21 +160,45 @@ describe('auth schemas', () => {
     })
   })
 
-  describe('tokenResponseSchema', () => {
-    it('validates standard bearer token responses', () => {
+  describe('tokenResponseSchema and admin MFA schemas', () => {
+    it('validates cookie-backed bearer token responses without refresh_token', () => {
       const result = tokenResponseSchema.safeParse({
         access_token: 'jwt.access.token',
-        refresh_token: 'uuid-refresh-token',
         token_type: 'bearer',
         expires_in: 900,
       })
       expect(result.success).toBe(true)
     })
 
+    it('validates admin login MFA challenge, verification, and password reset schemas', () => {
+      expect(
+        adminLoginResponseSchema.safeParse({
+          mfa_required: true,
+          mfa_enrollment_required: false,
+          challenge_token: 'chal-abc',
+          expires_in: 300,
+        }).success,
+      ).toBe(true)
+
+      expect(
+        adminMfaVerifySchema.safeParse({
+          challenge_token: 'chal-abc',
+          code: '123456',
+        }).success,
+      ).toBe(true)
+
+      expect(
+        adminPasswordResetSchema.safeParse({
+          current_password: 'old-password',
+          new_password: 'NewStrongPassword#2026',
+          totp_code: '654321',
+        }).success,
+      ).toBe(true)
+    })
+
     it('rejects invalid token_type', () => {
       const result = tokenResponseSchema.safeParse({
         access_token: 'jwt.access.token',
-        refresh_token: 'uuid-refresh-token',
         token_type: 'mac',
         expires_in: 900,
       })
@@ -220,9 +257,17 @@ describe('auth schemas', () => {
       ).toBe(true)
 
       expect(
+        otpRequestSchema.safeParse({
+          email: 'customer@example.com',
+          purpose: 'arbitrary_purpose',
+        }).success
+      ).toBe(false)
+
+      expect(
         otpVerifySchema.safeParse({
           email: 'customer@example.com',
           code: '654321',
+          purpose: 'password_reset',
         }).success
       ).toBe(true)
     })

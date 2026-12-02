@@ -124,10 +124,10 @@ export function LoginForm({ className, ...props }: LoginFormProps) {
   }
 
   const { signInWithGoogle, isAvailable: isGoogleAvailable, isLoading: isGoogleLoading, isInApp } = useGoogleAuth({
-    onSuccess: async (code) => {
+    onSuccess: async ({ code, state }) => {
       setServerError(null)
       try {
-        const profile = await loginWithGoogle(code)
+        const profile = await loginWithGoogle({ code, state })
         navigateToPreferredLocale(profile?.preferred_locale)
       } catch (err) {
         setServerError(err instanceof Error ? err.message : t('errors.GENERIC_ERROR'))

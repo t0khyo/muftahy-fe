@@ -134,8 +134,12 @@ describe('Storefront routing fallback & 404', () => {
       is_active: true,
       created_at: '2026-01-01T00:00:00Z',
     })
-    const tokenStorage = apiFactory.getTokenStorage('storefront')
-    vi.spyOn(tokenStorage, 'hasRefreshToken').mockReturnValue(true)
+    const authService = apiFactory.getAuthService('storefront')
+    vi.spyOn(authService, 'refreshToken').mockResolvedValue({
+      access_token: 'hydrated-token',
+      token_type: 'bearer',
+      expires_in: 900,
+    })
     vi.spyOn(apiFactory, 'getUserService').mockReturnValue({
       getProfile: vi.fn().mockResolvedValue({
         id: 'user-1',

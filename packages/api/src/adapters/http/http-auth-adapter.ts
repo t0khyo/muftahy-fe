@@ -1,5 +1,10 @@
 import type {
+  AdminLoginResponse,
+  AdminMfaChallengeRequest,
+  AdminMfaEnrollSetupResponse,
+  AdminMfaVerifyRequest,
   GoogleLoginRequest,
+  GoogleOAuthStateResponse,
   LoginRequest,
   LogoutResponse,
   OTPRequest,
@@ -17,6 +22,10 @@ import type {
 import type { AuthService } from '../../services/auth-service'
 import type { NativeFetchClient } from './fetch-client'
 
+const CSRF_HEADERS = {
+  'X-Requested-With': 'XMLHttpRequest',
+}
+
 export class HttpAuthAdapter implements AuthService {
   private readonly client: NativeFetchClient
 
@@ -28,6 +37,7 @@ export class HttpAuthAdapter implements AuthService {
     return this.client.request<TokenResponse>('/auth/login', {
       method: 'POST',
       body: credentials,
+      credentials: 'include',
       skipAuth: true,
     })
   }
@@ -40,26 +50,37 @@ export class HttpAuthAdapter implements AuthService {
     })
   }
 
+  async requestGoogleState(): Promise<GoogleOAuthStateResponse> {
+    return this.client.request<GoogleOAuthStateResponse>('/auth/login/google/state', {
+      method: 'POST',
+      credentials: 'include',
+      skipAuth: true,
+    })
+  }
+
   async loginWithGoogle(payload: GoogleLoginRequest): Promise<TokenResponse> {
     return this.client.request<TokenResponse>('/auth/login/google', {
       method: 'POST',
       body: payload,
+      credentials: 'include',
       skipAuth: true,
     })
   }
 
-  async refreshToken(refreshToken: string): Promise<TokenResponse> {
+  async refreshToken(): Promise<TokenResponse> {
     return this.client.request<TokenResponse>('/auth/refresh', {
       method: 'POST',
-      body: { refresh_token: refreshToken },
+      credentials: 'include',
+      headers: CSRF_HEADERS,
       skipAuth: true,
     })
   }
 
-  async logout(refreshToken?: string): Promise<LogoutResponse> {
+  async logout(): Promise<LogoutResponse> {
     return this.client.request<LogoutResponse>('/auth/logout', {
       method: 'POST',
-      body: { refresh_token: refreshToken ?? '' },
+      credentials: 'include',
+      headers: CSRF_HEADERS,
     })
   }
 
@@ -95,11 +116,58 @@ export class HttpAuthAdapter implements AuthService {
     })
   }
 
-  async adminLogin(credentials: LoginRequest): Promise<TokenResponse> {
-    return this.client.request<TokenResponse>('/auth/admin/login', {
+  async adminLogin(credentials: LoginRequest): Promise<AdminLoginResponse> {
+    return this.client.request<AdminLoginResponse>('/auth/admin/login', {
       method: 'POST',
       body: credentials,
+      credentials: 'include',
       skipAuth: true,
+    })
+  }
+
+  async setupAdminMfaEnrollment(
+    payload: AdminMfaChallengeRequest,
+  ): Promise<AdminMfaEnrollSetupResponse> {
+    return this.client.request<AdminMfaEnrollSetupResponse>('/auth/admin/mfa/enroll/setup', {
+      method: 'POST',
+      body: payload,
+      credentials: 'include',
+      skipAuth: true,
+    })
+  }
+
+  async confirmAdminMfaEnrollment(payload: AdminMfaVerifyRequest): Promise<TokenResponse> {
+    return this.client.request<TokenResponse>('/auth/admin/mfa/enroll/confirm', {
+      method: 'POST',
+      body: payload,
+      credentials: 'include',
+      skipAuth: true,
+    })
+  }
+
+  async verifyAdminMfa(payload: AdminMfaVerifyRequest): Promise<TokenResponse> {
+    return this.client.request<TokenResponse>('/auth/admin/mfa/verify', {
+      method: 'POST',
+      body: payload,
+      credentials: 'include',
+      skipAuth: true,
+    })
+  }
+
+  async adminRefreshToken(): Promise<TokenResponse> {
+    return this.client.request<TokenResponse>('/auth/admin/refresh', {
+      method: 'POST',
+      credentials: 'include',
+      headers: CSRF_HEADERS,
+      skipAuth: true,
+    })
+  }
+
+  async adminLogout(): Promise<LogoutResponse> {
+    return this.client.request<LogoutResponse>('/auth/admin/logout', {
+      method: 'POST',
+      credentials: 'include',
+      headers: CSRF_HEADERS,
     })
   }
 }
