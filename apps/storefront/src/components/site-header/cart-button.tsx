@@ -404,7 +404,7 @@ export function CartButton({
                   {t("findNext", {
                     ns: "header",
                     defaultValue:
-                      "Find your next game, license, or subscription.",
+                      "Find your next software license, digital key, or subscription.",
                   })}
                 </EmptyDescription>
               </EmptyHeader>

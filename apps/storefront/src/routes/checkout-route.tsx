@@ -187,7 +187,7 @@ export function CheckoutRoute() {
               <EmptyDescription className="text-sm sm:text-base text-muted-foreground max-w-md leading-relaxed">
                 {t('findNext', {
                   ns: 'cart',
-                  defaultValue: 'Find your next game, license, or subscription.',
+                  defaultValue: 'Find your next software license, digital key, or subscription.',
                 })}
               </EmptyDescription>
             </EmptyHeader>

@@ -73,14 +73,14 @@
     "viewFullBag": "View full bag",
     "nothingSelectedYet": "Nothing selected yet",
     "yourBagIsEmpty": "Your bag is empty",
-    "findNext": "Find your next game, license, or subscription.",
+    "findNext": "Find your next software license, digital key, or subscription.",
     "exploreProducts": "Explore products",
     "browseBundles": "Browse bundles",
     "quantityUpdated": "Quantity updated",
     "itemRemoved": "Item removed"
   },
   "footer": {
-    "tagline": "Your trusted marketplace for genuine digital keys, software licenses, and gaming subscriptions.",
+    "tagline": "Your trusted marketplace in Egypt for genuine digital keys, software licenses, and subscriptions.",
     "categories": "Categories",
     "support": "Support & Help",
     "contact": "Contact Us",
@@ -144,7 +144,7 @@
     "lineTotal": "Line total",
     "nothingSelectedYet": "Nothing selected yet",
     "yourBagIsEmpty": "Your bag is empty",
-    "findNext": "Find your next game, license, or subscription.",
+    "findNext": "Find your next software license, digital key, or subscription.",
     "exploreProducts": "Explore products",
     "browseBundles": "Browse bundles"
   },
@@ -371,11 +371,11 @@
     "_comment": "Placeholder copy for storefront home page skeleton. Must be verified before launch.",
     "seo": {
       "title": "Muftahy | Digital Keys, Software Licenses & Subscriptions",
-      "description": "The digital marketplace for digital keys, game codes, software licenses, and subscriptions in the Middle East and GCC."
+      "description": "The digital marketplace for genuine software licenses, digital keys, and subscriptions in Egypt."
     },
     "hero": {
       "title": "All your digital products at fair prices.",
-      "subtitle": "Original software, subscriptions, and game codes, delivered instantly with activation support.",
+      "subtitle": "Original software licenses, digital keys, and subscriptions — delivered fast with activation support.",
       "primaryCta": "Browse Products",
       "secondaryCta": "Learn How It Works",
       "visualAlt": "Save up to 70% on genuine Windows 11 Home, Windows 11 Professional, and Office Professional Plus licenses with Muftahy",
@@ -457,7 +457,7 @@
       "instantDelivery": "Instant Delivery",
       "instantDeliveryDesc": "Digital keys are made available in your account immediately after payment confirmation.",
       "securePayment": "Secure Payment",
-      "securePaymentDesc": "Encrypted checkout processing supporting regional GCC and MENA payment methods.",
+      "securePaymentDesc": "Simple, secure payments via Vodafone Cash and InstaPay across Egypt.",
       "customerSupport": "Dedicated Support",
       "customerSupportDesc": "Support assistance available to help with key activation and redemption queries.",
       "regionClarity": "Region Clarity",
@@ -533,8 +533,8 @@
   },
   "auth": {
     "brandHeadline": "Your keys. Delivered instantly.",
-    "brandTagline": "Digital codes for games, software, and subscriptions across the GCC.",
-    "brandTrust": "Trusted by players across the GCC.",
+    "brandTagline": "Genuine software licenses, digital keys, and subscriptions in Egypt.",
+    "brandTrust": "Trusted by customers across Egypt.",
     "welcomeBack": "Welcome back",
     "loginWithSocial": "Login with your Google account",
     "continueWithApple": "Login with Apple",
@@ -707,7 +707,7 @@
       "pending": "Pending",
       "completed": "Completed",
       "emptyTitle": "No orders yet",
-      "emptyDesc": "When you purchase software licenses or game keys, your orders will appear here.",
+      "emptyDesc": "When you purchase software licenses or digital keys, your orders will appear here.",
       "browseCatalog": "Browse Catalog",
       "orderNumber": "Order #{{reference}}",
       "items_one": "{{count}} item",
@@ -926,7 +926,7 @@
       "copySku": "Copy SKU",
       "copiedSku": "SKU copied to clipboard",
       "emptyTitle": "No products found",
-      "emptyDesc": "Create digital products or game licenses to start accepting orders."
+      "emptyDesc": "Create digital products or software licenses to start accepting orders."
     },
     "orders": "Orders",
     "inventory": "Key Inventory",
@@ -1405,7 +1405,7 @@
     "links": {
       "search": {
         "title": "Search catalog",
-        "description": "Find games, licenses, and subscriptions."
+        "description": "Find software licenses, digital keys, and subscriptions."
       },
       "deals": {
         "title": "Current offers",

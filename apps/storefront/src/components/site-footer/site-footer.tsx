@@ -111,11 +111,6 @@ export function SiteFooter({ className = "" }: SiteFooterProps) {
       fallback: isAr ? "بطاقات هدايا" : "Gift Cards",
     },
     {
-      labelKey: "nav.games",
-      href: `/${currentLang}/products?category=games`,
-      fallback: isAr ? "ألعاب" : "Games",
-    },
-    {
       labelKey: "nav.deals",
       href: `/${currentLang}/products?deals=true`,
       fallback: isAr ? "عروض خاصة" : "Deals",
@@ -199,8 +194,8 @@ export function SiteFooter({ className = "" }: SiteFooterProps) {
               {t("footer.tagline", {
                 ns: "footer",
                 defaultValue: isAr
-                  ? "منصتك الموثوقة للمفاتيح الرقمية الأصلية، وتراخيص البرامج، واشتراكات الألعاب."
-                  : "Your trusted marketplace for genuine digital keys, software licenses, and gaming subscriptions.",
+                  ? "منصتك الموثوقة في مصر للمفاتيح الرقمية الأصلية، وتراخيص البرامج، والاشتراكات."
+                  : "Your trusted marketplace in Egypt for genuine digital keys, software licenses, and subscriptions.",
               })}
             </p>
 

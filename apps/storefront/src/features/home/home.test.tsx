@@ -366,7 +366,7 @@ describe('Home Page Skeleton', () => {
     const trustSection = screen.getByRole('region', { name: /why choose muftahy/i })
     expect(trustSection).toBeInTheDocument()
     expect(within(trustSection).getByText(/instant delivery/i)).toBeInTheDocument()
-    expect(within(trustSection).getByText(/secure payment/i)).toBeInTheDocument()
+    expect(within(trustSection).getByText(/^secure payment$/i)).toBeInTheDocument()
     expect(within(trustSection).getByText(/dedicated support/i)).toBeInTheDocument()
     expect(within(trustSection).getByText(/region clarity/i)).toBeInTheDocument()
   })
