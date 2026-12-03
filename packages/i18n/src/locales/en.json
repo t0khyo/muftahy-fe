@@ -1287,6 +1287,55 @@
       "partialUploadError": "Product created, but some images failed to upload. Click retry on failed images.",
       "leaveConfirm": "You have unsaved changes. Are you sure you want to leave?"
     },
+    "richText": {
+      "toolbarLabel": "Formatting toolbar",
+      "headings": {
+        "label": "Text style",
+        "paragraph": "Normal text",
+        "h2": "Heading 2",
+        "h3": "Heading 3",
+        "h4": "Heading 4"
+      },
+      "formatting": {
+        "more": "More formatting",
+        "bold": "Bold",
+        "italic": "Italic",
+        "underline": "Underline",
+        "strikethrough": "Strikethrough",
+        "code": "Inline code",
+        "clearFormatting": "Clear formatting"
+      },
+      "lists": {
+        "label": "Lists",
+        "bulletList": "Bullet list",
+        "orderedList": "Numbered list"
+      },
+      "insert": {
+        "label": "Insert",
+        "link": "Link",
+        "blockquote": "Quote",
+        "divider": "Divider"
+      },
+      "history": {
+        "undo": "Undo",
+        "redo": "Redo"
+      },
+      "link": {
+        "urlLabel": "URL",
+        "urlPlaceholder": "https://example.com",
+        "textLabel": "Display text (optional)",
+        "textPlaceholder": "Link text",
+        "openInNewTab": "Open in new tab",
+        "save": "Apply",
+        "edit": "Edit link",
+        "open": "Open link",
+        "copy": "Copy link",
+        "copied": "Link copied",
+        "copyFailed": "Failed to copy link",
+        "unlink": "Remove link",
+        "invalidUrl": "Please enter a valid URL"
+      }
+    },
     "errors": {
       "BAD_REQUEST": "The request could not be processed. Check your input and try again.",
       "VALIDATION_ERROR": "Please check the highlighted fields and try again.",

@@ -68,4 +68,34 @@ if (typeof window !== 'undefined') {
       dispatchEvent: () => false,
     }),
   })
+
+  if (typeof window.ResizeObserver === 'undefined') {
+    class MockResizeObserver {
+      observe() {}
+      unobserve() {}
+      disconnect() {}
+    }
+    Object.defineProperty(window, 'ResizeObserver', {
+      writable: true,
+      configurable: true,
+      value: MockResizeObserver,
+    })
+  }
+
+  if (typeof Element !== 'undefined' && typeof Element.prototype.scrollIntoView === 'undefined') {
+    Element.prototype.scrollIntoView = () => {}
+  }
+
+  if (typeof Range !== 'undefined') {
+    if (typeof Range.prototype.getClientRects === 'undefined') {
+      Range.prototype.getClientRects = () => ({
+        length: 0,
+        item: () => null,
+        [Symbol.iterator]: function* () {},
+      }) as DOMRectList
+    }
+    if (typeof Range.prototype.getBoundingClientRect === 'undefined') {
+      Range.prototype.getBoundingClientRect = () => new DOMRect(0, 0, 0, 0)
+    }
+  }
 }

@@ -1291,6 +1291,55 @@
       "partialUploadError": "تم إنشاء المنتج، ولكن تعذر رفع بعض الصور. انقر على إعادة المحاولة للصور غير المكتملة.",
       "leaveConfirm": "لديك تغييرات غير محفوظة. هل أنت متأكد من المغادرة؟"
     },
+    "richText": {
+      "toolbarLabel": "شريط أدوات التنسيق",
+      "headings": {
+        "label": "نمط النص",
+        "paragraph": "نص عادي",
+        "h2": "عنوان 2",
+        "h3": "عنوان 3",
+        "h4": "عنوان 4"
+      },
+      "formatting": {
+        "more": "تنسيقات إضافية",
+        "bold": "عريض",
+        "italic": "مائل",
+        "underline": "تسطير",
+        "strikethrough": "يتوسطه خط",
+        "code": "كود مضمّن",
+        "clearFormatting": "مسح التنسيق"
+      },
+      "lists": {
+        "label": "القوائم",
+        "bulletList": "قائمة نقطية",
+        "orderedList": "قائمة مرقمة"
+      },
+      "insert": {
+        "label": "إدراج",
+        "link": "رابط",
+        "blockquote": "اقتباس",
+        "divider": "فاصل"
+      },
+      "history": {
+        "undo": "تراجع",
+        "redo": "إعادة"
+      },
+      "link": {
+        "urlLabel": "الرابط (URL)",
+        "urlPlaceholder": "https://example.com",
+        "textLabel": "النص المعروض (اختياري)",
+        "textPlaceholder": "نص الرابط",
+        "openInNewTab": "فتح في تبويب جديد",
+        "save": "تطبيق",
+        "edit": "تعديل الرابط",
+        "open": "فتح الرابط",
+        "copy": "نسخ الرابط",
+        "copied": "تم نسخ الرابط",
+        "copyFailed": "تعذر نسخ الرابط",
+        "unlink": "إزالة الرابط",
+        "invalidUrl": "يرجى إدخال رابط صحيح"
+      }
+    },
     "errors": {
       "BAD_REQUEST": "تعذر تنفيذ الطلب. تحقق من البيانات المدخلة وأعد المحاولة.",
       "VALIDATION_ERROR": "يرجى التحقق من الحقول المطلوبة وإعادة المحاولة.",

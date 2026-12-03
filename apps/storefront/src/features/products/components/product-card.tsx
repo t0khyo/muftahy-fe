@@ -7,6 +7,7 @@ import { Card, CardContent, CardFooter } from '@workspace/ui/components/card'
 import { cn } from '@workspace/ui/lib/utils'
 import { formatMoney } from '@workspace/domain/formatters/money'
 import { formatNumber } from '@workspace/domain/formatters/number'
+import { richTextToPlainText } from '@workspace/domain/rich-text/rich-text'
 import type { ProductResponse } from '@workspace/domain/schemas/product'
 import { getProductThumbnailUrl } from '@workspace/api/factory'
 import { useAddToCart } from '../../cart/hooks/use-cart'
@@ -33,6 +34,7 @@ export function ProductCard({
 
   const isPreorder = product.stock_status === 'preorder'
   const isOutOfStock = product.stock_status === 'out_of_stock'
+  const plainDescription = richTextToPlainText(product.description)
 
   const formattedEffectivePrice = formatMoney(Number(product.effective_price), {
     currency: 'EGP',
@@ -139,9 +141,9 @@ export function ProductCard({
               {product.name}
             </Link>
           </h3>
-          {product.description && (
+          {plainDescription && (
             <p className="text-xs text-muted-foreground line-clamp-2">
-              {product.description}
+              {plainDescription}
             </p>
           )}
         </div>

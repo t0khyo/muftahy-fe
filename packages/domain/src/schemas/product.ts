@@ -1,4 +1,5 @@
 import { z } from 'zod'
+import { isRichTextEmpty } from '../rich-text/rich-text'
 
 /**
  * Validation regex patterns
@@ -51,6 +52,13 @@ function optionalNullableText(options?: { minLength?: number; maxLength?: number
   return z.preprocess(
     (val) => (typeof val === 'string' && val.trim() === '' ? null : val),
     schema.nullable().optional(),
+  )
+}
+
+function optionalNullableRichText() {
+  return z.preprocess(
+    (val) => (typeof val === 'string' && isRichTextEmpty(val) ? null : val),
+    z.string().trim().nullable().optional(),
   )
 }
 
@@ -268,8 +276,8 @@ export const productCreateSchema = z
     preorder_enabled: z.boolean().optional().default(true),
     is_active: z.boolean().optional().default(true),
     is_featured: z.boolean().optional().default(false),
-    description: optionalNullableText(),
-    description_ar: optionalNullableText(),
+    description: optionalNullableRichText(),
+    description_ar: optionalNullableRichText(),
   })
   .refine((data) => Number(data.base_price) > 0, {
     message: 'Base price must be greater than zero',
@@ -325,8 +333,8 @@ export const productUpdateSchema = z
     is_active: z.boolean().optional(),
     is_featured: z.boolean().optional(),
     preorder_enabled: z.boolean().optional(),
-    description: optionalNullableText(),
-    description_ar: optionalNullableText(),
+    description: optionalNullableRichText(),
+    description_ar: optionalNullableRichText(),
   })
   .refine(
     (data) => {

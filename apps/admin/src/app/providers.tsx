@@ -1,4 +1,5 @@
 import * as React from 'react'
+import { TooltipProvider } from '@workspace/ui/components/tooltip'
 import { I18nProvider } from './i18n-provider'
 import { QueryProvider } from './query-provider'
 import { ThemeProvider } from './theme-provider'
@@ -13,7 +14,9 @@ export function AppProviders({ children }: AppProvidersProps) {
     <ThemeProvider defaultTheme="system">
       <I18nProvider>
         <QueryProvider>
-          <AdminAuthProvider>{children}</AdminAuthProvider>
+          <TooltipProvider>
+            <AdminAuthProvider>{children}</AdminAuthProvider>
+          </TooltipProvider>
         </QueryProvider>
       </I18nProvider>
     </ThemeProvider>

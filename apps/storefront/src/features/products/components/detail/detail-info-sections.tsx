@@ -1,7 +1,9 @@
 import { Check, MessageCircle, ShieldCheck, Zap } from "lucide-react"
+import { isRichTextEmpty } from "@workspace/domain/rich-text/rich-text"
 import { buildWhatsAppUrl } from "@workspace/domain/schemas/settings"
 import type { ProductResponse } from "@workspace/domain/schemas/product"
 import { usePublicSettings } from "../../../settings/hooks/use-public-settings"
+import { ProductDescriptionContent } from "./product-description-content"
 
 export interface DetailInfoSectionsProps {
   product: ProductResponse
@@ -27,10 +29,8 @@ export function DetailInfoSections({ product, lang }: DetailInfoSectionsProps) {
         >
           {lang === "ar" ? "حول الترخيص" : "About this license"}
         </h2>
-        {product.description && (
-          <p className="text-sm leading-relaxed text-muted-foreground sm:text-base">
-            {product.description}
-          </p>
+        {!isRichTextEmpty(product.description) && (
+          <ProductDescriptionContent content={product.description} />
         )}
 
         <ul className="space-y-2.5 pt-2">

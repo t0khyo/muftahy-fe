@@ -5,6 +5,7 @@ import { Badge } from '@workspace/ui/components/badge'
 import { Button } from '@workspace/ui/components/button'
 import { formatMoney } from '@workspace/domain/formatters/money'
 import { formatNumber } from '@workspace/domain/formatters/number'
+import { richTextToPlainText } from '@workspace/domain/rich-text/rich-text'
 import type { ProductResponse } from '@workspace/domain/schemas/product'
 import { DetailShareButton } from './detail-share-button'
 
@@ -28,6 +29,7 @@ export function DetailBuyBox({
 
   const isPreorder = product.stock_status === 'preorder'
   const isOutOfStock = product.stock_status === 'out_of_stock'
+  const plainDescription = richTextToPlainText(product.description)
 
   const formattedEffectivePrice = formatMoney(Number(product.effective_price), {
     currency: 'EGP',
@@ -104,12 +106,12 @@ export function DetailBuyBox({
           </h1>
           <DetailShareButton
             productName={product.name}
-            productDescription={product.description}
+            productDescription={plainDescription || null}
           />
         </div>
-        {product.description && (
-          <p className="text-sm sm:text-base text-muted-foreground leading-relaxed">
-            {product.description}
+        {plainDescription && (
+          <p className="text-sm sm:text-base text-muted-foreground leading-relaxed line-clamp-3">
+            {plainDescription}
           </p>
         )}
       </div>

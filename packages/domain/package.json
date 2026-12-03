@@ -9,15 +9,19 @@
   },
   "dependencies": {
     "browser-image-compression": "^2.0.2",
+    "dompurify": "^3.5.1",
     "zod": "^4.6.7"
   },
   "devDependencies": {
+    "@types/dompurify": "^3.2.0",
+    "jsdom": "^26.1.0",
     "typescript": "~6.0.2",
     "vitest": "^3.0.0"
   },
   "exports": {
     "./formatters/*": "./src/formatters/*.ts",
     "./schemas/*": "./src/schemas/*.ts",
-    "./media/*": "./src/media/*.ts"
+    "./media/*": "./src/media/*.ts",
+    "./rich-text/*": "./src/rich-text/*.ts"
   }
 }

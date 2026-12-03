@@ -263,6 +263,26 @@ describe('productCreateSchema & productUpdateSchema', () => {
     }
     expect(productUpdateSchema.safeParse(invalidUpdate).success).toBe(false)
   })
+
+  it('normalizes empty rich-text HTML descriptions to null while preserving formatted HTML', () => {
+    const emptyCreate = productCreateSchema.parse({
+      name: 'Office 2021 Professional Plus',
+      category_id: '11111111-1111-4000-8000-111111111111',
+      sku: 'OFF-2021-PRO-RET',
+      base_price: '899.00',
+      description: '<p></p>',
+      description_ar: '<p><br></p>',
+    })
+    expect(emptyCreate.description).toBeNull()
+    expect(emptyCreate.description_ar).toBeNull()
+
+    const htmlUpdate = productUpdateSchema.parse({
+      description: '<p><strong>Retail</strong> license key</p>',
+      description_ar: '<p>&nbsp;</p>',
+    })
+    expect(htmlUpdate.description).toBe('<p><strong>Retail</strong> license key</p>')
+    expect(htmlUpdate.description_ar).toBeNull()
+  })
 })
 
 describe('Pure helpers', () => {

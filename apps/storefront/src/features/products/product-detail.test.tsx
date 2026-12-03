@@ -159,4 +159,21 @@ describe('ProductDetailPage', () => {
     const disabledBtn = await screen.findByRole('button', { name: /out of stock/i })
     expect(disabledBtn).toBeDisabled()
   })
+
+  it('renders rich HTML description in About section while keeping Buy Box summary plain text', async () => {
+    const productService = getProductService()
+    vi.spyOn(productService, 'getProductById').mockResolvedValueOnce({
+      ...mockDetailProduct,
+      description:
+        '<p><strong>Official</strong> Windows key.</p><ul><li>Lifetime activation</li></ul>',
+    })
+
+    renderProductDetail('/en/products/00000000-0000-4000-8000-000000000001')
+
+    expect(await screen.findByText('Official')).toBeInTheDocument()
+    expect(screen.getByText('Official').tagName).toBe('STRONG')
+    expect(screen.getByText('Lifetime activation').closest('li')).not.toBeNull()
+    expect(screen.getByText('Official Windows key. Lifetime activation')).toBeInTheDocument()
+    expect(screen.queryByText(/<strong>/i)).not.toBeInTheDocument()
+  })
 })
