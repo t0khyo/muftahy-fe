@@ -1,6 +1,14 @@
 import * as React from 'react'
 import { useParams } from 'react-router'
 import { useTranslation } from 'react-i18next'
+import { JsonLd } from '../components/seo/json-ld'
+import { PageMeta } from '../components/seo/page-meta'
+import { resolveSiteUrl } from '../components/seo/site-url'
+import { track } from '../lib/analytics'
+import {
+  buildBreadcrumbListJsonLd,
+  buildCollectionPageJsonLd,
+} from '../seo/structured-data'
 import { PackageOpen } from 'lucide-react'
 import { Button } from '@workspace/ui/components/button'
 import { cn } from '@workspace/ui/lib/utils'
@@ -17,9 +25,10 @@ import { ProductCardSkeleton } from '../features/products/components/product-car
 
 export function ProductsRoute() {
   const { lang } = useParams<{ lang: string }>()
-  const { t, i18n } = useTranslation(['products', 'breadcrumb', 'common', 'home'])
+  const { t, i18n } = useTranslation(['products', 'breadcrumb', 'common', 'home', 'seo'])
   const isRtl = lang ? lang === 'ar' : i18n.language === 'ar'
   const currentLang = isRtl ? 'ar' : 'en'
+  const siteUrl = resolveSiteUrl()
 
   const {
     state,
@@ -45,6 +54,29 @@ export function ProductsRoute() {
 
   // Fetch public categories
   const { data: categories = [] } = usePublicCategories()
+  const lastTrackedListRef = React.useRef<string>('')
+
+  React.useEffect(() => {
+    if (isLoading || products.length === 0) return
+    const key = `${currentLang}:${queryFilter.category ?? 'all'}:${products
+      .slice(0, 12)
+      .map((p) => p.id)
+      .join(',')}`
+    if (lastTrackedListRef.current === key) return
+    lastTrackedListRef.current = key
+
+    track('view_item_list', {
+      item_list_id: queryFilter.category ?? 'all-products',
+      item_list_name: queryFilter.category ?? 'All Products',
+      items: products.slice(0, 12).map((item) => ({
+        item_id: item.id,
+        item_name: item.name,
+        item_category: item.category?.slug,
+        price: Number(item.effective_price).toFixed(2),
+        quantity: 1,
+      })),
+    })
+  }, [isLoading, products, currentLang, queryFilter.category])
 
   // Calculate facet counts directly from catalog
   const counts = React.useMemo(() => calculateFilterCounts(products), [products])
@@ -146,8 +178,47 @@ export function ProductsRoute() {
     }
   }, [queryFilter.search, currentCategory, selectedCategory, activeCategoryLabel, total, t])
 
+  const seoTitle = activeCategoryLabel
+    ? t('routes.products.categoryTitle', { ns: 'seo', category: activeCategoryLabel })
+    : t('routes.products.title', { ns: 'seo' })
+  const seoDescription = activeCategoryLabel
+    ? t('routes.products.categoryDescription', { ns: 'seo', category: activeCategoryLabel })
+    : t('routes.products.description', { ns: 'seo' })
+
+  const breadcrumbSchemaItems = breadcrumbItems.map((item) => ({
+    name: item.label,
+    path: item.href ?? `/${currentLang}/products`,
+  }))
+
+  const collectionItems = !isLoading
+    ? products.slice(0, 12).map((item) => ({
+        name:
+          currentLang === 'ar'
+            ? item.name_ar?.trim() || item.name_en || item.name
+            : item.name_en?.trim() || item.name,
+        path: `/${currentLang}/products/${encodeURIComponent(item.slug)}`,
+      }))
+    : []
+
   return (
     <div className="site-container py-6 lg:py-10">
+      <PageMeta
+        title={seoTitle}
+        description={seoDescription}
+        path="/products"
+        lang={currentLang}
+      />
+      <JsonLd data={buildBreadcrumbListJsonLd(breadcrumbSchemaItems, siteUrl)} />
+      <JsonLd
+        data={buildCollectionPageJsonLd({
+          siteUrl,
+          lang: currentLang,
+          path: '/products',
+          name: seoTitle,
+          description: seoDescription,
+          items: collectionItems,
+        })}
+      />
       <Breadcrumbs
         items={breadcrumbItems}
         label={t('label', { ns: 'breadcrumb', defaultValue: 'Breadcrumb' })}

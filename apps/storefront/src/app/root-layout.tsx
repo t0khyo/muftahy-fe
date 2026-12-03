@@ -14,8 +14,10 @@ import { queryClient } from './query-client'
 import { useTheme } from './theme-context'
 import { useAuth } from '../features/auth/hooks/use-auth'
 import { GoogleOneTap } from '../features/auth/components/google-one-tap'
+import { AnalyticsConsentBanner } from '../components/analytics-consent-banner'
 import { SiteFooter } from '../components/site-footer/site-footer'
 import { SiteHeader } from '../components/site-header/site-header'
+import { initAnalytics, track } from '../lib/analytics'
 
 export function RootLayout() {
   const { lang } = useParams<{ lang: string }>()
@@ -78,6 +80,20 @@ export function RootLayout() {
     navigate,
   ])
 
+  React.useEffect(() => {
+    if (!isValidLang) return
+
+    for (const element of document.head.querySelectorAll('[data-edge-meta="jsonld"]')) {
+      element.remove()
+    }
+
+    initAnalytics()
+    track('page_view', {
+      page_path: location.pathname,
+      page_title: document.title,
+    })
+  }, [isValidLang, location.pathname])
+
   if (!isValidLang) {
     return <Navigate to={`/${detectDeviceLanguage()}`} replace />
   }
@@ -100,6 +116,7 @@ export function RootLayout() {
         <Outlet />
       </main>
       {!isAuthPage && <SiteFooter />}
+      <AnalyticsConsentBanner />
       <Toaster
         theme={theme}
         dir={currentLang === 'ar' ? 'rtl' : 'ltr'}

@@ -1,6 +1,16 @@
 import * as React from 'react'
 import { useParams, Link } from 'react-router'
 import { useTranslation } from 'react-i18next'
+import type { SupportedLanguage } from '@workspace/i18n/types'
+import { JsonLd } from '../../../components/seo/json-ld'
+import { PageMeta } from '../../../components/seo/page-meta'
+import { resolveSiteUrl } from '../../../components/seo/site-url'
+import { track } from '../../../lib/analytics'
+import { resolveCategorySeo } from '../../../seo/meta'
+import {
+  buildBreadcrumbListJsonLd,
+  buildCollectionPageJsonLd,
+} from '../../../seo/structured-data'
 import { PackageOpen } from 'lucide-react'
 import { Button } from '@workspace/ui/components/button'
 import { Breadcrumbs, type BreadcrumbItem } from '../../../components/breadcrumbs'
@@ -10,11 +20,32 @@ import { ProductCardSkeleton } from '../components/product-card-skeleton'
 
 export function CategoryCatalogPage() {
   const { lang, slug } = useParams<{ lang: string; slug: string }>()
-  const currentLang = lang || 'en'
+  const currentLang: SupportedLanguage = lang === 'ar' ? 'ar' : 'en'
   const currentSlug = slug || ''
-  const { t } = useTranslation(['products', 'breadcrumb', 'common'])
+  const { t } = useTranslation(['products', 'breadcrumb', 'common', 'seo'])
+  const siteUrl = resolveSiteUrl()
 
   const { data: category, isLoading, isError, refetch } = useCategoryBySlug(currentSlug)
+  const lastTrackedCategoryRef = React.useRef<string>('')
+
+  React.useEffect(() => {
+    if (isLoading || !category || category.products.length === 0) return
+    const key = `${currentLang}:${category.slug}`
+    if (lastTrackedCategoryRef.current === key) return
+    lastTrackedCategoryRef.current = key
+
+    track('view_item_list', {
+      item_list_id: category.slug,
+      item_list_name: category.name,
+      items: category.products.slice(0, 12).map((item) => ({
+        item_id: item.id,
+        item_name: item.name,
+        item_category: category.slug,
+        price: Number(item.effective_price).toFixed(2),
+        quantity: 1,
+      })),
+    })
+  }, [isLoading, category, currentLang])
 
   const localizedCategoryName = currentSlug
     ? t(`categories.${currentSlug}`, {
@@ -31,8 +62,54 @@ export function CategoryCatalogPage() {
     ]
   }, [currentLang, localizedCategoryName, t])
 
+  const categorySeo = category
+    ? resolveCategorySeo({ category, lang: currentLang })
+    : {
+        title: localizedCategoryName
+          ? t('routes.category.title', { ns: 'seo', category: localizedCategoryName })
+          : t('routes.category.fallbackTitle', { ns: 'seo' }),
+        description: localizedCategoryName
+          ? t('routes.category.description', { ns: 'seo', category: localizedCategoryName })
+          : t('routes.category.fallbackDescription', { ns: 'seo' }),
+      }
+
+  const categorySubPath = `/categories/${encodeURIComponent(currentSlug)}`
+  const breadcrumbSchemaItems = [
+    { name: t('schema.homeBreadcrumb', { ns: 'seo', defaultValue: t('breadcrumb:home', 'Home') }), path: `/${currentLang}` },
+    { name: t('schema.productsBreadcrumb', { ns: 'seo', defaultValue: 'Products' }), path: `/${currentLang}/products` },
+    { name: localizedCategoryName || currentSlug, path: `/${currentLang}${categorySubPath}` },
+  ]
+
   return (
     <div className="site-container py-6 lg:py-8 space-y-6 lg:space-y-8">
+      <PageMeta
+        title={categorySeo.title}
+        description={categorySeo.description}
+        path={categorySubPath}
+        lang={currentLang}
+        noIndex={!isLoading && (isError || !category)}
+      />
+      {category ? (
+        <>
+          <JsonLd data={buildBreadcrumbListJsonLd(breadcrumbSchemaItems, siteUrl)} />
+          <JsonLd
+            data={buildCollectionPageJsonLd({
+              siteUrl,
+              lang: currentLang,
+              path: categorySubPath,
+              name: categorySeo.title,
+              description: categorySeo.description,
+              items: category.products.slice(0, 12).map((item) => ({
+                name:
+                  currentLang === 'ar'
+                    ? item.name_ar?.trim() || item.name_en || item.name
+                    : item.name_en?.trim() || item.name,
+                path: `/${currentLang}/products/${encodeURIComponent(item.slug)}`,
+              })),
+            })}
+          />
+        </>
+      ) : null}
       <Breadcrumbs items={breadcrumbItems} />
 
       <header className="space-y-2">

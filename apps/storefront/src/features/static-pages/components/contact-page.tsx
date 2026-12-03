@@ -20,11 +20,11 @@ import { cn } from '@workspace/ui/lib/utils'
 import { Breadcrumbs } from '../../../components/breadcrumbs'
 import { JsonLd } from '../../../components/seo/json-ld'
 import { PageMeta } from '../../../components/seo/page-meta'
+import { resolveSiteUrl } from '../../../components/seo/site-url'
 import {
   buildBreadcrumbListJsonLd,
   buildContactPageJsonLd,
-  resolveSiteUrl,
-} from '../../../components/seo/structured-data'
+} from '../../../seo/structured-data'
 import { useAuth } from '../../auth/hooks/use-auth'
 import { usePublicSettings } from '../../settings/hooks/use-public-settings'
 import { CONTACT_CONTENT } from '../content/contact'

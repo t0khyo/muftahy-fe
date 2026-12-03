@@ -104,8 +104,8 @@ Rules that keep it true:
 
 ## 5. Typography
 
-- **Latin and digits:** Inter variable (`@fontsource-variable/inter`). **Arabic:** Tajawal 400, 500, 700 (`@fontsource/tajawal`). Self-host; import only the weights used.
-- Stack: `"Inter Variable", "Tajawal", system-ui, sans-serif`. Inter lacks Arabic glyphs so Arabic falls through to Tajawal, and digits stay Western in both languages.
+- **Latin and digits:** Inter Variable (`@fontsource-variable/inter`, self-hosted Latin `woff2`). **Arabic:** IBM Plex Sans Arabic (`@fontsource/ibm-plex-sans-arabic`, weights 400, 500, 700, self-hosted Arabic `woff2` only).
+- Stack: `'Inter Variable', 'IBM Plex Sans Arabic', system-ui, sans-serif`. Inter lacks Arabic glyphs so Arabic falls through to IBM Plex Sans Arabic, and digits stay Western in both languages.
 - Weights: 400 body, 500 labels and buttons, 700 headings.
 - Scale (Standard Grid, Base 16px):
   | Size (Standard Grid) | REM (Base 16px) | HTML Element | Token / Utility |

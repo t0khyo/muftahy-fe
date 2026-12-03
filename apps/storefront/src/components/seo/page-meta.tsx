@@ -1,5 +1,7 @@
+import { useLayoutEffect } from 'react'
 import type { SupportedLanguage } from '@workspace/i18n/types'
-import { resolveSiteUrl } from './structured-data'
+import { buildHeadMetaSpec } from '../../seo/meta'
+import { resolveApiBaseUrl, resolveSiteUrl } from './site-url'
 
 export interface PageMetaProps {
   title: string
@@ -8,17 +10,14 @@ export interface PageMetaProps {
   path: string
   lang: SupportedLanguage
   noIndex?: boolean
-  ogType?: 'website' | 'article'
-  ogImage?: string
+  ogType?: 'website' | 'article' | 'product'
+  ogImage?: string | null
 }
 
-function normalizeSubPath(path: string): string {
-  const trimmed = path.trim()
-  if (!trimmed || trimmed === '/') return ''
-  const withLeadingSlash = trimmed.startsWith('/') ? trimmed : `/${trimmed}`
-  return withLeadingSlash.replace(/\/+$/, '')
-}
-
+/**
+ * Renders React 19 hoisted document head metadata and clears any Worker-injected
+ * edge meta tags once React commits updated route metadata.
+ */
 export function PageMeta({
   title,
   description,
@@ -29,38 +28,45 @@ export function PageMeta({
   ogImage,
 }: PageMetaProps) {
   const siteUrl = resolveSiteUrl()
-  const subPath = normalizeSubPath(path)
+  const apiBaseUrl = resolveApiBaseUrl()
+  const spec = buildHeadMetaSpec({
+    title,
+    description,
+    path,
+    lang,
+    siteUrl,
+    noIndex,
+    ogType,
+    ogImage,
+    apiBaseUrl,
+  })
 
-  const arUrl = `${siteUrl}/ar${subPath}`
-  const enUrl = `${siteUrl}/en${subPath}`
-  const canonicalUrl = lang === 'ar' ? arUrl : enUrl
-  const resolvedOgImage = ogImage
-    ? /^https?:\/\//i.test(ogImage)
-      ? ogImage
-      : `${siteUrl}${ogImage.startsWith('/') ? ogImage : `/${ogImage}`}`
-    : undefined
+  useLayoutEffect(() => {
+    for (const element of document.head.querySelectorAll('[data-edge-meta="meta"]')) {
+      element.remove()
+    }
+  }, [spec.title, spec.description, spec.canonicalUrl, spec.robots, spec.ogImage])
 
   return (
     <>
-      <title>{title}</title>
-      <meta name="description" content={description} />
-      {noIndex ? <meta name="robots" content="noindex, nofollow" /> : null}
-      <link rel="canonical" href={canonicalUrl} />
-      <link rel="alternate" hrefLang="ar" href={arUrl} />
-      <link rel="alternate" hrefLang="en" href={enUrl} />
-      <link rel="alternate" hrefLang="x-default" href={arUrl} />
-      <meta property="og:title" content={title} />
-      <meta property="og:description" content={description} />
-      <meta property="og:type" content={ogType} />
-      <meta property="og:url" content={canonicalUrl} />
-      <meta property="og:site_name" content={lang === 'ar' ? 'مفتاحي' : 'Muftahy'} />
-      <meta property="og:locale" content={lang === 'ar' ? 'ar_EG' : 'en_US'} />
-      <meta property="og:locale:alternate" content={lang === 'ar' ? 'en_US' : 'ar_EG'} />
-      {resolvedOgImage ? <meta property="og:image" content={resolvedOgImage} /> : null}
-      <meta name="twitter:card" content="summary_large_image" />
-      <meta name="twitter:title" content={title} />
-      <meta name="twitter:description" content={description} />
-      {resolvedOgImage ? <meta name="twitter:image" content={resolvedOgImage} /> : null}
+      <title>{spec.title}</title>
+      <meta name="description" content={spec.description} />
+      <link rel="canonical" href={spec.canonicalUrl} />
+      <link rel="alternate" hrefLang="ar" href={spec.alternates.ar} />
+      <link rel="alternate" hrefLang="en" href={spec.alternates.en} />
+      <link rel="alternate" hrefLang="x-default" href={spec.alternates.xDefault} />
+      <meta property="og:type" content={spec.ogType} />
+      <meta property="og:locale" content={spec.ogLocale} />
+      <meta property="og:site_name" content={spec.ogSiteName} />
+      <meta property="og:title" content={spec.ogTitle} />
+      <meta property="og:description" content={spec.ogDescription} />
+      <meta property="og:url" content={spec.ogUrl} />
+      <meta property="og:image" content={spec.ogImage} />
+      <meta name="twitter:card" content={spec.twitterCard} />
+      <meta name="twitter:title" content={spec.twitterTitle} />
+      <meta name="twitter:description" content={spec.twitterDescription} />
+      <meta name="twitter:image" content={spec.twitterImage} />
+      {spec.robots ? <meta name="robots" content={spec.robots} /> : null}
     </>
   )
 }

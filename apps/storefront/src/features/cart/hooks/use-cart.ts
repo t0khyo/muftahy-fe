@@ -6,6 +6,7 @@ import type { CartCheckoutRequest, CartResponse } from '@workspace/domain/schema
 import type { ProductVariant } from '@workspace/domain/schemas/product'
 import { i18n } from '@workspace/i18n/config'
 import { toast } from '@workspace/ui/components/sonner'
+import { track, type AnalyticsItem } from '../../../lib/analytics'
 import { useAuth } from '../../auth/hooks/use-auth'
 import { MAX_CART_ITEM_QUANTITY, useCartStore } from '../stores/cart-store'
 
@@ -199,7 +200,7 @@ export function useAddToCart() {
       }
       return null
     },
-    onSuccess: (updatedCart) => {
+    onSuccess: (updatedCart, vars) => {
       if (isAuthenticated) {
         if (updatedCart) {
           queryClient.setQueryData<CartResponse>(CART_QUERY_KEY, (currentCart) =>
@@ -209,6 +210,22 @@ export function useAddToCart() {
           queryClient.invalidateQueries({ queryKey: CART_QUERY_KEY })
         }
       }
+
+      const unitPrice = Number(vars.unitPrice ?? 0)
+      const quantity = vars.quantity ?? 1
+      track('add_to_cart', {
+        currency: 'EGP',
+        value: (unitPrice * quantity).toFixed(2),
+        items: [
+          {
+            item_id: vars.productId,
+            item_name: vars.productName ?? vars.productId,
+            item_category: vars.category,
+            price: unitPrice.toFixed(2),
+            quantity,
+          },
+        ],
+      })
     },
     onError: (err, vars) => {
       if (err instanceof ApiClientError && err.status === 422) {
@@ -338,12 +355,41 @@ export function useRemoveCartItem() {
   return useMutation({
     onMutate: async (itemId: string) => {
       if (!isAuthenticated) {
+        const guestTarget = useCartStore
+          .getState()
+          .items.find((item) => item.id === itemId || item.product_id === itemId)
+        const removedSnapshot: { item: AnalyticsItem; total: string } | undefined = guestTarget
+          ? {
+              item: {
+                item_id: guestTarget.product_id,
+                item_name: guestTarget.product_name,
+                item_category: guestTarget.category,
+                price: Number(guestTarget.unit_price).toFixed(2),
+                quantity: guestTarget.quantity,
+              },
+              total: (Number(guestTarget.unit_price) * guestTarget.quantity).toFixed(2),
+            }
+          : undefined
         removeGuestItem(itemId)
-        return { previousCart: undefined }
+        return { previousCart: undefined, removedSnapshot }
       }
 
       await queryClient.cancelQueries({ queryKey: CART_QUERY_KEY })
       const previousCart = queryClient.getQueryData<CartResponse>(CART_QUERY_KEY)
+      const serverTarget = previousCart?.items.find(
+        (item) => item.id === itemId || item.product_id === itemId,
+      )
+      const removedSnapshot: { item: AnalyticsItem; total: string } | undefined = serverTarget
+        ? {
+            item: {
+              item_id: serverTarget.product_id,
+              item_name: serverTarget.product_name,
+              price: Number(serverTarget.unit_price).toFixed(2),
+              quantity: serverTarget.quantity,
+            },
+            total: (Number(serverTarget.unit_price) * serverTarget.quantity).toFixed(2),
+          }
+        : undefined
 
       if (previousCart) {
         const nextItems = previousCart.items.filter(
@@ -355,7 +401,7 @@ export function useRemoveCartItem() {
         )
       }
 
-      return { previousCart }
+      return { previousCart, removedSnapshot }
     },
     mutationFn: async (itemId: string) => {
       if (isAuthenticated) {
@@ -363,7 +409,7 @@ export function useRemoveCartItem() {
       }
       return null
     },
-    onSuccess: (updatedCart) => {
+    onSuccess: (updatedCart, _itemId, context) => {
       if (isAuthenticated) {
         if (updatedCart) {
           queryClient.setQueryData<CartResponse>(CART_QUERY_KEY, (currentCart) =>
@@ -372,6 +418,14 @@ export function useRemoveCartItem() {
         } else {
           queryClient.invalidateQueries({ queryKey: CART_QUERY_KEY })
         }
+      }
+
+      if (context?.removedSnapshot) {
+        track('remove_from_cart', {
+          currency: 'EGP',
+          value: context.removedSnapshot.total,
+          items: [context.removedSnapshot.item],
+        })
       }
     },
     onError: (_err, _itemId, context) => {

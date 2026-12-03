@@ -111,7 +111,11 @@ export function sanitizeRichTextHtml(input: string | null | undefined): string {
     return ''
   }
 
-  if (typeof window === 'undefined' || typeof DOMPurify.sanitize !== 'function') {
+  if (
+    typeof globalThis === 'undefined' ||
+    !('window' in globalThis) ||
+    typeof DOMPurify.sanitize !== 'function'
+  ) {
     const plain = richTextToPlainText(input)
     return plain ? `<p>${escapeHtml(plain)}</p>` : ''
   }

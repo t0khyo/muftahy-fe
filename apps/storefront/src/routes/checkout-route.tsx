@@ -29,6 +29,8 @@ import {
   EmptyContent,
 } from '@workspace/ui/components/empty'
 import { PaymentMethodLogo } from '../components/payment-method-logo'
+import { PageMeta } from '../components/seo/page-meta'
+import { track } from '../lib/analytics'
 import { useAuth } from '../features/auth/hooks/use-auth'
 import {
   useApplyPromoCode,
@@ -38,10 +40,21 @@ import {
 
 export function CheckoutRoute() {
   const { lang = 'en' } = useParams<{ lang: string }>()
+  const currentLang = lang === 'ar' ? 'ar' : 'en'
   const [searchParams] = useSearchParams()
   const navigate = useNavigate()
-  const { t, i18n } = useTranslation(['checkout', 'cart', 'common', 'header', 'staticPages'])
+  const { t, i18n } = useTranslation(['checkout', 'cart', 'common', 'header', 'staticPages', 'seo'])
   const isRtl = lang === 'ar' || i18n.dir() === 'rtl'
+
+  const checkoutMeta = (
+    <PageMeta
+      title={t('routes.checkout.title', { ns: 'seo' })}
+      description={t('routes.checkout.description', { ns: 'seo' })}
+      path="/checkout"
+      lang={currentLang}
+      noIndex
+    />
+  )
 
   const { isAuthenticated, user, isInitializing } = useAuth()
   const cart = useCart()
@@ -56,6 +69,25 @@ export function CheckoutRoute() {
 
   const [agreedToTerms, setAgreedToTerms] = React.useState(true)
   const [checkoutError, setCheckoutError] = React.useState<string | null>(null)
+  const didTrackBeginCheckoutRef = React.useRef(false)
+
+  React.useEffect(() => {
+    if (didTrackBeginCheckoutRef.current || !isAuthenticated || cart.isLoading || cart.items.length === 0) {
+      return
+    }
+    didTrackBeginCheckoutRef.current = true
+    track('begin_checkout', {
+      currency: 'EGP',
+      value: Math.max(0, cart.subtotal_egp - (promoDiscount ?? 0)).toFixed(2),
+      items: cart.items.map((item) => ({
+        item_id: item.product_id,
+        item_name: item.product_name,
+        item_category: item.category,
+        price: Number(item.unit_price).toFixed(2),
+        quantity: item.quantity,
+      })),
+    })
+  }, [isAuthenticated, cart.isLoading, cart.items, cart.subtotal_egp, promoDiscount])
 
   // Validate initial promo code if passed from cart route
   React.useEffect(() => {
@@ -76,6 +108,7 @@ export function CheckoutRoute() {
   if (isInitializing) {
     return (
       <main className="site-container py-12 flex justify-center items-center">
+        {checkoutMeta}
         <div className="size-8 rounded-full border-2 border-primary border-t-transparent animate-spin" />
       </main>
     )
@@ -134,6 +167,20 @@ export function CheckoutRoute() {
           : undefined,
       )
 
+      const payableValue = Math.max(0, cart.subtotal_egp - (promoDiscount ?? 0)).toFixed(2)
+      track('purchase', {
+        transaction_id: order.id,
+        currency: 'EGP',
+        value: payableValue,
+        items: cart.items.map((item) => ({
+          item_id: item.product_id,
+          item_name: item.product_name,
+          item_category: item.category,
+          price: Number(item.unit_price).toFixed(2),
+          quantity: item.quantity,
+        })),
+      })
+
       // Redirect immediately to order detail page
       navigate(`/${lang}/account/orders/${order.id}?new=true`, { replace: true })
     } catch (err: unknown) {
@@ -158,6 +205,7 @@ export function CheckoutRoute() {
 
   return (
     <main id="main" className="site-container py-8 sm:py-12">
+      {checkoutMeta}
       <div className="space-y-8 max-w-6xl mx-auto">
         {/* Navigation Breadcrumb */}
         <div className="text-start">

@@ -2,6 +2,8 @@ import i18n from 'i18next'
 import { initReactI18next } from 'react-i18next'
 import ar from './locales/ar.json'
 import en from './locales/en.json'
+import seoAr from './locales/seo-ar.json'
+import seoEn from './locales/seo-en.json'
 import type { SupportedLanguage } from './types'
 
 export const SUPPORTED_LANGUAGES = ['ar', 'en'] as const
@@ -21,8 +23,8 @@ export const fromBackendLocale = (locale?: string | null): SupportedLanguage => 
 }
 
 export const resources = {
-  ar,
-  en,
+  ar: { ...ar, seo: seoAr },
+  en: { ...en, seo: seoEn },
 } as const
 
 export const isSupportedLanguage = (lang: string): lang is SupportedLanguage => {
@@ -78,7 +80,7 @@ if (!i18n.isInitialized) {
     supportedLngs: SUPPORTED_LANGUAGES,
     defaultNS: DEFAULT_NAMESPACE,
     initImmediate: false,
-    ns: ['common', 'nav', 'header', 'footer', 'search', 'cart', 'products', 'design', 'home', 'detail', 'auth', 'account', 'admin', 'notFound', 'staticPages'],
+    ns: ['common', 'nav', 'header', 'footer', 'search', 'cart', 'products', 'design', 'home', 'detail', 'auth', 'account', 'admin', 'notFound', 'staticPages', 'seo'],
     interpolation: {
       escapeValue: false,
     },

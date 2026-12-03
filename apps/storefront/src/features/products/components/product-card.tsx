@@ -24,6 +24,7 @@ export interface ProductCardProps {
 export function ProductCard({
   product,
   locale,
+  priority = false,
   className,
   onAddToCart,
 }: ProductCardProps) {
@@ -99,7 +100,8 @@ export function ProductCard({
               src={coverImageUrl}
               alt={product.name}
               className="size-full object-cover"
-              loading="lazy"
+              loading={priority ? 'eager' : 'lazy'}
+              decoding="async"
               onError={() => coverImageUrl && setFailedUrl(coverImageUrl)}
             />
           ) : (

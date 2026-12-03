@@ -150,6 +150,7 @@ export function HeroSection({ config, className = '' }: HeroSectionProps) {
               alt={t('hero.visualAlt', { ns: 'home' })}
               width={1024}
               height={571}
+              fetchPriority="high"
               className="w-full h-auto block object-cover"
             />
           </div>

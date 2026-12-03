@@ -10,7 +10,8 @@ import { useAuth } from '../features/auth/hooks/use-auth'
 import { LanguageSwitcher } from '../components/language-switcher'
 import { CatchAllRedirect } from './catch-all-redirect'
 import { NotFoundRoute } from '../routes/not-found-route'
-import { router } from './router'
+import { matchStorefrontRoute } from '../seo/routes'
+import { createStorefrontRoutes, router } from './router'
 
 function LocationDisplay() {
   const location = useLocation()
@@ -194,5 +195,31 @@ describe('Storefront routing fallback & 404', () => {
         'contact',
       ]),
     )
+  })
+
+  it('omits /:lang/design when isDev=false, includes it when isDev=true, and matches seo route matcher', () => {
+    const prodRoutes = createStorefrontRoutes(false)
+    const prodLangRoute = prodRoutes.find((r) => r.path === '/:lang')
+    const prodChildPaths = (prodLangRoute?.children ?? [])
+      .map((c) => c.path)
+      .filter((p): p is string => Boolean(p))
+
+    expect(prodChildPaths).not.toContain('design')
+    expect(matchStorefrontRoute('/en/design', { isDev: false })?.matched).toBe(false)
+
+    const devRoutes = createStorefrontRoutes(true)
+    const devLangRoute = devRoutes.find((r) => r.path === '/:lang')
+    const devChildPaths = (devLangRoute?.children ?? []).map((c) => c.path).filter(Boolean)
+
+    expect(devChildPaths).toContain('design')
+    expect(matchStorefrontRoute('/en/design', { isDev: true })?.matched).toBe(true)
+
+    for (const childPath of prodChildPaths) {
+      if (childPath === '*') continue
+      const concrete = childPath
+        .replace(':slug', 'windows-11-pro')
+        .replace(':id', '00000000-0000-4000-8000-000000000001')
+      expect(matchStorefrontRoute(`/ar/${concrete}`, { isDev: false })?.matched).toBe(true)
+    }
   })
 })

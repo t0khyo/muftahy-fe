@@ -8,11 +8,11 @@ import { Breadcrumbs } from '../../../components/breadcrumbs'
 import { PaymentMethodLogo } from '../../../components/payment-method-logo'
 import { JsonLd } from '../../../components/seo/json-ld'
 import { PageMeta } from '../../../components/seo/page-meta'
+import { resolveSiteUrl } from '../../../components/seo/site-url'
 import {
   buildBreadcrumbListJsonLd,
   buildOrganizationJsonLd,
-  resolveSiteUrl,
-} from '../../../components/seo/structured-data'
+} from '../../../seo/structured-data'
 import { usePublicSettings } from '../../settings/hooks/use-public-settings'
 import { ABOUT_CONTENT } from '../content/about'
 import type { AboutPillar, StaticPageSlug } from '../types'

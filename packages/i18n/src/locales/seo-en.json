@@ -1,0 +1,93 @@
+{
+  "siteName": "Muftahy",
+  "routes": {
+    "home": {
+      "title": "Muftahy | Digital Keys, Software Licenses & Subscriptions",
+      "description": "The digital marketplace for genuine software licenses, digital keys, and subscriptions in Egypt."
+    },
+    "products": {
+      "title": "Digital Keys, Software Licenses & Subscriptions | Muftahy",
+      "description": "Browse genuine Windows, Office, security software, game codes, and digital subscriptions priced in EGP for customers in Egypt.",
+      "categoryTitle": "{{category}} Digital Keys & Licenses | Muftahy",
+      "categoryDescription": "Shop genuine {{category}} digital keys, software licenses, and subscriptions in Egypt priced in EGP with fast delivery."
+    },
+    "productDetail": {
+      "title": "{{product}} | Muftahy",
+      "description": "Buy {{product}} in Egypt priced in EGP on Muftahy with fast digital key delivery and activation support.",
+      "fallbackTitle": "Product Details | Muftahy",
+      "fallbackDescription": "View genuine digital key pricing in EGP, platform compatibility, and delivery details on Muftahy."
+    },
+    "category": {
+      "title": "{{category}} | Muftahy",
+      "description": "Explore genuine {{category}} digital keys, software licenses, and subscriptions in Egypt priced in EGP on Muftahy.",
+      "fallbackTitle": "Category | Muftahy",
+      "fallbackDescription": "Browse genuine digital keys and software licenses by category in Egypt on Muftahy."
+    },
+    "terms": {
+      "title": "Terms of Service | Muftahy",
+      "description": "Terms of Service for Muftahy covering genuine digital keys, software licenses, Vodafone Cash and InstaPay payment verification, refunds, and Egyptian governing law."
+    },
+    "privacy": {
+      "title": "Privacy Policy | Muftahy",
+      "description": "Learn how Muftahy collects, protects, and uses your account, order, transfer receipt, and support ticket data in Egypt."
+    },
+    "refundPolicy": {
+      "title": "Refund & Key Replacement Policy | Muftahy",
+      "description": "Clear refund and replacement rules for digital keys on Muftahy: pre-confirmation cancellation, defective key guarantee, and Vodafone Cash / InstaPay refund timelines."
+    },
+    "deliveryPolicy": {
+      "title": "Digital Delivery & Payment Policy | Muftahy",
+      "description": "How Muftahy delivers digital keys: Vodafone Cash and InstaPay receipt verification, inventory allocation, Account -> Keys reveal & copy, and pre-orders."
+    },
+    "about": {
+      "title": "About Muftahy | Genuine Digital Keys & Licenses in Egypt",
+      "description": "Muftahy is a digital marketplace in Egypt for genuine software licenses, activation keys, and subscriptions with Vodafone Cash and InstaPay."
+    },
+    "contact": {
+      "title": "Contact & Support | Muftahy",
+      "description": "Reach Muftahy support in Egypt for software activation, Vodafone Cash and InstaPay transfer checks, and key replacement requests."
+    },
+    "search": {
+      "title": "Search Products | Muftahy",
+      "description": "Search digital keys, software licenses, and subscriptions on Muftahy.",
+      "queryTitle": "Search: {{query}} | Muftahy"
+    },
+    "cart": {
+      "title": "Shopping Cart | Muftahy",
+      "description": "Review items in your Muftahy shopping cart before checkout."
+    },
+    "checkout": {
+      "title": "Checkout | Muftahy",
+      "description": "Complete your Muftahy order in EGP and submit your transfer details."
+    },
+    "design": {
+      "title": "Design System | Muftahy",
+      "description": "Internal UI tokens and component preview for Muftahy storefront."
+    },
+    "login": {
+      "title": "Sign In | Muftahy",
+      "description": "Sign in to your Muftahy account to access your orders and digital keys."
+    },
+    "register": {
+      "title": "Create Account | Muftahy",
+      "description": "Create a Muftahy account to purchase and manage your digital keys."
+    },
+    "forgotPassword": {
+      "title": "Reset Password | Muftahy",
+      "description": "Recover access to your Muftahy account password."
+    },
+    "account": {
+      "title": "My Account | Muftahy",
+      "description": "Manage your Muftahy profile, orders, digital keys, and support tickets."
+    },
+    "notFound": {
+      "title": "Page Not Found | Muftahy",
+      "description": "The page you requested could not be found on Muftahy."
+    }
+  },
+  "schema": {
+    "homeBreadcrumb": "Home",
+    "productsBreadcrumb": "Products",
+    "organizationDescription": "Digital marketplace in Egypt for genuine software licenses, digital keys, and subscriptions priced in EGP with Vodafone Cash and InstaPay."
+  }
+}

@@ -12,6 +12,12 @@
       "light": "Light",
       "dark": "Dark",
       "system": "System"
+    },
+    "analyticsConsent": {
+      "title": "Analytics preference",
+      "description": "Help improve Muftahy by allowing anonymous page and shopping analytics.",
+      "accept": "Allow",
+      "decline": "Decline"
     }
   },
   "breadcrumb": {

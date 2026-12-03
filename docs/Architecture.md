@@ -47,10 +47,13 @@ If a rule needs bending, write an ADR in `docs/decisions/` first.
 src/
   app/          entry, providers (Query, i18n, theme), router setup, root layout
   routes/       one thin module per URL; wires a route to a feature component
+  seo/          plain TypeScript SEO route matcher, head meta specs, JSON-LD builders, and serializers (no React/DOM imports; shared with Cloudflare Worker)
   features/     one folder per business capability
   components/   app-wide pieces shared across features
   lib/          app-only helpers
 ```
+
+Storefront deployments also include `apps/storefront/worker/` for Cloudflare Worker edge metadata injection and dynamic `sitemap.xml` generation over the shared `src/seo/` core.
 
 ### Features
 
@@ -129,7 +132,7 @@ A new global store needs explicit approval.
 
 - Purchased codes are shown behind an explicit **reveal and copy** pattern, never in plain text by default.
 - Never log keys, codes, tokens, or personal data.
-- No secrets in source. Environment values use Vite mode-specific files (`.env.development`, `.env.staging`, `.env.production` — gitignored locally or injected via CI/Cloudflare build variables), with committed `*.example` templates per app listing the variable names only.
+- No secrets in source. Environment values use Vite mode-specific files (`.env.development`, `.env.staging`, `.env.production`, gitignored locally or injected via CI/Cloudflare build variables), with committed `*.example` templates per app listing the variable names only.
 - The admin app handles higher-risk actions (inventory, refunds, user data). Keep its code and routes clearly separated from the storefront.
 
 ## 10. Testing strategy

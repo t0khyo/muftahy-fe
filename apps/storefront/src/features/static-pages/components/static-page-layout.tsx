@@ -15,10 +15,8 @@ import { cn } from '@workspace/ui/lib/utils'
 import { Breadcrumbs } from '../../../components/breadcrumbs'
 import { JsonLd } from '../../../components/seo/json-ld'
 import { PageMeta } from '../../../components/seo/page-meta'
-import {
-  buildBreadcrumbListJsonLd,
-  resolveSiteUrl,
-} from '../../../components/seo/structured-data'
+import { resolveSiteUrl } from '../../../components/seo/site-url'
+import { buildBreadcrumbListJsonLd } from '../../../seo/structured-data'
 import type { StaticPageSlug } from '../types'
 
 export interface StaticPageTocItem {

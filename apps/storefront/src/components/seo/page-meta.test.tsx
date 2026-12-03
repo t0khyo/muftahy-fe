@@ -7,7 +7,7 @@ import {
   buildBreadcrumbListJsonLd,
   buildContactPageJsonLd,
   buildOrganizationJsonLd,
-} from './structured-data'
+} from '../../seo/structured-data'
 
 describe('SEO PageMeta & JSON-LD components', () => {
   afterEach(() => {
@@ -161,5 +161,45 @@ describe('SEO PageMeta & JSON-LD components', () => {
     expect(parsedOrg.name).toBe('مفتاحي')
     expect(parsedOrg.sameAs).toBeUndefined()
     expect(parsedOrg.contactPoint).toBeUndefined()
+  })
+
+  it('clears edge-injected data-edge-meta tags on commit and defaults og:image to /og-default.jpg', async () => {
+    const staleMeta = document.createElement('meta')
+    staleMeta.setAttribute('name', 'description')
+    staleMeta.setAttribute('content', 'Stale edge description')
+    staleMeta.setAttribute('data-edge-meta', 'meta')
+    document.head.appendChild(staleMeta)
+
+    const staleLd = document.createElement('script')
+    staleLd.setAttribute('type', 'application/ld+json')
+    staleLd.setAttribute('data-edge-meta', 'jsonld')
+    staleLd.textContent = '{"@type":"Organization"}'
+    document.head.appendChild(staleLd)
+
+    render(
+      <>
+        <PageMeta
+          title="About Muftahy"
+          description="About digital keys in Egypt."
+          path="/about"
+          lang="en"
+        />
+        <JsonLd data={{ '@context': 'https://schema.org', '@type': 'Organization', name: 'Muftahy' }} />
+      </>,
+    )
+
+    await waitFor(() => {
+      expect(document.head.querySelector('[data-edge-meta="meta"]')).toBeNull()
+      expect(document.head.querySelector('[data-edge-meta="jsonld"]')).toBeNull()
+    })
+
+    expect(document.querySelector('meta[property="og:image"]')).toHaveAttribute(
+      'content',
+      `${window.location.origin}/og-default.jpg`,
+    )
+    expect(document.querySelector('meta[name="twitter:card"]')).toHaveAttribute(
+      'content',
+      'summary_large_image',
+    )
   })
 })

@@ -1,0 +1,20 @@
+# Muftahy (مفتاحي)
+
+> Bilingual (Arabic RTL and English LTR) digital marketplace in Egypt for genuine software licenses, digital activation keys, game codes, and subscriptions priced in Egyptian Pounds (EGP), with local payment verification via Vodafone Cash and InstaPay and key reveal/copy inside Account -> Keys.
+
+## Storefront Entry Points
+
+- [Storefront Home (Arabic, Primary)](https://muftahy.com/ar): Genuine software licenses, digital keys, and subscriptions in Egypt priced in EGP.
+- [Storefront Home (English)](https://muftahy.com/en): English catalog and digital key marketplace for customers in Egypt.
+- [All Products (Arabic)](https://muftahy.com/ar/products): Browse Windows, Office, security software, game codes, and digital subscriptions in EGP.
+- [All Products (English)](https://muftahy.com/en/products): Full product catalog with category filtering and compatibility details.
+
+## Trust & Marketplace Policies
+
+- [About Muftahy (Arabic)](https://muftahy.com/ar/about): Marketplace overview, genuine license policy, local EGP payments, and support.
+- [About Muftahy (English)](https://muftahy.com/en/about): How Muftahy verifies payments and delivers digital keys cleanly.
+- [Digital Delivery & Payment Policy (English)](https://muftahy.com/en/delivery-policy): Vodafone Cash and InstaPay receipt verification, inventory allocation, Account -> Keys reveal/copy, and pre-orders.
+- [Refund & Key Replacement Policy (English)](https://muftahy.com/en/refund-policy): Pre-confirmation cancellation, defective key replacement guarantee, and EGP refund timelines.
+- [Contact & Support (English)](https://muftahy.com/en/contact): Customer support via WhatsApp, email, and order-linked support tickets.
+- [Terms of Service (English)](https://muftahy.com/en/terms): Governing marketplace terms under Egyptian law.
+- [Privacy Policy (English)](https://muftahy.com/en/privacy): Customer account, receipt, and order data protection practices.

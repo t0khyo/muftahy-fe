@@ -13,6 +13,7 @@ import {
 } from 'lucide-react'
 import { formatMoney } from '@workspace/domain/formatters/money'
 import { Button } from '@workspace/ui/components/button'
+import { PageMeta } from '../components/seo/page-meta'
 import { Input } from '@workspace/ui/components/input'
 import { Card } from '@workspace/ui/components/card'
 import { Separator } from '@workspace/ui/components/separator'
@@ -36,7 +37,8 @@ import {
 
 export function CartRoute() {
   const { lang = 'en' } = useParams<{ lang: string }>()
-  const { t, i18n } = useTranslation(['cart', 'header', 'common'])
+  const currentLang = lang === 'ar' ? 'ar' : 'en'
+  const { t, i18n } = useTranslation(['cart', 'header', 'common', 'seo'])
   const isRtl = lang === 'ar' || i18n.dir() === 'rtl'
 
   const cart = useCart()
@@ -136,6 +138,13 @@ export function CartRoute() {
 
   return (
     <main id="main" className="site-container py-8 sm:py-12">
+      <PageMeta
+        title={t('routes.cart.title', { ns: 'seo' })}
+        description={t('routes.cart.description', { ns: 'seo' })}
+        path="/cart"
+        lang={currentLang}
+        noIndex
+      />
       <div className="space-y-8">
         {/* Page Header */}
         <div className="space-y-2 text-start">

@@ -1,5 +1,14 @@
 import * as React from 'react'
 import { useTranslation } from 'react-i18next'
+import { JsonLd } from '../../../components/seo/json-ld'
+import { PageMeta } from '../../../components/seo/page-meta'
+import { resolveSiteUrl } from '../../../components/seo/site-url'
+import { usePublicSettings } from '../../settings/hooks/use-public-settings'
+import {
+  buildFaqPageJsonLd,
+  buildOrganizationJsonLd,
+  buildWebSiteJsonLd,
+} from '../../../seo/structured-data'
 import {
   DEFAULT_HOME_CONFIG,
   type HomeConfig,
@@ -28,7 +37,22 @@ export function HomePage({
   config = DEFAULT_HOME_CONFIG,
   renderProductRail = (props) => <ProductRail {...props} />,
 }: HomePageProps) {
-  const { t } = useTranslation(['home', 'common'])
+  const { t, i18n } = useTranslation(['home', 'common', 'seo'])
+  const { data: settings } = usePublicSettings()
+  const currentLang = i18n.language === 'ar' ? 'ar' : 'en'
+  const siteUrl = resolveSiteUrl()
+  const faqSection = config.sections.find(
+    (section): section is Extract<typeof section, { type: 'faq' }> =>
+      section.type === 'faq' && section.enabled,
+  )
+  const faqJsonLd = faqSection
+    ? buildFaqPageJsonLd(
+        faqSection.items.map((item) => ({
+          question: t(`faq.${item.questionKey}`, { ns: 'home', defaultValue: '' }),
+          answer: t(`faq.${item.answerKey}`, { ns: 'home', defaultValue: '' }),
+        })),
+      )
+    : null
 
   // Filter only enabled sections from configuration
   const enabledSections = React.useMemo(
@@ -38,12 +62,21 @@ export function HomePage({
 
   return (
     <div className="w-full">
-      {/* React 19 Native Head Metadata */}
-      <title>{t('seo.title', { ns: 'home' })}</title>
-      <meta
-        name="description"
-        content={t('seo.description', { ns: 'home' })}
+      <PageMeta
+        title={t('routes.home.title', { ns: 'seo' })}
+        description={t('routes.home.description', { ns: 'seo' })}
+        path=""
+        lang={currentLang}
       />
+      <JsonLd
+        data={buildOrganizationJsonLd({
+          siteUrl,
+          lang: currentLang,
+          settings,
+        })}
+      />
+      <JsonLd data={buildWebSiteJsonLd({ siteUrl, lang: currentLang })} />
+      {faqJsonLd ? <JsonLd data={faqJsonLd} /> : null}
 
       {/* Render sections in exact config order with alternating background and secondary bands */}
       {enabledSections.map((section, index) => {

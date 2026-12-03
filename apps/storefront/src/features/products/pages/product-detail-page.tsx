@@ -1,6 +1,17 @@
 import * as React from 'react'
 import { useParams } from 'react-router'
 import { useTranslation } from 'react-i18next'
+import { getApiBaseUrl } from '@workspace/api/factory'
+import type { SupportedLanguage } from '@workspace/i18n/types'
+import { JsonLd } from '../../../components/seo/json-ld'
+import { PageMeta } from '../../../components/seo/page-meta'
+import { resolveSiteUrl } from '../../../components/seo/site-url'
+import { track } from '../../../lib/analytics'
+import { pickLocalizedEntityText, resolveProductSeo } from '../../../seo/meta'
+import {
+  buildBreadcrumbListJsonLd,
+  buildProductJsonLd,
+} from '../../../seo/structured-data'
 import { useCart, useAddToCart } from '../../cart/hooks/use-cart'
 import { useProduct } from '../hooks/use-products'
 import { resolveProductImage, getProductMainImageUrl } from '../utils/asset-resolver'
@@ -16,10 +27,36 @@ import { DetailError } from '../components/detail/detail-error'
 
 export function ProductDetailPage() {
   const { lang = 'ar', slug, id } = useParams<{ lang: string; slug?: string; id?: string }>()
+  const currentLang: SupportedLanguage = lang === 'en' ? 'en' : 'ar'
   const productIdentifier = slug || id || ''
-  const { t } = useTranslation(['detail', 'common'])
+  const { t } = useTranslation(['detail', 'common', 'seo'])
+  const siteUrl = resolveSiteUrl()
+  const apiBaseUrl = getApiBaseUrl()
 
   const { data: product, isLoading, isError, refetch } = useProduct(productIdentifier)
+  const lastTrackedProductRef = React.useRef<string>('')
+
+  React.useEffect(() => {
+    if (!product) return
+    const key = `${currentLang}:${product.id}`
+    if (lastTrackedProductRef.current === key) return
+    lastTrackedProductRef.current = key
+
+    const unitPrice = Number(product.effective_price).toFixed(2)
+    track('view_item', {
+      currency: 'EGP',
+      value: unitPrice,
+      items: [
+        {
+          item_id: product.id,
+          item_name: product.name,
+          item_category: product.category?.slug,
+          price: unitPrice,
+          quantity: 1,
+        },
+      ],
+    })
+  }, [product, currentLang])
   const cart = useCart()
   const { mutate: addToCart } = useAddToCart()
 
@@ -109,20 +146,101 @@ export function ProductDetailPage() {
     }
   }, [product])
 
+  const canonicalSlug = product?.slug || productIdentifier
+  const canonicalSubPath = canonicalSlug ? `/products/${encodeURIComponent(canonicalSlug)}` : '/products'
+
   if (isLoading) {
-    return <DetailSkeleton />
+    return (
+      <>
+        <PageMeta
+          title={t('routes.productDetail.fallbackTitle', { ns: 'seo' })}
+          description={t('routes.productDetail.fallbackDescription', { ns: 'seo' })}
+          path={canonicalSubPath}
+          lang={currentLang}
+        />
+        <DetailSkeleton />
+      </>
+    )
   }
 
   if (isError) {
-    return <DetailError onRetry={() => refetch()} />
+    return (
+      <>
+        <PageMeta
+          title={t('routes.productDetail.fallbackTitle', { ns: 'seo' })}
+          description={t('routes.productDetail.fallbackDescription', { ns: 'seo' })}
+          path={canonicalSubPath}
+          lang={currentLang}
+          noIndex
+        />
+        <DetailError onRetry={() => refetch()} />
+      </>
+    )
   }
 
   if (!product) {
-    return <DetailNotFound lang={lang} />
+    return (
+      <>
+        <PageMeta
+          title={t('routes.productDetail.fallbackTitle', { ns: 'seo' })}
+          description={t('routes.productDetail.fallbackDescription', { ns: 'seo' })}
+          path={canonicalSubPath}
+          lang={currentLang}
+          noIndex
+        />
+        <DetailNotFound lang={lang} />
+      </>
+    )
   }
+
+  const productSeo = resolveProductSeo({
+    product,
+    lang: currentLang,
+    siteUrl,
+    apiBaseUrl,
+  })
+
+  const categoryName = product.category
+    ? pickLocalizedEntityText(currentLang, {
+        defaultText: product.category.name,
+        enText: product.category.name_en,
+        arText: product.category.name_ar,
+      })
+    : ''
+
+  const breadcrumbSchemaItems = [
+    { name: t('schema.homeBreadcrumb', { ns: 'seo' }), path: `/${currentLang}` },
+    { name: t('schema.productsBreadcrumb', { ns: 'seo' }), path: `/${currentLang}/products` },
+    ...(product.category?.slug && categoryName
+      ? [
+          {
+            name: categoryName,
+            path: `/${currentLang}/categories/${encodeURIComponent(product.category.slug)}`,
+          },
+        ]
+      : []),
+    { name: productSeo.localizedName, path: `/${currentLang}${canonicalSubPath}` },
+  ]
 
   return (
     <div className="site-container py-8 sm:py-10">
+      <PageMeta
+        title={productSeo.title}
+        description={productSeo.description}
+        path={canonicalSubPath}
+        lang={currentLang}
+        ogType="product"
+        ogImage={productSeo.ogImage}
+      />
+      <JsonLd data={buildBreadcrumbListJsonLd(breadcrumbSchemaItems, siteUrl)} />
+      <JsonLd
+        data={buildProductJsonLd({
+          product,
+          lang: currentLang,
+          siteUrl,
+          apiBaseUrl,
+        })}
+      />
       <div aria-live="polite" aria-atomic="true" className="sr-only">
         {liveAnnouncement}
       </div>

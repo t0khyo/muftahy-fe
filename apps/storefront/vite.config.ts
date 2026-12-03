@@ -29,6 +29,28 @@ export default defineConfig(({ command, mode }) => {
 
   return {
     plugins: [react(), tailwindcss()],
+    build: {
+      rolldownOptions: {
+        output: {
+          codeSplitting: {
+            groups: [
+              {
+                name: 'react-vendor',
+                test: /node_modules[\\/](react|react-dom|react-router|scheduler)[\\/]/,
+              },
+              {
+                name: 'i18n-vendor',
+                test: /node_modules[\\/](i18next|react-i18next)[\\/]/,
+              },
+              {
+                name: 'query-vendor',
+                test: /node_modules[\\/]@tanstack[\\/]react-query[\\/]/,
+              },
+            ],
+          },
+        },
+      },
+    },
     server: {
       port: 5173,
     },

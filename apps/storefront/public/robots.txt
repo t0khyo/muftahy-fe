@@ -1,0 +1,21 @@
+User-agent: *
+Allow: /
+
+Disallow: /ar/cart
+Disallow: /en/cart
+Disallow: /ar/checkout
+Disallow: /en/checkout
+Disallow: /ar/search
+Disallow: /en/search
+Disallow: /ar/account
+Disallow: /en/account
+Disallow: /ar/login
+Disallow: /en/login
+Disallow: /ar/register
+Disallow: /en/register
+Disallow: /ar/forgot-password
+Disallow: /en/forgot-password
+Disallow: /ar/design
+Disallow: /en/design
+
+Sitemap: https://muftahy.com/sitemap.xml
