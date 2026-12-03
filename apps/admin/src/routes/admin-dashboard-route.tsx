@@ -477,7 +477,7 @@ export function AdminDashboardRoute() {
                       </span>
                     </TableCell>
                     <TableCell className="px-3 py-3.5 font-mono text-xs text-start text-muted-foreground">
-                      {log.ip_address || '—'}
+                      {log.ip_address || '-'}
                     </TableCell>
                     <TableCell className="ps-3 pe-4 py-3.5 text-xs text-end text-muted-foreground font-mono tabular-nums">
                       {formatDate(log.created_at, {

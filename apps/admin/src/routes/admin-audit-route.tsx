@@ -571,7 +571,7 @@ export function AdminAuditRoute() {
                           </Badge>
                         </TableCell>
                         <TableCell className="px-3 py-3.5 font-mono text-xs text-start text-muted-foreground">
-                          {log.ip_address || '—'}
+                          {log.ip_address || '-'}
                         </TableCell>
                         <TableCell className="px-3 py-3.5 text-xs text-end text-muted-foreground font-mono tabular-nums">
                           {formatDate(log.created_at, {
@@ -637,7 +637,7 @@ export function AdminAuditRoute() {
               </DialogTitle>
             </div>
             <DialogDescription>
-              {selectedLog?.action} — {selectedLog?.target_type}{' '}
+              {selectedLog?.action} - {selectedLog?.target_type}{' '}
               {selectedLog?.target_id ? `(${selectedLog.target_id})` : ''}
             </DialogDescription>
           </DialogHeader>
@@ -655,7 +655,7 @@ export function AdminAuditRoute() {
                   <span className="text-muted-foreground block text-[11px]">
                     {t('admin:audit.ipAddress', 'IP')}:
                   </span>{' '}
-                  <span className="font-mono font-medium">{selectedLog.ip_address || '—'}</span>
+                  <span className="font-mono font-medium">{selectedLog.ip_address || '-'}</span>
                 </div>
                 <div>
                   <span className="text-muted-foreground block text-[11px]">

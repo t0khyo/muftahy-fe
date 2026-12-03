@@ -140,7 +140,7 @@ export function DesignPage() {
         <div className="space-y-4 rounded-xl border border-border bg-card p-6 text-card-foreground">
           <div>
             <span className="text-small text-muted-foreground block">
-              h1 — 64px (4rem)
+              h1 - 64px (4rem)
             </span>
             <h1 className="font-heading text-h1 font-bold tracking-tight">
               {isAr
@@ -150,7 +150,7 @@ export function DesignPage() {
           </div>
           <div>
             <span className="text-small text-muted-foreground block">
-              h2 — 48px (3rem)
+              h2 - 48px (3rem)
             </span>
             <h2 className="font-heading text-h2 font-bold">
               {isAr
@@ -160,7 +160,7 @@ export function DesignPage() {
           </div>
           <div>
             <span className="text-small text-muted-foreground block">
-              h3 — 40px (2.5rem)
+              h3 - 40px (2.5rem)
             </span>
             <h3 className="font-heading text-h3 font-semibold">
               {isAr
@@ -170,7 +170,7 @@ export function DesignPage() {
           </div>
           <div>
             <span className="text-small text-muted-foreground block">
-              h4 — 32px (2rem)
+              h4 - 32px (2rem)
             </span>
             <h4 className="font-heading text-h4 font-semibold">
               {isAr
@@ -180,7 +180,7 @@ export function DesignPage() {
           </div>
           <div>
             <span className="text-small text-muted-foreground block">
-              h5 — 24px (1.5rem)
+              h5 - 24px (1.5rem)
             </span>
             <h5 className="font-heading text-h5 font-medium">
               {isAr
@@ -190,7 +190,7 @@ export function DesignPage() {
           </div>
           <div>
             <span className="text-small text-muted-foreground block">
-              h6 — 20px (1.25rem)
+              h6 - 20px (1.25rem)
             </span>
             <h6 className="font-heading text-h6 font-medium">
               {isAr
@@ -200,7 +200,7 @@ export function DesignPage() {
           </div>
           <div>
             <span className="text-small text-muted-foreground block">
-              p — 16px (1rem)
+              p - 16px (1rem)
             </span>
             <p className="text-p text-foreground">
               {isAr
@@ -210,7 +210,7 @@ export function DesignPage() {
           </div>
           <div>
             <span className="text-small text-muted-foreground block">
-              small — 12px (0.75rem)
+              small - 12px (0.75rem)
             </span>
             <small className="text-small text-muted-foreground block">
               {isAr
@@ -220,7 +220,7 @@ export function DesignPage() {
           </div>
           <div>
             <span className="text-small text-muted-foreground block">
-              xs — 10px (0.625rem)
+              xs - 10px (0.625rem)
             </span>
             <span className="xs text-xs text-muted-foreground block">
               {isAr

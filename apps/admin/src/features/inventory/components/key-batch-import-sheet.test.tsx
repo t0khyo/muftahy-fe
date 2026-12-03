@@ -177,7 +177,7 @@ describe('KeyBatchImportSheet', () => {
     )
 
     expect(
-      await screen.findByText(/2 preorders are waiting — newly imported keys will auto-fulfill oldest orders first/i)
+      await screen.findByText(/2 preorders are waiting\. Newly imported keys will auto-fulfill oldest orders first/i)
     ).toBeInTheDocument()
   })
 })

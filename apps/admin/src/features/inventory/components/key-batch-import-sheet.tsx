@@ -333,7 +333,7 @@ function KeyBatchImportForm({
                 {t('admin:inventoryModule.waitingPreordersNotice', {
                   count: pendingPreordersCount,
                   defaultValue:
-                    '{{count}} preorders are waiting — newly imported keys will auto-fulfill oldest orders first.',
+                    '{{count}} preorders are waiting. Newly imported keys will auto-fulfill oldest orders first.',
                 })}
               </AlertDescription>
             </Alert>
@@ -382,7 +382,7 @@ function KeyBatchImportForm({
               <div className="mt-1 font-mono text-lg font-bold text-success tabular-nums truncate">
                 {unitCostUsd !== null
                   ? formatMoney(unitCostUsd, { currency: 'USD', locale: lang })
-                  : '—'}
+                  : '-'}
               </div>
             </div>
           </div>

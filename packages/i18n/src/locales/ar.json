@@ -1088,8 +1088,8 @@
       "terminalStatusNotice": "المفتاح في حالة نهائية ({{status}}) ولا يمكن تعديل حالته.",
       "preorderDemandTitle": "الطلبات المسبقة المعلقة",
       "preorderDemandDesc": "هذه المنتجات لديها طلبات معتمدة تنتظر مفاتيح.",
-      "waitingPreordersNotice_one": "{{count}} طلب مسبق بانتظار — المفاتيح المستوردة ستُسند تلقائياً للطلبات الأقدم أولاً.",
-      "waitingPreordersNotice_other": "{{count}} طلبات مسبقة بانتظار — المفاتيح المستوردة ستُسند تلقائياً للطلبات الأقدم أولاً."
+      "waitingPreordersNotice_one": "{{count}} طلب مسبق بانتظار. المفاتيح المستوردة ستُسند تلقائياً للطلبات الأقدم أولاً.",
+      "waitingPreordersNotice_other": "{{count}} طلبات مسبقة بانتظار. المفاتيح المستوردة ستُسند تلقائياً للطلبات الأقدم أولاً."
     },
     "ticketsModule": {
       "resolveTicket": "حل التذكرة",

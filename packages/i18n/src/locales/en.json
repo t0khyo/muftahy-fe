@@ -382,7 +382,7 @@
     },
     "hero": {
       "title": "All your digital products at fair prices.",
-      "subtitle": "Original software licenses, digital keys, and subscriptions — delivered fast with activation support.",
+      "subtitle": "Original software licenses, digital keys, and subscriptions, delivered fast with activation support.",
       "primaryCta": "Browse Products",
       "secondaryCta": "Learn How It Works",
       "visualAlt": "Save up to 70% on genuine Windows 11 Home, Windows 11 Professional, and Office Professional Plus licenses with Muftahy",
@@ -1084,8 +1084,8 @@
       "terminalStatusNotice": "This key is in a terminal state ({{status}}) and cannot be modified.",
       "preorderDemandTitle": "Preorder Backlog",
       "preorderDemandDesc": "These products have approved orders waiting for keys.",
-      "waitingPreordersNotice_one": "{{count}} preorder is waiting — newly imported keys will auto-fulfill oldest orders first.",
-      "waitingPreordersNotice_other": "{{count}} preorders are waiting — newly imported keys will auto-fulfill oldest orders first."
+      "waitingPreordersNotice_one": "{{count}} preorder is waiting. Newly imported keys will auto-fulfill oldest orders first.",
+      "waitingPreordersNotice_other": "{{count}} preorders are waiting. Newly imported keys will auto-fulfill oldest orders first."
     },
     "ticketsModule": {
       "resolveTicket": "Resolve Ticket",

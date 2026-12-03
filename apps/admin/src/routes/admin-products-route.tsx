@@ -668,7 +668,7 @@ export function AdminProductsRoute() {
                         <TableCell className="px-3 py-3 text-start">
                           <div className="flex flex-wrap gap-1.5 items-center">
                             <span className="text-xs text-foreground font-medium">
-                              {product.category?.name || '—'}
+                              {product.category?.name || '-'}
                             </span>
                             {product.variant && (
                               <Badge
