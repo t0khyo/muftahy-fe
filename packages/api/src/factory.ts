@@ -70,10 +70,26 @@ function normalizeApiUrl(rawUrl: string): string {
   return `${trimmed}/api/v1`
 }
 
+function isProductionBuild(): boolean {
+  try {
+    if (typeof import.meta !== 'undefined' && import.meta.env) {
+      const prod = import.meta.env.PROD as unknown
+      return (prod === true || prod === 'true') && import.meta.env.MODE !== 'test'
+    }
+  } catch {
+    // ignore
+  }
+  return false
+}
+
 function getApiBaseUrl(): string {
   const rawUrl = getEnvApiUrl()
   if (rawUrl) {
     return normalizeApiUrl(rawUrl)
+  }
+
+  if (isProductionBuild()) {
+    return '/api/v1'
   }
 
   return 'http://localhost:8000/api/v1'

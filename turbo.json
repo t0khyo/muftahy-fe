@@ -4,7 +4,13 @@
   "tasks": {
     "build": {
       "dependsOn": ["^build"],
-      "env": ["VITE_API_URL", "VITE_GOOGLE_CLIENT_ID", "VITE_STOREFRONT_URL"],
+      "env": ["VITE_API_URL", "VITE_GOOGLE_CLIENT_ID", "VITE_SITE_URL", "VITE_STOREFRONT_URL"],
+      "inputs": ["$TURBO_DEFAULT$", ".env*"],
+      "outputs": ["dist/**"]
+    },
+    "build:staging": {
+      "dependsOn": ["^build"],
+      "env": ["VITE_API_URL", "VITE_GOOGLE_CLIENT_ID", "VITE_SITE_URL", "VITE_STOREFRONT_URL"],
       "inputs": ["$TURBO_DEFAULT$", ".env*"],
       "outputs": ["dist/**"]
     },

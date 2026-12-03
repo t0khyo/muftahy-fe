@@ -64,4 +64,33 @@ describe('ServiceRegistry rate limit handlers', () => {
     await expect(getProductService('storefront', opts).getProducts()).rejects.toThrow()
     expect(storefrontHandler).toHaveBeenCalledTimes(1)
   })
+
+  it('uses /api/v1 fallback in production when VITE_API_URL is unset and localhost in dev/test', async () => {
+    const fetchSpy = vi
+      .spyOn(globalThis, 'fetch')
+      .mockImplementation(
+        async () =>
+          new Response(JSON.stringify([]), {
+            status: 200,
+            headers: { 'Content-Type': 'application/json' },
+          }),
+      )
+
+    vi.stubEnv('VITE_API_URL', '')
+    vi.stubEnv('API_URL', '')
+    vi.stubEnv('PROD', true)
+    vi.stubEnv('MODE', 'production')
+
+    try {
+      vi.resetModules()
+      const { getProductService: getFreshProductService } = await import('./factory')
+      await getFreshProductService('storefront').getProducts()
+      expect(fetchSpy).toHaveBeenCalledWith(
+        expect.stringMatching(/^\/api\/v1\/products/),
+        expect.anything(),
+      )
+    } finally {
+      vi.unstubAllEnvs()
+    }
+  })
 })

@@ -4,6 +4,7 @@
   "private": true,
   "scripts": {
     "build": "turbo build",
+    "build:staging": "turbo build:staging",
     "dev": "turbo dev",
     "lint": "turbo lint",
     "test": "turbo test",

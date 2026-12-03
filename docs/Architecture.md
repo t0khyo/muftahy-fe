@@ -129,7 +129,7 @@ A new global store needs explicit approval.
 
 - Purchased codes are shown behind an explicit **reveal and copy** pattern, never in plain text by default.
 - Never log keys, codes, tokens, or personal data.
-- No secrets in source. Environment values come from `.env`, with a committed `.env.example` listing the names only.
+- No secrets in source. Environment values use Vite mode-specific files (`.env.development`, `.env.staging`, `.env.production` — gitignored locally or injected via CI/Cloudflare build variables), with committed `*.example` templates per app listing the variable names only.
 - The admin app handles higher-risk actions (inventory, refunds, user data). Keep its code and routes clearly separated from the storefront.
 
 ## 10. Testing strategy
