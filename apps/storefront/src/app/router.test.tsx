@@ -10,6 +10,7 @@ import { useAuth } from '../features/auth/hooks/use-auth'
 import { LanguageSwitcher } from '../components/language-switcher'
 import { CatchAllRedirect } from './catch-all-redirect'
 import { NotFoundRoute } from '../routes/not-found-route'
+import { router } from './router'
 
 function LocationDisplay() {
   const location = useLocation()
@@ -176,5 +177,22 @@ describe('Storefront routing fallback & 404', () => {
     await vi.waitFor(() => {
       expect(updateProfile).toHaveBeenCalledWith({ preferred_locale: 'ar-EG' })
     })
+  })
+
+  it('registers all Tier 1 static routes in the storefront router without falling back to NotFoundRoute', () => {
+    const langRoute = router.routes.find((r) => r.path === '/:lang')
+    expect(langRoute).toBeDefined()
+    const childPaths = (langRoute?.children ?? []).map((c) => c.path)
+
+    expect(childPaths).toEqual(
+      expect.arrayContaining([
+        'terms',
+        'privacy',
+        'refund-policy',
+        'delivery-policy',
+        'about',
+        'contact',
+      ]),
+    )
   })
 })

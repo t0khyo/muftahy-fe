@@ -40,7 +40,7 @@ export function CheckoutRoute() {
   const { lang = 'en' } = useParams<{ lang: string }>()
   const [searchParams] = useSearchParams()
   const navigate = useNavigate()
-  const { t, i18n } = useTranslation(['checkout', 'cart', 'common', 'header'])
+  const { t, i18n } = useTranslation(['checkout', 'cart', 'common', 'header', 'staticPages'])
   const isRtl = lang === 'ar' || i18n.dir() === 'rtl'
 
   const { isAuthenticated, user, isInitializing } = useAuth()
@@ -271,9 +271,39 @@ export function CheckoutRoute() {
                     className="mt-0.5"
                   />
                   <Label htmlFor="terms" className="text-xs text-muted-foreground cursor-pointer leading-relaxed">
-                    {isRtl
-                      ? 'أوافق على شروط الخدمة وسياسة الاسترجاع الخاصة بالمفاتيح والمنتجات الرقمية. يتم قفل المفتاح للطلب بعد مراجعة إيصال التحويل.'
-                      : 'I agree to the terms of service and digital key delivery policy. Inventory is allocated upon payment receipt verification.'}
+                    <span>
+                      {t('checkoutAgreementPrefix', { ns: 'staticPages' })}
+                      <Link
+                        to={`/${lang}/terms`}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        onClick={(e) => e.stopPropagation()}
+                        className="text-link underline underline-offset-4 hover:opacity-80"
+                      >
+                        {t('checkoutTermsLink', { ns: 'staticPages' })}
+                      </Link>
+                      {t('checkoutComma', { ns: 'staticPages' })}
+                      <Link
+                        to={`/${lang}/delivery-policy`}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        onClick={(e) => e.stopPropagation()}
+                        className="text-link underline underline-offset-4 hover:opacity-80"
+                      >
+                        {t('checkoutDeliveryLink', { ns: 'staticPages' })}
+                      </Link>
+                      {t('checkoutAnd', { ns: 'staticPages' })}
+                      <Link
+                        to={`/${lang}/refund-policy`}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        onClick={(e) => e.stopPropagation()}
+                        className="text-link underline underline-offset-4 hover:opacity-80"
+                      >
+                        {t('checkoutRefundLink', { ns: 'staticPages' })}
+                      </Link>
+                      {t('checkoutAgreementSuffix', { ns: 'staticPages' })}
+                    </span>
                   </Label>
                 </div>
 

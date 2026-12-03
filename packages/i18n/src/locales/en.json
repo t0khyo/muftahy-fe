@@ -80,7 +80,8 @@
     "itemRemoved": "Item removed"
   },
   "footer": {
-    "tagline": "Your trusted marketplace in Egypt for genuine digital keys, software licenses, and subscriptions.",
+    "landmarkLabel": "Site footer",
+    "tagline": "Genuine digital keys, software licenses, and subscriptions in Egypt.",
     "categories": "Categories",
     "support": "Support & Help",
     "contact": "Contact Us",
@@ -102,7 +103,13 @@
     "acceptedPayments": "Accepted payment methods",
     "vodafoneCash": "Vodafone Cash",
     "instapay": "InstaPay",
-    "emailUs": "Email Support"
+    "emailUs": "Email Support",
+    "companyAndLegal": "Company & Legal",
+    "about": "About Muftahy",
+    "terms": "Terms of Service",
+    "privacy": "Privacy Policy",
+    "refundPolicy": "Refund & Replacement Policy",
+    "deliveryPolicy": "Digital Delivery Policy"
   },
   "search": {
     "title": "Search Results",
@@ -1437,5 +1444,48 @@
         }
       }
     }
+  },
+  "staticPages": {
+    "home": "Home",
+    "lastUpdated": "Last updated: {{date}}",
+    "onThisPage": "On this page",
+    "summaryTitle": "Key points at a glance",
+    "relatedPolicies": "Related policies & company pages",
+    "needHelpTitle": "Questions about this policy?",
+    "needHelpDesc": "Our support team is available via WhatsApp, email, or your account support tickets.",
+    "contactSupport": "Contact & Support",
+    "browseProducts": "Browse products",
+    "copyEmail": "Copy email",
+    "emailCopied": "Support email copied",
+    "emailCopyFailed": "Could not copy email",
+    "copyWhatsapp": "Copy WhatsApp number",
+    "whatsappCopied": "WhatsApp number copied",
+    "whatsappCopyFailed": "Could not copy WhatsApp number",
+    "checkoutAgreementPrefix": "I agree to the ",
+    "checkoutTermsLink": "Terms of Service",
+    "checkoutComma": ", ",
+    "checkoutDeliveryLink": "Digital Delivery Policy",
+    "checkoutAnd": " and ",
+    "checkoutRefundLink": "Refund & Replacement Policy",
+    "checkoutAgreementSuffix": ". Inventory is allocated upon payment receipt verification.",
+    "whatsappTitle": "WhatsApp",
+    "whatsappDesc": "Quick help with activation, transfers, and pre-purchase questions.",
+    "whatsappAction": "Chat on WhatsApp",
+    "whatsappUnavailable": "WhatsApp support number is currently being updated. Please use email or support tickets.",
+    "emailTitle": "Email",
+    "emailDesc": "For general inquiries, billing, and privacy requests.",
+    "emailAction": "Send an Email",
+    "emailUnavailable": "Support email is currently unavailable. Please use WhatsApp or your account tickets.",
+    "ticketsTitle": "Support Tickets",
+    "ticketsDesc": "For order issues, defective keys, and replacement requests.",
+    "ticketsActionSignedIn": "Open Support Tickets",
+    "ticketsActionSignedOut": "Sign In to Open a Ticket",
+    "ticketsHint": "Order-linked tickets allow our team to inspect key delivery and replacement eligibility faster.",
+    "socialTitle": "Official Channels",
+    "socialDesc": "Follow Muftahy for product updates, promotions, and announcements.",
+    "hoursTitle": "Support Hours",
+    "responseTimeTitle": "Typical Response Times",
+    "businessInfoTitle": "Store & Contact Details",
+    "quickTopicsLabel": "Quick topics:"
   }
 }

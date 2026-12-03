@@ -21,6 +21,14 @@ import { ProfileRoute } from '../routes/profile-route'
 import { RegisterRoute } from '../routes/register-route'
 import { SearchRoute } from '../routes/search-route'
 import { RootLayout } from './root-layout'
+import {
+  AboutLazyRoute,
+  ContactLazyRoute,
+  DeliveryPolicyLazyRoute,
+  PrivacyLazyRoute,
+  RefundPolicyLazyRoute,
+  TermsLazyRoute,
+} from './static-page-routes'
 
 export const router = createBrowserRouter([
   {
@@ -62,6 +70,30 @@ export const router = createBrowserRouter([
       {
         path: 'design',
         element: <DesignRoute />,
+      },
+      {
+        path: 'terms',
+        element: <TermsLazyRoute />,
+      },
+      {
+        path: 'privacy',
+        element: <PrivacyLazyRoute />,
+      },
+      {
+        path: 'refund-policy',
+        element: <RefundPolicyLazyRoute />,
+      },
+      {
+        path: 'delivery-policy',
+        element: <DeliveryPolicyLazyRoute />,
+      },
+      {
+        path: 'about',
+        element: <AboutLazyRoute />,
+      },
+      {
+        path: 'contact',
+        element: <ContactLazyRoute />,
       },
       {
         path: 'login',

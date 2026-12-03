@@ -96,16 +96,19 @@ describe('SiteFooter Component', () => {
     expect(document.documentElement.classList.contains('light')).toBe(true)
   })
 
-  it('renders WhatsApp contact link and does NOT render call button', () => {
+  it('renders WhatsApp contact button once and does NOT render call button', () => {
     renderSiteFooter('/en/products')
+
+    expect(screen.getByRole('contentinfo', { name: 'Site footer' })).toBeInTheDocument()
 
     // Phone call button is deleted
     expect(screen.queryByRole('link', { name: /call us|اتصل بنا/i })).toBeNull()
 
-    // WhatsApp direct contact button
-    const whatsappLink = screen.getByRole('link', { name: /chat on whatsapp/i })
-    expect(whatsappLink).toBeInTheDocument()
-    expect(whatsappLink).toHaveAttribute('href', 'https://wa.me/201158172869')
+    // WhatsApp direct contact button (renders once, not duplicated in social icons)
+    const whatsappButton = screen.getByRole('button', { name: /chat on whatsapp/i })
+    expect(whatsappButton).toBeInTheDocument()
+    expect(whatsappButton).toHaveAttribute('href', 'https://wa.me/201158172869')
+    expect(screen.queryByRole('link', { name: /^whatsapp$/i })).toBeNull()
   })
 
   it('renders social media links for Instagram, Facebook and WhatsApp with @muftahy', () => {
@@ -137,11 +140,31 @@ describe('SiteFooter Component', () => {
 
     const subscriptionsLink = screen.getByRole('link', { name: /subscriptions/i })
     expect(subscriptionsLink).toHaveAttribute('href', '/en/products?category=subscriptions')
+
+    // Company & Legal + internal Contact & Activation links
+    expect(screen.getByRole('heading', { name: /company & legal/i })).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: /activation help/i })).toHaveAttribute(
+      'href',
+      '/en/contact',
+    )
+    expect(screen.getByRole('link', { name: /contact us/i })).toHaveAttribute('href', '/en/contact')
+    expect(screen.getByRole('link', { name: /about muftahy/i })).toHaveAttribute('href', '/en/about')
+    expect(screen.getByRole('link', { name: /terms of service/i })).toHaveAttribute('href', '/en/terms')
+    expect(screen.getByRole('link', { name: /privacy policy/i })).toHaveAttribute('href', '/en/privacy')
+    expect(screen.getByRole('link', { name: /refund & replacement policy/i })).toHaveAttribute(
+      'href',
+      '/en/refund-policy',
+    )
+    expect(screen.getByRole('link', { name: /digital delivery policy/i })).toHaveAttribute(
+      'href',
+      '/en/delivery-policy',
+    )
   })
 
   it('renders in Arabic (RTL) with Arabic language toggle button showing EN and Arabic translations', () => {
     renderSiteFooter('/ar/products')
 
+    expect(screen.getByRole('contentinfo', { name: 'تذييل الموقع' })).toBeInTheDocument()
     expect(screen.getByText(/جميع الحقوق محفوظة/i)).toBeInTheDocument()
     const langBtn = screen.getByRole('button', { name: /switch to english/i })
     expect(langBtn).toBeInTheDocument()
@@ -151,9 +174,28 @@ describe('SiteFooter Component', () => {
     // Arabic categories & headings
     expect(screen.getByRole('heading', { name: /الأقسام/i })).toBeInTheDocument()
     expect(screen.getByRole('heading', { name: /الدعم والمساعدة/i })).toBeInTheDocument()
+    expect(screen.getByRole('heading', { name: /الشركة والسياسات/i })).toBeInTheDocument()
+
+    // Arabic legal & contact links
+    expect(screen.getByRole('link', { name: /المساعدة في التفعيل/i })).toHaveAttribute(
+      'href',
+      '/ar/contact',
+    )
+    expect(screen.getByRole('link', { name: /تواصل معنا/i })).toHaveAttribute('href', '/ar/contact')
+    expect(screen.getByRole('link', { name: /عن مفتاحي/i })).toHaveAttribute('href', '/ar/about')
+    expect(screen.getByRole('link', { name: /شروط الخدمة/i })).toHaveAttribute('href', '/ar/terms')
+    expect(screen.getByRole('link', { name: /سياسة الخصوصية/i })).toHaveAttribute('href', '/ar/privacy')
+    expect(screen.getByRole('link', { name: /سياسة الاسترجاع والاستبدال/i })).toHaveAttribute(
+      'href',
+      '/ar/refund-policy',
+    )
+    expect(screen.getByRole('link', { name: /سياسة التسليم الرقمي/i })).toHaveAttribute(
+      'href',
+      '/ar/delivery-policy',
+    )
 
     // Arabic WhatsApp button
-    expect(screen.getByRole('link', { name: /راسلنا عبر واتساب/i })).toHaveAttribute(
+    expect(screen.getByRole('button', { name: /راسلنا عبر واتساب/i })).toHaveAttribute(
       'href',
       'https://wa.me/201158172869',
     )

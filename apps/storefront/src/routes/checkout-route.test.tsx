@@ -146,6 +146,20 @@ describe('CheckoutRoute (Digital Goods Checkout)', () => {
     expect(document.querySelector('img[src*="vodafone-cash"]')).toBeInTheDocument()
     expect(document.querySelector('img[src*="instapay"]')).toBeInTheDocument()
 
+    // Clickable policy links in consent checkbox
+    expect(screen.getByRole('link', { name: /terms of service/i })).toHaveAttribute(
+      'href',
+      '/en/terms',
+    )
+    expect(screen.getByRole('link', { name: /digital delivery policy/i })).toHaveAttribute(
+      'href',
+      '/en/delivery-policy',
+    )
+    expect(screen.getByRole('link', { name: /refund & replacement policy/i })).toHaveAttribute(
+      'href',
+      '/en/refund-policy',
+    )
+
     const submitBtn = screen.getByRole('button', { name: /confirm order & proceed to payment/i })
     expect(submitBtn).toBeInTheDocument()
 
@@ -183,5 +197,14 @@ describe('CheckoutRoute (Digital Goods Checkout)', () => {
     expect(screen.getByText(/طريقة الدفع: تحويل محلي/i)).toBeInTheDocument()
     expect(screen.getByRole('heading', { name: /مراجعة الطلب/i })).toBeInTheDocument()
     expect(screen.getByRole('button', { name: /تأكيد الطلب والانتقال للدفع/i })).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: /شروط الخدمة/i })).toHaveAttribute('href', '/ar/terms')
+    expect(screen.getByRole('link', { name: /سياسة التسليم الرقمي/i })).toHaveAttribute(
+      'href',
+      '/ar/delivery-policy',
+    )
+    expect(screen.getByRole('link', { name: /سياسة الاسترجاع والاستبدال/i })).toHaveAttribute(
+      'href',
+      '/ar/refund-policy',
+    )
   })
 })

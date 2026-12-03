@@ -84,7 +84,8 @@
     "itemRemoved": "تمت إزالة المنتج"
   },
   "footer": {
-    "tagline": "منصتك الموثوقة في مصر للمفاتيح الرقمية الأصلية، وتراخيص البرامج، والاشتراكات.",
+    "landmarkLabel": "تذييل الموقع",
+    "tagline": "مفاتيح رقمية وتراخيص برمجيات واشتراكات أصلية في مصر.",
     "categories": "الأقسام",
     "support": "الدعم والمساعدة",
     "contact": "تواصل معنا",
@@ -106,7 +107,13 @@
     "acceptedPayments": "وسائل الدفع المتاحة",
     "vodafoneCash": "فودافون كاش",
     "instapay": "إنستاباي",
-    "emailUs": "راسلنا عبر البريد"
+    "emailUs": "راسلنا عبر البريد",
+    "companyAndLegal": "الشركة والسياسات",
+    "about": "عن مفتاحي",
+    "terms": "شروط الخدمة",
+    "privacy": "سياسة الخصوصية",
+    "refundPolicy": "سياسة الاسترجاع والاستبدال",
+    "deliveryPolicy": "سياسة التسليم الرقمي"
   },
   "search": {
     "title": "نتائج البحث",
@@ -1441,5 +1448,48 @@
         }
       }
     }
+  },
+  "staticPages": {
+    "home": "الرئيسية",
+    "lastUpdated": "آخر تحديث: {{date}}",
+    "onThisPage": "في هذه الصفحة",
+    "summaryTitle": "أبرز النقاط باختصار",
+    "relatedPolicies": "سياسات وصفحات ذات صلة",
+    "needHelpTitle": "هل لديك استفسار حول هذه السياسة؟",
+    "needHelpDesc": "فريق الدعم متاح لمساعدتك عبر واتساب أو البريد الإلكتروني أو تذاكر الدعم في حسابك.",
+    "contactSupport": "تواصل مع الدعم",
+    "browseProducts": "تصفح المنتجات",
+    "copyEmail": "نسخ البريد الإلكتروني",
+    "emailCopied": "تم نسخ بريد الدعم الإلكتروني",
+    "emailCopyFailed": "تعذر نسخ البريد الإلكتروني",
+    "copyWhatsapp": "نسخ رقم واتساب",
+    "whatsappCopied": "تم نسخ رقم واتساب",
+    "whatsappCopyFailed": "تعذر نسخ رقم واتساب",
+    "checkoutAgreementPrefix": "أوافق على ",
+    "checkoutTermsLink": "شروط الخدمة",
+    "checkoutComma": "، و",
+    "checkoutDeliveryLink": "سياسة التسليم الرقمي",
+    "checkoutAnd": "، و",
+    "checkoutRefundLink": "سياسة الاسترجاع والاستبدال",
+    "checkoutAgreementSuffix": ". يتم تخصيص المفتاح للطلب بعد التحقق من إيصال التحويل.",
+    "whatsappTitle": "واتساب",
+    "whatsappDesc": "للاستفسارات السريعة، والتفعيل، ومتابعة التحويلات.",
+    "whatsappAction": "تواصل عبر واتساب",
+    "whatsappUnavailable": "رقم دعم واتساب قيد التحديث حالياً. يرجى استخدام البريد الإلكتروني أو تذاكر الدعم.",
+    "emailTitle": "البريد الإلكتروني",
+    "emailDesc": "للاستفسارات العامة وطلبات الخصوصية والبيانات.",
+    "emailAction": "إرسال بريد إلكتروني",
+    "emailUnavailable": "بريد الدعم غير متاح حالياً. يرجى استخدام واتساب أو تذاكر الدعم في حسابك.",
+    "ticketsTitle": "تذاكر الدعم",
+    "ticketsDesc": "لمتابعة طلباتك ومشاكل المفاتيح وطلبات الاستبدال.",
+    "ticketsActionSignedIn": "فتح تذاكر الدعم",
+    "ticketsActionSignedOut": "سجّل الدخول لفتح تذكرة",
+    "ticketsHint": "التذاكر المرتبطة بالطلب تساعد فريقنا على مراجعة حالة المفتاح وأهلية الاستبدال بشكل أسرع.",
+    "socialTitle": "القنوات الرسمية",
+    "socialDesc": "تابع مفتاحي للحصول على أحدث المنتجات والعروض والتحديثات.",
+    "hoursTitle": "ساعات عمل الدعم",
+    "responseTimeTitle": "متوسط أوقات الاستجابة",
+    "businessInfoTitle": "بيانات المتجر والتواصل",
+    "quickTopicsLabel": "مواضيع سريعة:"
   }
 }
