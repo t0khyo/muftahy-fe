@@ -11,7 +11,6 @@ import {
 } from 'lucide-react'
 import { Button } from '@workspace/ui/components/button'
 import { Input } from '@workspace/ui/components/input'
-import { Textarea } from '@workspace/ui/components/textarea'
 import { Switch } from '@workspace/ui/components/switch'
 import { Badge } from '@workspace/ui/components/badge'
 import { Card, CardContent, CardHeader, CardTitle } from '@workspace/ui/components/card'
@@ -27,6 +26,7 @@ import {
 import { useQueryClient } from '@tanstack/react-query'
 import { toast } from '@workspace/ui/components/sonner'
 import { formatMoney } from '@workspace/domain/formatters/money'
+import { isRichTextEmpty, sanitizeRichTextHtml } from '@workspace/domain/rich-text/rich-text'
 import { slugify, validateSkuForCategory } from '@workspace/domain/schemas/product'
 import type { CategoryResponse, ProductResponse, ProductVariant } from '@workspace/domain/schemas/product'
 import { getProductService } from '@workspace/api/factory'
@@ -40,6 +40,7 @@ import {
   useUpdateProduct,
 } from '../hooks/use-admin-products'
 import { useAdminCategories } from '../../categories/hooks/use-admin-categories'
+import { MinimalTiptapEditor } from '../../../components/minimal-tiptap/minimal-tiptap'
 import { ProductMediaSection, type StagedImage, type StagedThumbnail } from './product-media-section'
 
 const EMPTY_PRODUCT_IMAGES: ProductResponse['images'] = []
@@ -285,8 +286,8 @@ function ProductEditorForm({
             name: trimmedName,
             name_ar: trimmedNameAr || null,
             slug: slug.trim() || undefined,
-            description: description.trim() || null,
-            description_ar: descriptionAr.trim() || null,
+            description: isRichTextEmpty(description) ? null : sanitizeRichTextHtml(description),
+            description_ar: isRichTextEmpty(descriptionAr) ? null : sanitizeRichTextHtml(descriptionAr),
             base_price: basePrice.trim(),
             sale_price: salePrice.trim() || null,
             category_id: effectiveCategoryId || undefined,
@@ -302,8 +303,8 @@ function ProductEditorForm({
           name: trimmedName,
           name_ar: trimmedNameAr || null,
           slug: slug.trim() || undefined,
-          description: description.trim() || null,
-          description_ar: descriptionAr.trim() || null,
+          description: isRichTextEmpty(description) ? null : sanitizeRichTextHtml(description),
+          description_ar: isRichTextEmpty(descriptionAr) ? null : sanitizeRichTextHtml(descriptionAr),
           base_price: basePrice.trim(),
           sale_price: salePrice.trim() || null,
           category_id: effectiveCategoryId,
@@ -500,36 +501,46 @@ function ProductEditorForm({
 
               {/* Bilingual Descriptions */}
               <Field>
-                <FieldLabel htmlFor="product-description">
+                <FieldLabel
+                  id="product-description-label"
+                  htmlFor="product-description"
+                  onClick={() => document.getElementById('product-description')?.focus()}
+                >
                   {t('admin:productEditor.descriptionEn', 'Description (English)')}
                 </FieldLabel>
-                <Textarea
+                <MinimalTiptapEditor
                   id="product-description"
+                  ariaLabelledBy="product-description-label"
                   dir="ltr"
+                  lang="en"
                   value={description}
-                  onChange={(e) => setDescription(e.target.value)}
+                  onChange={setDescription}
                   placeholder={t(
                     'admin:productEditor.descriptionPlaceholder',
                     'Detailed product license and usage terms...',
                   )}
-                  rows={4}
                 />
               </Field>
 
               <Field>
-                <FieldLabel htmlFor="product-description-ar">
+                <FieldLabel
+                  id="product-description-ar-label"
+                  htmlFor="product-description-ar"
+                  onClick={() => document.getElementById('product-description-ar')?.focus()}
+                >
                   {t('admin:productEditor.descriptionAr', 'Arabic Description')}
                 </FieldLabel>
-                <Textarea
+                <MinimalTiptapEditor
                   id="product-description-ar"
+                  ariaLabelledBy="product-description-ar-label"
                   dir="rtl"
+                  lang="ar"
                   value={descriptionAr}
-                  onChange={(e) => setDescriptionAr(e.target.value)}
+                  onChange={setDescriptionAr}
                   placeholder={t(
                     'admin:productEditor.descriptionArPlaceholder',
                     'تفاصيل رخصة المنتج وشروط الاستخدام بالعربية...',
                   )}
-                  rows={4}
                 />
               </Field>
             </CardContent>

@@ -1,4 +1,3 @@
-import * as React from 'react'
 import type { Editor } from '@tiptap/react'
 import { useTranslation } from 'react-i18next'
 import { Minus, Quote, Redo2, Undo2 } from 'lucide-react'

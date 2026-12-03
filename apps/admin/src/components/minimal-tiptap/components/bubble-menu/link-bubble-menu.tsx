@@ -27,21 +27,32 @@ export function LinkBubbleMenu({ editor }: LinkBubbleMenuProps) {
     const syncLinkState = () => {
       const { from, to } = editor.state.selection
       const attrs = editor.getAttributes('link')
-      setLinkAttrs({
-        href: typeof attrs.href === 'string' ? attrs.href : '',
-        target: typeof attrs.target === 'string' ? attrs.target : '',
-        text: editor.state.doc.textBetween(from, to, ' '),
-      })
+      const nextHref = typeof attrs.href === 'string' ? attrs.href : ''
+      const nextTarget = typeof attrs.target === 'string' ? attrs.target : ''
+      const nextText = editor.state.doc.textBetween(from, to, ' ')
+      setLinkAttrs((prev) =>
+        prev.href === nextHref && prev.target === nextTarget && prev.text === nextText
+          ? prev
+          : { href: nextHref, target: nextTarget, text: nextText },
+      )
     }
 
     syncLinkState()
     editor.on('selectionUpdate', syncLinkState)
-    editor.on('transaction', syncLinkState)
+    editor.on('update', syncLinkState)
     return () => {
       editor.off('selectionUpdate', syncLinkState)
-      editor.off('transaction', syncLinkState)
+      editor.off('update', syncLinkState)
     }
   }, [editor])
+
+  const bubbleMenuOptions = React.useMemo(
+    () => ({
+      placement: 'bottom-start' as const,
+      onHide: () => setShowEdit(false),
+    }),
+    [],
+  )
 
   const shouldShow = React.useCallback(
     ({ editor: activeEditor, from, to }: ShouldShowProps) => {
@@ -90,10 +101,7 @@ export function LinkBubbleMenu({ editor }: LinkBubbleMenuProps) {
     <BubbleMenu
       editor={editor}
       shouldShow={shouldShow}
-      options={{
-        placement: 'bottom-start',
-        onHide: () => setShowEdit(false),
-      }}
+      options={bubbleMenuOptions}
     >
       {showEdit ? (
         <LinkEditBlock

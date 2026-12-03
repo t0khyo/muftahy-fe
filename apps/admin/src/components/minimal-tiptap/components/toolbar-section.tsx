@@ -1,8 +1,7 @@
 import * as React from 'react'
 import type { Editor } from '@tiptap/react'
-import type { VariantProps } from 'class-variance-authority'
 import { ChevronDown } from 'lucide-react'
-import { Toggle, type toggleVariants } from '@workspace/ui/components/toggle'
+import { Toggle } from '@workspace/ui/components/toggle'
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -20,7 +19,8 @@ import { getShortcutKey } from '../utils'
 import { ToolbarButton } from './toolbar-button'
 import { ShortcutKey } from './shortcut-key'
 
-export interface ToolbarSectionProps extends VariantProps<typeof toggleVariants> {
+export interface ToolbarSectionProps
+  extends Pick<React.ComponentProps<typeof Toggle>, 'size' | 'variant'> {
   editor: Editor
   actions: FormatAction[]
   activeActions?: string[]

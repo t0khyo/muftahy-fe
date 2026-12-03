@@ -41,14 +41,9 @@ export function useMinimalTiptapEditor({
   onBlur,
   ...props
 }: UseMinimalTiptapEditorProps): Editor | null {
-  const placeholderRef = React.useRef(placeholder)
   const onUpdateRef = React.useRef(onUpdate)
   const onBlurRef = React.useRef(onBlur)
   const lastExternalValueRef = React.useRef(value)
-
-  React.useEffect(() => {
-    placeholderRef.current = placeholder
-  }, [placeholder])
 
   React.useEffect(() => {
     onUpdateRef.current = onUpdate
@@ -113,7 +108,7 @@ export function useMinimalTiptapEditor({
         },
       }),
       Placeholder.configure({
-        placeholder: () => placeholderRef.current,
+        placeholder: '',
       }),
       Selection,
       UnsetAllMarks,
@@ -143,6 +138,7 @@ export function useMinimalTiptapEditor({
 
   const editor = useEditor({
     immediatelyRender: true,
+    shouldRerenderOnTransaction: true,
     editable: !disabled,
     content: value || '',
     extensions,
@@ -154,14 +150,29 @@ export function useMinimalTiptapEditor({
     ...props,
   })
 
+  const prevAttributesRef = React.useRef(editorAttributes)
+
   React.useEffect(() => {
     if (!editor || editor.isDestroyed) return
+    if (prevAttributesRef.current === editorAttributes) return
+    prevAttributesRef.current = editorAttributes
     editor.setOptions({
       editorProps: {
         attributes: editorAttributes,
       },
     })
   }, [editor, editorAttributes])
+
+  React.useEffect(() => {
+    if (!editor || editor.isDestroyed) return
+    const placeholderExt = editor.extensionManager.extensions.find(
+      (ext) => ext.name === 'placeholder',
+    )
+    if (placeholderExt && placeholderExt.options.placeholder !== placeholder) {
+      placeholderExt.options.placeholder = placeholder
+      editor.view.dispatch(editor.state.tr)
+    }
+  }, [editor, placeholder])
 
   React.useEffect(() => {
     if (!editor || editor.isDestroyed) return

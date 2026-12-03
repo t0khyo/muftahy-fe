@@ -1,6 +1,5 @@
 import * as React from 'react'
 import type { Editor } from '@tiptap/react'
-import type { VariantProps } from 'class-variance-authority'
 import { useTranslation } from 'react-i18next'
 import { Link2 } from 'lucide-react'
 import {
@@ -8,7 +7,7 @@ import {
   PopoverContent,
   PopoverTrigger,
 } from '@workspace/ui/components/popover'
-import { Toggle, type toggleVariants } from '@workspace/ui/components/toggle'
+import { Toggle } from '@workspace/ui/components/toggle'
 import {
   Tooltip,
   TooltipContent,
@@ -16,7 +15,8 @@ import {
 } from '@workspace/ui/components/tooltip'
 import { LinkEditBlock } from './link-edit-block'
 
-export interface LinkEditPopoverProps extends VariantProps<typeof toggleVariants> {
+export interface LinkEditPopoverProps
+  extends Pick<React.ComponentProps<typeof Toggle>, 'size' | 'variant'> {
   editor: Editor
 }
 

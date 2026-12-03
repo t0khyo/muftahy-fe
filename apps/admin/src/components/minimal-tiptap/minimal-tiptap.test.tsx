@@ -77,7 +77,7 @@ describe('MinimalTiptapEditor', () => {
     })
 
     const lastHtml = onChange.mock.calls.at(-1)?.[0]
-    expect(lastHtml).toContain('<ul>')
+    expect(lastHtml).toContain('<ul')
     expect(lastHtml).toContain('<li>')
     expect(onFormSubmit).not.toHaveBeenCalled()
   })
@@ -117,21 +117,23 @@ describe('MinimalTiptapEditor', () => {
     const onChange = vi.fn()
 
     renderEditor({
-      value: '<p>Item</p>',
+      value: '',
       onChange,
     })
 
-    // Toggle bullet list then undo or clear via direct editor state:
-    // Verify toggling bullet list on empty content emits empty string if doc stays empty,
-    // or verify clearing a paragraph produces '' via DOM/API:
     const bulletBtn = screen.getByRole('button', { name: 'Bullet list' })
     fireEvent.click(bulletBtn)
+
     await waitFor(() => {
       expect(onChange).toHaveBeenCalled()
     })
 
-    // Replace with empty string via prop sync and confirm it renders empty
-    expect(onChange.mock.calls.at(-1)?.[0]).not.toBe('<p></p>')
+    // Toggle bullet list off again -> reverts to an empty paragraph, which should emit '' not '<p></p>'
+    fireEvent.click(bulletBtn)
+
+    await waitFor(() => {
+      expect(onChange).toHaveBeenLastCalledWith('')
+    })
   })
 
   it('supports RTL Arabic mode with localized toolbar labels', async () => {
