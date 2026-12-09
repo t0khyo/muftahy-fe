@@ -239,6 +239,7 @@ export interface RequestOptions extends Omit<RequestInit, 'body'> {
   body?: unknown
   isRetry?: boolean
   skipAuth?: boolean
+  skipRefreshIfAuthenticated?: boolean
   responseType?: 'json' | 'text' | 'blob'
 }
 
@@ -403,6 +404,7 @@ export class NativeFetchClient {
     const shouldAttemptRefresh =
       response.status === 401 &&
       !options.isRetry &&
+      !(options.skipRefreshIfAuthenticated && accessToken !== null) &&
       !skipRefreshPaths.some((prefix) => path.includes(prefix))
     if (shouldAttemptRefresh) {
       if (!this.refreshPromise) {

@@ -204,5 +204,26 @@ describe('AdminProfileRoute Workstation', () => {
 
     expect(screen.getByRole('heading', { level: 1, name: /الملف الشخصي/i })).toBeInTheDocument()
     expect(screen.getByLabelText(/الاسم الظاهر/i)).toHaveValue('Lead Administrator')
+    expect(screen.getByRole('button', { name: /تغيير كلمة المرور/i })).toBeInTheDocument()
+  })
+
+  it('opens AdminChangePasswordDialog when clicking Change Password', async () => {
+    render(
+      <I18nProvider>
+        <QueryClientProvider client={testQueryClient}>
+          <MemoryRouter initialEntries={['/en/profile']}>
+            <Routes>
+              <Route path="/:lang/profile" element={<AdminProfileRoute />} />
+            </Routes>
+          </MemoryRouter>
+        </QueryClientProvider>
+      </I18nProvider>,
+    )
+
+    fireEvent.click(screen.getByRole('button', { name: /change password/i }))
+
+    expect(await screen.findByText(/change administrator password/i)).toBeInTheDocument()
+    expect(screen.getByLabelText(/current password/i)).toBeInTheDocument()
+    expect(screen.getByLabelText(/6-digit authenticator code/i)).toBeInTheDocument()
   })
 })

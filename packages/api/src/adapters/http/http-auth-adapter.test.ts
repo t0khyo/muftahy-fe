@@ -1,6 +1,7 @@
 import { describe, expect, it, vi } from 'vitest'
 import { NativeFetchClient } from './fetch-client'
 import { HttpAuthAdapter } from './http-auth-adapter'
+import { TokenStorage } from './token-storage'
 
 describe('HttpAuthAdapter', () => {
   const mockTokenResponse = {
@@ -178,5 +179,36 @@ describe('HttpAuthAdapter', () => {
     const loggedOut = await adapter.adminLogout()
     expect(loggedOut.status).toBe('success')
     expect(mockFetch.mock.calls[5][0]).toBe('http://localhost:8000/api/v1/auth/admin/logout')
+  })
+
+  it('calls POST /auth/admin/password/reset with bearer token and skipRefreshIfAuthenticated', async () => {
+    const tokenStorage = new TokenStorage('muftahy_admin_', 'admin')
+    tokenStorage.setTokens({ access_token: 'active-admin-token', expires_in: 900 })
+
+    const mockFetch = vi.fn().mockResolvedValue({
+      ok: true,
+      status: 200,
+      headers: new Headers({ 'content-type': 'application/json' }),
+      json: async () => ({ status: 'success', message: 'Admin password updated' }),
+    })
+
+    const client = new NativeFetchClient({
+      baseURL: 'http://localhost:8000/api/v1',
+      tokenStorage,
+      fetchFn: mockFetch as unknown as typeof fetch,
+    })
+    const adapter = new HttpAuthAdapter(client)
+
+    const res = await adapter.adminPasswordReset({
+      current_password: 'OldPassword123!',
+      new_password: 'NewStrongPassword123!',
+      totp_code: '654321',
+    })
+
+    expect(res.status).toBe('success')
+    expect(mockFetch).toHaveBeenCalledTimes(1)
+    expect(mockFetch.mock.calls[0][0]).toBe('http://localhost:8000/api/v1/auth/admin/password/reset')
+    const init = mockFetch.mock.calls[0][1] as RequestInit
+    expect((init.headers as Headers).get('Authorization')).toBe('Bearer active-admin-token')
   })
 })

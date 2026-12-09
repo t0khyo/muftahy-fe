@@ -451,4 +451,83 @@ describe('NativeFetchClient', () => {
     const arHeaders = mockFetch.mock.calls[1][1].headers as Headers
     expect(arHeaders.get('Accept-Language')).toBe('ar-EG')
   })
+
+  it('skips 401 refresh when skipRefreshIfAuthenticated is true and a valid access token was attached', async () => {
+    tokenStorage.setTokens({ access_token: 'valid-admin-jwt' })
+
+    const mockFetch = vi.fn().mockResolvedValue({
+      ok: false,
+      status: 401,
+      statusText: 'Unauthorized',
+      headers: new Headers({ 'content-type': 'application/json' }),
+      json: async () => ({
+        error_code: 'AUTHENTICATION_FAILED',
+        message: 'Current password is incorrect',
+      }),
+    })
+
+    const onAuthRequired = vi.fn()
+    const client = new NativeFetchClient({
+      baseURL: 'http://localhost:8000/api/v1',
+      tokenStorage,
+      onAuthRequired,
+      fetchFn: mockFetch as unknown as typeof fetch,
+    })
+
+    await expect(
+      client.request('/auth/admin/password/reset', {
+        method: 'POST',
+        body: { current_password: 'wrong', new_password: 'NewPassword123!', totp_code: '123456' },
+        skipRefreshIfAuthenticated: true,
+      }),
+    ).rejects.toMatchObject({
+      status: 401,
+      errorCode: 'AUTHENTICATION_FAILED',
+    })
+
+    expect(mockFetch).toHaveBeenCalledTimes(1)
+    expect(onAuthRequired).not.toHaveBeenCalled()
+    expect(tokenStorage.getAccessToken()).toBe('valid-admin-jwt')
+  })
+
+  it('still refreshes once on 401 for skipRefreshIfAuthenticated when no access token was attached', async () => {
+    const adminTokenStorage = new TokenStorage('muftahy_admin_', 'admin')
+    const mockFetch = vi
+      .fn()
+      .mockResolvedValueOnce({
+        ok: false,
+        status: 401,
+        statusText: 'Unauthorized',
+        headers: new Headers({ 'content-type': 'application/json' }),
+        json: async () => ({ error_code: 'AUTHENTICATION_FAILED', message: 'Missing token' }),
+      })
+      .mockResolvedValueOnce({
+        ok: true,
+        status: 200,
+        headers: new Headers({ 'content-type': 'application/json' }),
+        json: async () => ({ access_token: 'refreshed-admin-jwt', token_type: 'bearer', expires_in: 900 }),
+      })
+      .mockResolvedValueOnce({
+        ok: true,
+        status: 200,
+        headers: new Headers({ 'content-type': 'application/json' }),
+        json: async () => ({ status: 'success', message: 'Password updated' }),
+      })
+
+    const client = new NativeFetchClient({
+      baseURL: 'http://localhost:8000/api/v1',
+      tokenStorage: adminTokenStorage,
+      fetchFn: mockFetch as unknown as typeof fetch,
+    })
+
+    const result = await client.request<{ status: string }>('/auth/admin/password/reset', {
+      method: 'POST',
+      body: { current_password: 'old', new_password: 'NewPassword123!', totp_code: '123456' },
+      skipRefreshIfAuthenticated: true,
+    })
+
+    expect(result.status).toBe('success')
+    expect(mockFetch).toHaveBeenCalledTimes(3)
+    expect(mockFetch.mock.calls[1][0]).toBe('http://localhost:8000/api/v1/auth/admin/refresh')
+  })
 })

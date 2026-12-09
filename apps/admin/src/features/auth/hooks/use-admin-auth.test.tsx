@@ -47,6 +47,7 @@ function createMockAuthService(overrides: Partial<Record<keyof AuthService, unkn
     adminRefreshToken: vi.fn().mockRejectedValue(new Error('No active session')),
     logout: vi.fn(),
     adminLogout: vi.fn().mockResolvedValue(undefined),
+    adminPasswordReset: vi.fn(),
     requestGoogleState: vi.fn(),
     googleLogin: vi.fn(),
     verifyEmail: vi.fn(),

@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 import {
   adminLoginResponseSchema,
   adminMfaVerifySchema,
+  adminPasswordResetResponseSchema,
   adminPasswordResetSchema,
   apiErrorResponseSchema,
   googleLoginRequestSchema,
@@ -192,6 +193,29 @@ describe('auth schemas', () => {
           current_password: 'old-password',
           new_password: 'NewStrongPassword#2026',
           totp_code: '654321',
+        }).success,
+      ).toBe(true)
+
+      expect(
+        adminPasswordResetSchema.safeParse({
+          current_password: 'old-password',
+          new_password: 'short',
+          totp_code: '654321',
+        }).success,
+      ).toBe(false)
+
+      expect(
+        adminPasswordResetSchema.safeParse({
+          current_password: 'old-password',
+          new_password: 'NewStrongPassword#2026',
+          totp_code: '12345',
+        }).success,
+      ).toBe(false)
+
+      expect(
+        adminPasswordResetResponseSchema.safeParse({
+          status: 'success',
+          message: 'Admin password updated successfully.',
         }).success,
       ).toBe(true)
     })

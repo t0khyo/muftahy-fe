@@ -148,6 +148,13 @@ export const adminPasswordResetSchema = z.object({
 
 export type AdminPasswordResetRequest = z.infer<typeof adminPasswordResetSchema>
 
+export const adminPasswordResetResponseSchema = z.object({
+  status: z.string(),
+  message: z.string(),
+})
+
+export type AdminPasswordResetResponse = z.infer<typeof adminPasswordResetResponseSchema>
+
 export const registerSuccessResponseSchema = z.object({
   status: z.string(),
   message: z.string(),
