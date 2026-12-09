@@ -9,13 +9,20 @@ import { ChangePasswordDialog } from './change-password-dialog'
 
 export interface ProfileSecurityCardProps {
   email: string
+  emailVerified?: boolean
+  onEmailVerified?: () => void
 }
 
-export function ProfileSecurityCard({ email }: ProfileSecurityCardProps) {
+export function ProfileSecurityCard({
+  email,
+  emailVerified = false,
+  onEmailVerified,
+}: ProfileSecurityCardProps) {
   const { t } = useTranslation(['account', 'auth'])
   const [isVerifyOpen, setIsVerifyOpen] = React.useState(false)
   const [isChangePassOpen, setIsChangePassOpen] = React.useState(false)
-  const [isEmailVerified, setIsEmailVerified] = React.useState(false)
+  const [localVerified, setLocalVerified] = React.useState(false)
+  const isEmailVerified = emailVerified || localVerified
 
   return (
     <>
@@ -116,7 +123,10 @@ export function ProfileSecurityCard({ email }: ProfileSecurityCardProps) {
         email={email}
         open={isVerifyOpen}
         onOpenChange={setIsVerifyOpen}
-        onSuccess={() => setIsEmailVerified(true)}
+        onSuccess={() => {
+          setLocalVerified(true)
+          onEmailVerified?.()
+        }}
       />
 
       <ChangePasswordDialog

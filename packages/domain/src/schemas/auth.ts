@@ -204,6 +204,7 @@ export const userProfileSchema = z.object({
   full_name: z.string().min(1),
   phone: z.string().nullable().optional(),
   preferred_locale: preferredLocaleSchema.optional(),
+  email_verified: z.boolean().optional(),
   is_active: z.boolean().optional().default(true),
   created_at: z.string(),
 })

@@ -23,7 +23,7 @@ import { ProfileSecurityCard } from '../components/profile-security-card'
 
 export function ProfilePage() {
   const { t } = useTranslation(['account', 'auth', 'common'])
-  const { profile, isLoading, isError, updateProfile, isUpdating } = useProfile()
+  const { profile, isLoading, isError, refetch, updateProfile, isUpdating } = useProfile()
 
   const [isEditing, setIsEditing] = React.useState(false)
   const [successMessage, setSuccessMessage] = React.useState<string | null>(null)
@@ -293,7 +293,13 @@ export function ProfilePage() {
 
         {/* Right: Security & Authentication */}
         <div className="lg:col-span-5">
-          <ProfileSecurityCard email={profile.email} />
+          <ProfileSecurityCard
+            email={profile.email}
+            emailVerified={Boolean(profile.email_verified)}
+            onEmailVerified={() => {
+              void refetch()
+            }}
+          />
         </div>
       </div>
     </div>

@@ -183,4 +183,27 @@ describe('ProfilePage (Design Taste & API Integration)', () => {
       expect(screen.getByRole('heading', { name: /verify your email/i })).toBeInTheDocument()
     })
   })
+
+  it('shows verified email status and hides Verify Email button when profile.email_verified is true', async () => {
+    const userService = getUserService('storefront')
+    vi.spyOn(userService, 'getProfile').mockResolvedValue({
+      id: '9b1deb4d-3b7d-4bad-9bdd-2b0d7b3dcb6d',
+      email: 'googler@example.com',
+      full_name: 'Google Buyer',
+      phone: null,
+      email_verified: true,
+      is_active: true,
+      created_at: '2026-11-01T10:00:00Z',
+    })
+
+    renderProfilePage('/en/account/profile')
+
+    await waitFor(() => {
+      expect(screen.getByRole('heading', { name: 'Google Buyer' })).toBeInTheDocument()
+    })
+
+    expect(screen.getByLabelText('Email Verified')).toBeInTheDocument()
+    expect(screen.getByText('Email verified successfully!')).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: /verify email/i })).not.toBeInTheDocument()
+  })
 })
