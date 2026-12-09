@@ -3,6 +3,8 @@ import type {
   AdminMfaChallengeRequest,
   AdminMfaEnrollSetupResponse,
   AdminMfaVerifyRequest,
+  AdminPasswordResetRequest,
+  AdminPasswordResetResponse,
   GoogleLoginRequest,
   GoogleOAuthStateResponse,
   LoginRequest,
@@ -37,4 +39,5 @@ export interface AuthService {
   verifyAdminMfa(payload: AdminMfaVerifyRequest): Promise<TokenResponse>
   adminRefreshToken(): Promise<TokenResponse>
   adminLogout(): Promise<LogoutResponse>
+  adminPasswordReset(payload: AdminPasswordResetRequest): Promise<AdminPasswordResetResponse>
 }

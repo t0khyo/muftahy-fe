@@ -3,7 +3,7 @@ import { useNavigate, useParams } from 'react-router'
 import { useTranslation } from 'react-i18next'
 import { useForm } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
-import { Loader2, LogOut } from 'lucide-react'
+import { KeyRound, Loader2, LogOut } from 'lucide-react'
 import {
   adminProfileUpdateSchema,
   normalizeAdminDisplayName,
@@ -19,6 +19,7 @@ import { Separator } from '@workspace/ui/components/separator'
 import { Skeleton } from '@workspace/ui/components/skeleton'
 import { FormErrorAlert } from '../components/feedback/form-error-alert'
 import { useAdminAuth } from '../features/auth/hooks/use-admin-auth'
+import { AdminChangePasswordDialog } from '../features/profile/components/admin-change-password-dialog'
 import { useAdminProfile } from '../features/profile/hooks/use-admin-profile'
 import { AdminPageHeader } from '../components/admin-page-header'
 
@@ -31,6 +32,7 @@ export function AdminProfileRoute() {
     useAdminProfile({ errorMode: 'inline' })
 
   const [isLoggingOut, setIsLoggingOut] = React.useState(false)
+  const [isChangePasswordOpen, setIsChangePasswordOpen] = React.useState(false)
 
   const {
     register,
@@ -202,6 +204,33 @@ export function AdminProfileRoute() {
         </CardContent>
       </Card>
 
+      {/* Password & Security Section */}
+      <Card className="border-border shadow-xs">
+        <CardContent className="p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+          <div className="text-start space-y-0.5">
+            <h3 className="text-sm font-semibold text-foreground">
+              {t('admin:profile.securityTitle', 'Password & Security')}
+            </h3>
+            <p className="text-xs text-muted-foreground">
+              {t(
+                'admin:profile.securityDesc',
+                'Change your account password. Updating your password signs you out on all devices.',
+              )}
+            </p>
+          </div>
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            onClick={() => setIsChangePasswordOpen(true)}
+            className="shrink-0 font-medium"
+          >
+            <KeyRound className="size-4 me-1.5" />
+            <span>{t('admin:profile.changePassword', 'Change Password')}</span>
+          </Button>
+        </CardContent>
+      </Card>
+
       {/* Clean Sign Out Section */}
       <Card className="border-border shadow-xs">
         <CardContent className="p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
@@ -230,6 +259,12 @@ export function AdminProfileRoute() {
           </Button>
         </CardContent>
       </Card>
+
+      <AdminChangePasswordDialog
+        email={email}
+        open={isChangePasswordOpen}
+        onOpenChange={setIsChangePasswordOpen}
+      />
     </div>
   )
 }

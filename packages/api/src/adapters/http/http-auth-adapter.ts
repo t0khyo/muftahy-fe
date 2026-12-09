@@ -3,6 +3,8 @@ import type {
   AdminMfaChallengeRequest,
   AdminMfaEnrollSetupResponse,
   AdminMfaVerifyRequest,
+  AdminPasswordResetRequest,
+  AdminPasswordResetResponse,
   GoogleLoginRequest,
   GoogleOAuthStateResponse,
   LoginRequest,
@@ -168,6 +170,14 @@ export class HttpAuthAdapter implements AuthService {
       method: 'POST',
       credentials: 'include',
       headers: CSRF_HEADERS,
+    })
+  }
+
+  async adminPasswordReset(payload: AdminPasswordResetRequest): Promise<AdminPasswordResetResponse> {
+    return this.client.request<AdminPasswordResetResponse>('/auth/admin/password/reset', {
+      method: 'POST',
+      body: payload,
+      skipRefreshIfAuthenticated: true,
     })
   }
 }
