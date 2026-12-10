@@ -90,7 +90,7 @@ export function DetailBuyBox({
             dir="ltr"
             className="inline-flex items-center text-xs font-mono text-muted-foreground bg-muted/50 px-2 py-0.5 rounded border border-border/40"
           >
-            <span className="text-[10px] text-muted-foreground/70 me-1 uppercase font-sans">
+            <span className="text-[10px] text-muted-foreground me-1 uppercase font-sans">
               {t('skuLabel', { defaultValue: 'SKU' })}:
             </span>
             {product.sku}

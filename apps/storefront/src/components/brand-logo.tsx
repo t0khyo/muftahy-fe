@@ -64,6 +64,8 @@ export function BrandHorizontalLogo({
     <img
       src={isAr ? '/logo-horizontal-rtl.svg' : '/logo-horizontal-ltr.svg'}
       alt={alt}
+      width={isAr ? 830 : 1102}
+      height={391}
       className={className}
     />
   )

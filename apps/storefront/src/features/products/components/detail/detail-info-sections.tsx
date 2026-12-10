@@ -132,7 +132,7 @@ export function DetailInfoSections({ product, lang }: DetailInfoSectionsProps) {
             href={whatsappUrl}
             target="_blank"
             rel="noopener noreferrer"
-            className="inline-flex shrink-0 cursor-pointer items-center gap-2 rounded-full bg-emerald-600 px-4 py-2.5 text-xs font-medium text-white transition-colors hover:bg-emerald-700 sm:text-sm"
+            className="inline-flex shrink-0 cursor-pointer items-center gap-2 rounded-full bg-success px-4 py-2.5 text-xs font-medium text-success-foreground transition-colors hover:bg-success/90 sm:text-sm"
           >
             <MessageCircle className="size-4" />
             <span>

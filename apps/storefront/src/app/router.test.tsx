@@ -117,7 +117,7 @@ describe('Storefront routing fallback & 404', () => {
     )
 
     expect(screen.getByTestId('probe-title')).toHaveTextContent('Page not found')
-    fireEvent.click(screen.getByRole('button', { name: 'التبديل إلى العربية' }))
+    fireEvent.click(screen.getByRole('button', { name: /التبديل إلى العربية/ }))
 
     expect(document.documentElement.lang).toBe('ar')
     expect(document.documentElement.dir).toBe('rtl')
@@ -173,7 +173,7 @@ describe('Storefront routing fallback & 404', () => {
       expect(screen.getByTestId('probe-auth')).toHaveTextContent('true')
     })
 
-    fireEvent.click(screen.getByRole('button', { name: 'التبديل إلى العربية' }))
+    fireEvent.click(screen.getByRole('button', { name: /التبديل إلى العربية/ }))
 
     await vi.waitFor(() => {
       expect(updateProfile).toHaveBeenCalledWith({ preferred_locale: 'ar-EG' })

@@ -276,11 +276,19 @@ describe('Structured data & safe serialization', () => {
       noIndex: true,
     })
 
-    const html = renderHeadTagsHtml(meta, [{ name: '</script>' }])
+    const html = renderHeadTagsHtml(meta, [{ name: '</script>' }], {
+      preloadImageUrl: 'https://api.muftahy.com/storage/products/win11.webp',
+    })
     expect(html).toContain('data-edge-meta="meta"')
     expect(html).toContain('data-edge-meta="jsonld"')
     expect(html).toContain('&quot;Test&quot; &lt;1&gt;')
     expect(html).toContain('content="noindex, nofollow"')
+    expect(html).toContain(
+      '<link data-edge-meta="meta" rel="preload" as="image" fetchpriority="high" href="https://api.muftahy.com/storage/products/win11.webp" />',
+    )
+
+    const withoutPreload = renderHeadTagsHtml(meta)
+    expect(withoutPreload).not.toContain('rel="preload"')
   })
 
   it('serializes bilingual sitemap.xml with ar, en, and ar x-default alternates', () => {

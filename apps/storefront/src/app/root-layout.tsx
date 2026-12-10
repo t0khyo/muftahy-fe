@@ -1,6 +1,5 @@
 import * as React from 'react'
 import { Navigate, Outlet, useLocation, useNavigate, useParams } from 'react-router'
-import { useTranslation } from 'react-i18next'
 import {
   applyLanguage,
   detectDeviceLanguage,
@@ -23,7 +22,6 @@ export function RootLayout() {
   const { lang } = useParams<{ lang: string }>()
   const location = useLocation()
   const navigate = useNavigate()
-  const { i18n } = useTranslation()
   const { theme } = useTheme()
   const { user, isAuthenticated, isInitializing } = useAuth()
   const isMobile = useIsMobile()
@@ -33,11 +31,7 @@ export function RootLayout() {
   const prevLangRef = React.useRef<SupportedLanguage>(currentLang)
   const didCheckInitialAuthRef = React.useRef(false)
 
-  if (isValidLang && i18n.language !== currentLang) {
-    applyLanguage(currentLang)
-  }
-
-  React.useEffect(() => {
+  React.useLayoutEffect(() => {
     if (isValidLang) {
       applyLanguage(currentLang)
     }

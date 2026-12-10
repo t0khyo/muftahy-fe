@@ -234,13 +234,20 @@ export function ProductRail({
                       })}
                       aria-current={isActive ? 'true' : undefined}
                       className={cn(
-                        'rounded-full transition-all duration-300 outline-none cursor-pointer',
+                        'inline-flex min-h-6 min-w-6 items-center justify-center rounded-full outline-none cursor-pointer',
                         'focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2',
-                        isActive
-                          ? 'h-1.5 w-5 lg:h-2 lg:w-6 bg-primary shadow-xs'
-                          : 'size-1.5 lg:size-2 bg-muted-foreground/30 hover:bg-muted-foreground/60',
                       )}
-                    />
+                    >
+                      <span
+                        aria-hidden="true"
+                        className={cn(
+                          'block rounded-full transition-all duration-300',
+                          isActive
+                            ? 'h-1.5 w-5 lg:h-2 lg:w-6 bg-primary shadow-xs'
+                            : 'size-1.5 lg:size-2 bg-muted-foreground/30 hover:bg-muted-foreground/60',
+                        )}
+                      />
+                    </button>
                   )
                 })}
               </nav>

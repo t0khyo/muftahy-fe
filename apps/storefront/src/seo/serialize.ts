@@ -32,6 +32,10 @@ export function serializeJsonLd(data: Record<string, unknown>): string {
   return JSON.stringify(data).replace(/</g, '\\u003c')
 }
 
+export interface RenderHeadTagsOptions {
+  preloadImageUrl?: string | null
+}
+
 /**
  * Renders HTML head tags for edge injection, stamped with data-edge-meta markers so React can
  * safely remove stale pre-rendered tags when navigating client-side.
@@ -39,6 +43,7 @@ export function serializeJsonLd(data: Record<string, unknown>): string {
 export function renderHeadTagsHtml(
   spec: HeadMetaSpec,
   jsonLdPayloads: Array<Record<string, unknown> | null | undefined> = [],
+  options?: RenderHeadTagsOptions,
 ): string {
   const lines: string[] = [
     `<title data-edge-meta="meta">${escapeHtmlText(spec.title)}</title>`,
@@ -63,6 +68,12 @@ export function renderHeadTagsHtml(
   if (spec.robots) {
     lines.push(
       `<meta data-edge-meta="meta" name="robots" content="${escapeHtmlAttr(spec.robots)}" />`,
+    )
+  }
+
+  if (options?.preloadImageUrl) {
+    lines.push(
+      `<link data-edge-meta="meta" rel="preload" as="image" fetchpriority="high" href="${escapeHtmlAttr(options.preloadImageUrl)}" />`,
     )
   }
 

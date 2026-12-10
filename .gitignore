@@ -39,3 +39,6 @@ dist-ssr
 temp/
 /temp/
 
+# Cloudflare Wrangler local state
+.wrangler/
+

@@ -2,7 +2,7 @@ import { Skeleton } from '@workspace/ui/components/skeleton'
 
 export function DetailSkeleton() {
   return (
-    <div className="site-container py-8 sm:py-10 animate-pulse motion-reduce:animate-none">
+    <div className="site-container min-h-[75vh] py-8 sm:py-10 animate-pulse motion-reduce:animate-none">
       {/* Breadcrumb Skeleton */}
       <div className="flex items-center gap-2 mb-6">
         <Skeleton className="h-4 w-12 rounded-md" />
@@ -61,6 +61,17 @@ export function DetailSkeleton() {
             <Skeleton className="h-12 w-full rounded-xl" />
             <Skeleton className="h-12 w-full rounded-xl" />
           </div>
+        </div>
+      </div>
+
+      {/* Related Rail Placeholder */}
+      <div className="mt-12 sm:mt-16 pt-8 border-t border-border/40 space-y-6">
+        <Skeleton className="h-7 w-44 rounded-md" />
+        <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
+          <Skeleton className="aspect-4/3 w-full rounded-xl" />
+          <Skeleton className="aspect-4/3 w-full rounded-xl" />
+          <Skeleton className="hidden lg:block aspect-4/3 w-full rounded-xl" />
+          <Skeleton className="hidden lg:block aspect-4/3 w-full rounded-xl" />
         </div>
       </div>
     </div>

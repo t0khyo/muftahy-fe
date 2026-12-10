@@ -13,6 +13,7 @@ import {
 import type { SupportedLanguage } from '@workspace/i18n/types'
 import {
   buildHeadMetaSpec,
+  DEFAULT_OG_IMAGE_PATH,
   getSeoDictionary,
   getStaticRouteSeoCopy,
   normalizeSiteUrl,
@@ -670,12 +671,18 @@ export function createWorkerHandler(deps: WorkerDeps = {}) {
         apiBaseUrl,
       })
 
+      const preloadImageUrl = productSeo.ogImage.endsWith(DEFAULT_OG_IMAGE_PATH)
+        ? null
+        : productSeo.ogImage
+
       return rewriteDocumentResponse({
         shellResponse,
         status: 200,
         cacheControl: 'no-cache',
         lang,
-        renderedHeadTags: renderHeadTagsHtml(spec, [breadcrumbs, productJsonLd]),
+        renderedHeadTags: renderHeadTagsHtml(spec, [breadcrumbs, productJsonLd], {
+          preloadImageUrl,
+        }),
         createHtmlRewriter,
       })
     }

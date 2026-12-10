@@ -20,7 +20,8 @@ export function LanguageSwitcher({ className = '' }: LanguageSwitcherProps) {
   const currentLang = (lang === 'ar' ? 'ar' : 'en') as SupportedLanguage
   const nextLang: SupportedLanguage = currentLang === 'ar' ? 'en' : 'ar'
   const nextShortLabel = currentLang === 'ar' ? 'EN' : 'ع'
-  const accessibleLabel = currentLang === 'ar' ? 'Switch to English' : 'التبديل إلى العربية'
+  const accessibleLabel =
+    currentLang === 'ar' ? 'Switch to English (EN)' : 'التبديل إلى العربية (ع)'
 
   const handleSwitch = () => {
     applyLanguage(nextLang)

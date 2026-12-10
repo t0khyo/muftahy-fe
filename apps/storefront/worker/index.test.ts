@@ -249,6 +249,9 @@ describe('Cloudflare Worker edge handler', () => {
     expect(html1).toContain('<html lang="ar" dir="rtl">')
     expect(html1).toContain('ويندوز 11 برو | مفتاحي')
     expect(html1).toContain('https://api.muftahy.com/storage/products/win11.jpg')
+    expect(html1).toContain(
+      '<link data-edge-meta="meta" rel="preload" as="image" fetchpriority="high" href="https://api.muftahy.com/storage/products/win11.jpg" />',
+    )
     expect(html1).toContain('application/ld+json')
     expect(html1).toContain('"priceCurrency":"EGP"')
     expect(fetchMock).toHaveBeenCalledTimes(1)
@@ -256,6 +259,31 @@ describe('Cloudflare Worker edge handler', () => {
     const res2 = await handler(new Request('https://muftahy.com/en/products/windows-11-pro'), env, ctx)
     expect(res2.status).toBe(200)
     expect(fetchMock).toHaveBeenCalledTimes(1)
+
+    const noImageProduct = {
+      ...VALID_PRODUCT,
+      slug: 'no-image-product',
+      primary_image_url: null,
+      images: [],
+    }
+    const fetchNoImg = vi.fn(async () =>
+      new Response(JSON.stringify(noImageProduct), {
+        status: 200,
+        headers: { 'Content-Type': 'application/json' },
+      }),
+    )
+    const fallbackHandler = createWorkerHandler({
+      fetchFn: fetchNoImg as unknown as typeof fetch,
+      getCache: createMemoryCache,
+      createHtmlRewriter: createFakeHtmlRewriter,
+    })
+    const resFallback = await fallbackHandler(
+      new Request('https://muftahy.com/en/products/no-image-product'),
+      env,
+      ctx,
+    )
+    const htmlFallback = await resFallback.text()
+    expect(htmlFallback).not.toContain('rel="preload"')
   })
 
   it('returns 404 on invalid slugs and degrades to 200 no-store retaining lang=ar dir=rtl on upstream timeout', async () => {

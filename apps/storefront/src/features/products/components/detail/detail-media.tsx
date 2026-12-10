@@ -49,6 +49,7 @@ export function DetailMedia({
             src={currentImageUrl}
             alt={productTitle}
             loading="eager"
+            fetchPriority="high"
             decoding="async"
             onError={() => currentImageUrl && handleImageError(currentImageUrl)}
             className="h-full w-full object-cover transition-transform duration-300 ease-out group-hover:scale-[1.02] motion-reduce:transform-none select-none"
