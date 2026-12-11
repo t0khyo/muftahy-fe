@@ -159,17 +159,17 @@ function KeyUpdateForm({
           <div className="flex items-center justify-between text-xs">
             <span className="font-mono text-[10px] uppercase tracking-wider text-muted-foreground font-semibold flex items-center gap-1">
               <Layers className="size-3 text-primary" />
-              {t('admin:inventoryModule.targetProduct', 'Product')}
+              {t('admin:inventoryModule.pool')}
             </span>
             <span className="font-mono text-[10px] text-muted-foreground">
               #{keyRecord.id.slice(0, 8)}
             </span>
           </div>
           <div className="font-semibold text-xs text-foreground">
-            {keyRecord.product_name || keyRecord.product_id}
+            {keyRecord.inventory_name || keyRecord.inventory_id}
           </div>
           <div className="text-[11px] font-mono text-muted-foreground">
-            Product ID: <span className="text-foreground">{keyRecord.product_id.slice(0, 12)}...</span>
+            {t('admin:inventoryModule.poolId')} <span className="text-foreground">{keyRecord.inventory_id.slice(0, 12)}...</span>
           </div>
         </Card>
 

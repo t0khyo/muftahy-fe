@@ -376,6 +376,9 @@ describe('resolveStorageUrl & getProductMainImageUrl', () => {
 
   it('uses /admin/products endpoints and preserves bilingual fields when constructed with admin scope', async () => {
     const adminProductPayload = {
+      inventory_id: '22222222-2222-4222-8222-222222222222',
+      inventory_name: 'Shared Retail Pool',
+      waiting_preorders_count: 4,
       id: '00000000-0000-4000-8000-000000000001',
       name: 'ويندوز 11 برو',
       name_en: 'Windows 11 Pro',
@@ -470,6 +473,11 @@ describe('resolveStorageUrl & getProductMainImageUrl', () => {
       expect.objectContaining({ method: 'GET' }),
     )
     expect(detail.description_en).toBe('English desc')
+    expect(detail).toMatchObject({
+      inventory_id: adminProductPayload.inventory_id,
+      inventory_name: 'Shared Retail Pool',
+      waiting_preorders_count: 4,
+    })
     expect(detail.description_ar).toBe('وصف بالعربية')
 
     await adminAdapter.getProducts({ is_active: false, search: 'win' })

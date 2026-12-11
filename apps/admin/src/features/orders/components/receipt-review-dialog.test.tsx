@@ -6,6 +6,7 @@ import { I18nextProvider } from 'react-i18next'
 import { i18n } from '@workspace/i18n/config'
 import { ApiClientError } from '@workspace/api/adapters/http/fetch-client'
 import * as apiFactory from '@workspace/api/factory'
+import type { ProductService } from '@workspace/api/services/product-service'
 import type { AdminOrderService } from '@workspace/api/services/admin-order-service'
 import type { OrderResponse } from '@workspace/domain/schemas/order'
 import { toast } from '@workspace/ui/components/sonner'
@@ -100,8 +101,9 @@ describe('ReceiptReviewDialog Component', () => {
     )
   })
 
-  afterEach(() => {
+  afterEach(async () => {
     testQueryClient.clear()
+    await i18n.changeLanguage('en')
   })
 
   it('renders receipt dialog with streaming authenticated image, claimed amount, and order items', async () => {
@@ -232,7 +234,16 @@ describe('ReceiptReviewDialog Component', () => {
     expect(retryBtn).toBeInTheDocument()
   })
 
-  it('renders Preorder Awaiting Key badge with Import Keys link and hides approval controls for approved orders', async () => {
+  it.each([
+    { lang: 'en', assigned: true },
+    { lang: 'ar', assigned: true },
+    { lang: 'ar', assigned: false },
+  ])('uses the current receipt inventory assignment in $lang (assigned $assigned)', async ({ lang, assigned }) => {
+    await i18n.changeLanguage(lang)
+    const poolId = '11111111-1111-4111-8111-111111111111'
+    vi.spyOn(apiFactory, 'getProductService').mockReturnValue({
+      getProductById: vi.fn().mockResolvedValue({ inventory_id: assigned ? poolId : null }),
+    } as unknown as ProductService)
     const approvedPreorderOrder: OrderResponse = {
       ...sampleOrder,
       status: 'approved',
@@ -267,7 +278,7 @@ describe('ReceiptReviewDialog Component', () => {
     render(
       <I18nextProvider i18n={i18n}>
         <QueryClientProvider client={testQueryClient}>
-          <MemoryRouter initialEntries={['/en/orders']}>
+          <MemoryRouter initialEntries={[`/${lang}/orders`]}>
             <Routes>
               <Route
                 path="/:lang/orders"
@@ -285,12 +296,11 @@ describe('ReceiptReviewDialog Component', () => {
       </I18nextProvider>,
     )
 
-    expect(screen.getByText('Preorder · Awaiting Key')).toBeInTheDocument()
-    expect(screen.getByText('Preorder · Fulfilled')).toBeInTheDocument()
-    expect(screen.getByRole('link', { name: /import keys/i })).toHaveAttribute(
-      'href',
-      '/en/inventory?product=prod-wait-1&import=1'
-    )
+    expect(screen.getByText(i18n.t('admin:ordersModule.preorderAwaitingKey'))).toBeInTheDocument()
+    expect(screen.getByText(i18n.t('admin:ordersModule.preorderFulfilled'))).toBeInTheDocument()
+    const label = assigned ? i18n.t('admin:ordersModule.importKeysForProduct') : i18n.t('admin:inventoryModule.openInventory')
+    const href = assigned ? `/${lang}/inventory?inventory=${poolId}&import=1` : `/${lang}/inventory`
+    expect(await screen.findByRole('link', { name: label })).toHaveAttribute('href', href)
     expect(screen.queryByRole('button', { name: /approve & deliver keys/i })).not.toBeInTheDocument()
   })
 })

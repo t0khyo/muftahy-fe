@@ -10,6 +10,13 @@ import {
   Loader2,
 } from 'lucide-react'
 import { Button } from '@workspace/ui/components/button'
+import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@workspace/ui/components/dialog'
+import { formatNumber } from '@workspace/domain/formatters/number'
+import { InventoryPoolDialog } from '../../inventory/components/inventory-pool-dialog'
+import { inventoryKeys, useInventories } from '../../inventory/hooks/use-inventory'
+import { inventoryPath } from '../../inventory/lib/inventory-path'
+import { dashboardKeys } from '../../dashboard/hooks/use-admin-dashboard'
+import { adminOrderKeys } from '../../orders/hooks/use-admin-orders'
 import { Input } from '@workspace/ui/components/input'
 import { Switch } from '@workspace/ui/components/switch'
 import { Badge } from '@workspace/ui/components/badge'
@@ -27,8 +34,8 @@ import { useQueryClient } from '@tanstack/react-query'
 import { toast } from '@workspace/ui/components/sonner'
 import { formatMoney } from '@workspace/domain/formatters/money'
 import { isRichTextEmpty, sanitizeRichTextHtml } from '@workspace/domain/rich-text/rich-text'
-import { slugify, validateSkuForCategory } from '@workspace/domain/schemas/product'
-import type { CategoryResponse, ProductResponse, ProductVariant } from '@workspace/domain/schemas/product'
+import { productEditorInventorySchema, slugify, validateSkuForCategory } from '@workspace/domain/schemas/product'
+import type { AdminProductResponse, CategoryResponse, ProductResponse, ProductUpdateInput, ProductVariant } from '@workspace/domain/schemas/product'
 import { getProductService } from '@workspace/api/factory'
 import { AdminQueryError } from '../../../components/feedback/admin-query-error'
 import { FormErrorAlert } from '../../../components/feedback/form-error-alert'
@@ -112,7 +119,7 @@ export function ProductEditorPage({ productId }: ProductEditorPageProps) {
 
 interface ProductEditorFormProps {
   productId?: string
-  product?: ProductResponse | null
+  product?: AdminProductResponse | null
   categories: CategoryResponse[]
   isLoadingCategories: boolean
 }
@@ -135,6 +142,29 @@ function ProductEditorForm({
   const updateMutation = useUpdateProduct({ errorMode: 'inline' })
   const [clientError, setClientError] = React.useState<string | null>(null)
 
+  const inventoryQuery = useInventories()
+  const [inventoryId, setInventoryId] = React.useState(product?.inventory_id ?? null)
+  const [inventoryError, setInventoryError] = React.useState(false)
+  const [createPoolOpen, setCreatePoolOpen] = React.useState(false)
+  const [newPool, setNewPool] = React.useState<{ id: string; name: string } | null>(null)
+  const [pendingReassignment, setPendingReassignment] = React.useState<{
+    data: ProductUpdateInput
+    previousName: string
+    destinationName: string
+    waiting: number
+  } | null>(null)
+  const patchInFlight = React.useRef(false)
+  const cancelReassignment = React.useRef<HTMLButtonElement>(null)
+  const pools = inventoryQuery.data ?? []
+  const unassignedLabel = t('admin:productEditor.unassignedPool')
+  const inventoryItems = [
+    { value: 'unassigned', label: unassignedLabel },
+    ...pools.map((pool) => ({ value: pool.id, label: pool.name })),
+  ]
+  if (newPool && !pools.some((pool) => pool.id === newPool.id)) {
+    inventoryItems.push({ value: newPool.id, label: newPool.name })
+  }
+
   // Form State initialized directly from loaded product and categories
   const [name, setName] = React.useState(product?.name_en ?? product?.name ?? '')
   const [nameAr, setNameAr] = React.useState(product?.name_ar ?? '')
@@ -148,9 +178,9 @@ function ProductEditorForm({
   const [categoryId, setCategoryId] = React.useState(product?.category?.id || '')
   const [variant, setVariant] = React.useState<ProductVariant | 'none'>(product?.variant || 'none')
   const [sku, setSku] = React.useState(product?.sku || '')
-  const [isActive, setIsActive] = React.useState(product ? (product.is_active ?? true) : true)
+  const [isActive, setIsActive] = React.useState(product?.is_active ?? false)
   const [isFeatured, setIsFeatured] = React.useState(product ? (product.is_featured ?? false) : false)
-  const [preorderEnabled, setPreorderEnabled] = React.useState(product ? product.preorder_enabled : true)
+  const [preorderEnabled, setPreorderEnabled] = React.useState(product?.preorder_enabled ?? false)
 
   // Staged Media for creation
   const [stagedImages, setStagedImages] = React.useState<StagedImage[]>([])
@@ -222,8 +252,46 @@ function ProductEditorForm({
 
   const isSubmitting = createMutation.isPending || updateMutation.isPending || isUploadingStaged
 
+  function selectInventory(id: string | null) {
+    setInventoryId(id)
+    setInventoryError(false)
+  }
+
+  function setInventoryFlag(value: boolean, setFlag: (enabled: boolean) => void) {
+    if (value && !inventoryId) {
+      setInventoryError(true)
+      return
+    }
+    setFlag(value)
+    setInventoryError(false)
+  }
+
+  async function refreshInventory() {
+    await Promise.all([
+      queryClient.invalidateQueries({ queryKey: inventoryKeys.all }),
+      queryClient.invalidateQueries({ queryKey: adminProductKeys.all }),
+      queryClient.invalidateQueries({ queryKey: dashboardKeys.overview() }),
+      queryClient.invalidateQueries({ queryKey: dashboardKeys.preorders() }),
+      queryClient.invalidateQueries({ queryKey: adminOrderKeys.all }),
+    ])
+  }
+
+  async function saveProductUpdate(id: string, data: ProductUpdateInput) {
+    if (patchInFlight.current) return
+    patchInFlight.current = true
+    try {
+      await updateMutation.mutateAsync({ id, data })
+      if (data.inventory_id !== undefined) await refreshInventory()
+    } catch {
+      // Mutation errors are displayed on the editor.
+    } finally {
+      patchInFlight.current = false
+    }
+  }
+
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
+    if (isSubmitting || pendingReassignment || patchInFlight.current) return
     setClientError(null)
     createMutation.reset()
     updateMutation.reset()
@@ -278,42 +346,51 @@ function ProductEditorForm({
       return
     }
 
+    const assignment = productEditorInventorySchema.safeParse({
+      inventory_id: inventoryId, is_active: isActive, preorder_enabled: preorderEnabled,
+    })
+    if (!assignment.success) {
+      setInventoryError(true)
+      return
+    }
+
+    const data = {
+      name: trimmedName,
+      name_ar: trimmedNameAr || null,
+      slug: slug.trim() || undefined,
+      description: isRichTextEmpty(description) ? null : sanitizeRichTextHtml(description),
+      description_ar: isRichTextEmpty(descriptionAr) ? null : sanitizeRichTextHtml(descriptionAr),
+      base_price: basePrice.trim(),
+      sale_price: salePrice.trim() || null,
+      category_id: effectiveCategoryId,
+      variant: variant !== 'none' ? variant : undefined,
+      sku: sku.trim(),
+      is_active: isActive,
+      is_featured: isFeatured,
+      preorder_enabled: preorderEnabled,
+    }
+    if (isEditing && product) {
+      if (inventoryId !== (product.inventory_id ?? null)) {
+        const destination = inventoryItems.find((item) => item.value === inventoryId)
+        if (inventoryId && !destination) {
+          setClientError(t('admin:inventoryModule.pickPool'))
+          return
+        }
+        setPendingReassignment({
+          data: { ...data, inventory_id: inventoryId },
+          previousName: product.inventory_name ?? product.inventory_id ?? unassignedLabel,
+          destinationName: destination?.label ?? unassignedLabel,
+          waiting: product.waiting_preorders_count ?? 0,
+        })
+        return
+      }
+      await saveProductUpdate(product.id, data)
+      return
+    }
+
     try {
-      if (isEditing && product) {
-        await updateMutation.mutateAsync({
-          id: product.id,
-          data: {
-            name: trimmedName,
-            name_ar: trimmedNameAr || null,
-            slug: slug.trim() || undefined,
-            description: isRichTextEmpty(description) ? null : sanitizeRichTextHtml(description),
-            description_ar: isRichTextEmpty(descriptionAr) ? null : sanitizeRichTextHtml(descriptionAr),
-            base_price: basePrice.trim(),
-            sale_price: salePrice.trim() || null,
-            category_id: effectiveCategoryId || undefined,
-            variant: variant !== 'none' ? variant : undefined,
-            sku: sku.trim() || undefined,
-            is_active: isActive,
-            is_featured: isFeatured,
-            preorder_enabled: preorderEnabled,
-          },
-        })
-      } else {
-        const newProduct = await createMutation.mutateAsync({
-          name: trimmedName,
-          name_ar: trimmedNameAr || null,
-          slug: slug.trim() || undefined,
-          description: isRichTextEmpty(description) ? null : sanitizeRichTextHtml(description),
-          description_ar: isRichTextEmpty(descriptionAr) ? null : sanitizeRichTextHtml(descriptionAr),
-          base_price: basePrice.trim(),
-          sale_price: salePrice.trim() || null,
-          category_id: effectiveCategoryId,
-          variant: variant !== 'none' ? variant : undefined,
-          sku: sku.trim(),
-          is_active: isActive,
-          is_featured: isFeatured,
-          preorder_enabled: preorderEnabled,
-        })
+      const newProduct = await createMutation.mutateAsync({ ...data, inventory_id: inventoryId })
+      if (inventoryId) await refreshInventory()
 
         // Upload staged images and thumbnail to the new product if any
         if (stagedImages.length > 0 || stagedThumbnail) {
@@ -353,13 +430,13 @@ function ProductEditorForm({
         }
 
         navigate(`/${lang}/products/${newProduct.id}`)
-      }
     } catch {
       // Inline or toast error handled by MutationCache + FormErrorAlert
     }
   }
 
   return (
+    <>
     <form onSubmit={handleSubmit} className="space-y-6 text-start max-w-7xl mx-auto pb-12">
       {/* Header with back navigation and action buttons */}
       <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 pb-4 border-b border-border/40">
@@ -657,6 +734,30 @@ function ProductEditorForm({
               </CardTitle>
             </CardHeader>
             <CardContent className="space-y-5">
+              <Field>
+                <FieldLabel htmlFor="product-inventory">{t('admin:inventoryModule.pool')}</FieldLabel>
+                <div className="flex flex-wrap gap-2">
+                  <Select
+                    items={inventoryItems}
+                    value={inventoryId ?? 'unassigned'}
+                    onValueChange={(value) => selectInventory(value === 'unassigned' ? null : value)}
+                  >
+                    <SelectTrigger id="product-inventory" aria-invalid={inventoryError} className="flex-1">
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectGroup>
+                        {inventoryItems.map((item) => <SelectItem key={item.value} value={item.value}>{item.label}</SelectItem>)}
+                      </SelectGroup>
+                    </SelectContent>
+                  </Select>
+                  <Button type="button" variant="outline" onClick={() => setCreatePoolOpen(true)}>
+                    {t('admin:inventoryModule.createPool')}
+                  </Button>
+                </div>
+                {inventoryQuery.isError && <p role="alert" className="text-xs text-destructive">{t('admin:inventoryModule.poolLoadError')}</p>}
+                {inventoryError && <p role="alert" className="text-xs text-destructive">{t('admin:errors.INVENTORY_REQUIRED')}</p>}
+              </Field>
               {/* Active Toggle */}
               <div className="flex items-center justify-between gap-3">
                 <div className="space-y-0.5">
@@ -670,7 +771,7 @@ function ProductEditorForm({
                 <Switch
                   id="is-active"
                   checked={isActive}
-                  onCheckedChange={setIsActive}
+                  onCheckedChange={(value) => setInventoryFlag(value, setIsActive)}
                 />
               </div>
 
@@ -707,7 +808,7 @@ function ProductEditorForm({
                   <Switch
                     id="preorder-enabled"
                     checked={preorderEnabled}
-                    onCheckedChange={setPreorderEnabled}
+                    onCheckedChange={(value) => setInventoryFlag(value, setPreorderEnabled)}
                   />
                 </div>
               </div>
@@ -728,7 +829,7 @@ function ProductEditorForm({
                   </div>
 
                   <Link
-                    to={`/${lang}/inventory`}
+                    to={inventoryPath(lang, product.inventory_id)}
                     className="inline-flex items-center gap-1 text-xs text-primary hover:underline font-medium"
                   >
                     <span>{t('admin:productEditor.linkToInventory', 'Manage Keys in Inventory')}</span>
@@ -837,5 +938,49 @@ function ProductEditorForm({
         </div>
       </div>
     </form>
+    <InventoryPoolDialog
+      action={createPoolOpen ? { type: 'create' } : null}
+      onClose={() => setCreatePoolOpen(false)}
+      onCreated={(created) => {
+        setNewPool(created)
+        selectInventory(created.id)
+      }}
+    />
+    <Dialog
+      open={pendingReassignment !== null}
+      onOpenChange={(open) => { if (!open) setPendingReassignment(null) }}
+      disablePointerDismissal
+    >
+      {pendingReassignment && (
+        <DialogContent role="alertdialog" initialFocus={cancelReassignment} showCloseButton={false}>
+          <DialogHeader>
+            <DialogTitle>{t('admin:productEditor.reassignPoolTitle')}</DialogTitle>
+            <DialogDescription>
+              {t('admin:productEditor.reassignPoolNames', {
+                previous: pendingReassignment.previousName,
+                destination: pendingReassignment.destinationName,
+              })}
+            </DialogDescription>
+          </DialogHeader>
+          <p>{t('admin:productEditor.reassignPoolImpact')}</p>
+          <p>{t('admin:productEditor.reassignPoolWaiting', {
+            units: formatNumber(pendingReassignment.waiting, { locale: lang }),
+          })}</p>
+          <DialogFooter>
+            <Button ref={cancelReassignment} type="button" variant="outline" onClick={() => setPendingReassignment(null)}>
+              {t('admin:common.cancel')}
+            </Button>
+            <Button type="button" onClick={() => {
+              if (!product) return
+              setPendingReassignment(null)
+              void saveProductUpdate(product.id, pendingReassignment.data)
+            }}>
+              {t('admin:productEditor.confirmReassignPool')}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      )}
+    </Dialog>
+    </>
   )
 }

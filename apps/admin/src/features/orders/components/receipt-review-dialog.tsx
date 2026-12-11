@@ -1,3 +1,5 @@
+import { useAdminProductDetail } from '../../products/hooks/use-admin-products'
+import { inventoryPath } from '../../inventory/lib/inventory-path'
 import * as React from 'react'
 import { Link, useParams } from 'react-router'
 import {
@@ -7,7 +9,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from '@workspace/ui/components/dialog'
-import { Button } from '@workspace/ui/components/button'
+import { Button, buttonVariants } from '@workspace/ui/components/button'
 import { Badge } from '@workspace/ui/components/badge'
 import { Input } from '@workspace/ui/components/input'
 import { Card } from '@workspace/ui/components/card'
@@ -116,7 +118,7 @@ function ReceiptReviewDialogContent({
         orderId: order.id,
         payload: { action: 'approve' },
       })
-      const hasPreorder = res.items.some((it) => it.is_preorder)
+      const hasPreorder = res.items.some((it) => it.is_preorder && !it.key_serial && !it.is_refunded)
       if (hasPreorder) {
         setPreorderWarning(true)
       } else {
@@ -348,20 +350,7 @@ function ReceiptReviewDialogContent({
                           <Badge variant="outline" className="ms-1.5 text-[10px] py-0 border-warning/40 text-warning bg-warning/10">
                             {t('admin:ordersModule.preorderAwaitingKey', 'Preorder · Awaiting Key')}
                           </Badge>
-                          <Link
-                            to={`/${lang}/inventory?product=${it.product_id}&import=1`}
-                            onClick={() => onOpenChange(false)}
-                          >
-                            <Button
-                              type="button"
-                              variant="ghost"
-                              size="xs"
-                              className="text-[10px] text-primary h-6 px-1.5 ms-1 gap-1"
-                            >
-                              <Upload className="size-2.5" />
-                              {t('admin:ordersModule.importKeysForProduct', 'Import Keys')}
-                            </Button>
-                          </Link>
+                          <ReceiptInventoryLink productId={it.product_id} lang={lang} onNavigate={() => onOpenChange(false)} />
                         </>
                       )}
                       {it.is_preorder && it.key_serial && !it.is_refunded && (
@@ -528,3 +517,24 @@ function ReceiptReviewDialogContent({
   )
 }
 
+
+
+function ReceiptInventoryLink({ productId, lang, onNavigate }: {
+  productId: string
+  lang: string
+  onNavigate: () => void
+}) {
+  const { t } = useTranslation('admin')
+  const { data: product, isFetchedAfterMount, isSuccess } = useAdminProductDetail(productId, { refreshOnMount: true })
+  const inventoryId = isFetchedAfterMount && isSuccess ? product?.inventory_id : undefined
+  return (
+    <Link
+      to={inventoryPath(lang, inventoryId, true)}
+      onClick={onNavigate}
+      className={buttonVariants({ variant: 'ghost', size: 'xs', className: 'ms-1 text-primary' })}
+    >
+      <Upload className="size-2.5" />
+      {inventoryId ? t('ordersModule.importKeysForProduct') : t('inventoryModule.openInventory')}
+    </Link>
+  )
+}

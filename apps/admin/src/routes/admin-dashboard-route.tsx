@@ -19,7 +19,7 @@ import {
 } from '../features/dashboard/hooks/use-admin-dashboard'
 import { useAuditLogs } from '../features/audit/hooks/use-audit-logs'
 import { Badge } from '@workspace/ui/components/badge'
-import { Button } from '@workspace/ui/components/button'
+import { Button, buttonVariants } from '@workspace/ui/components/button'
 import { Progress } from '@workspace/ui/components/progress'
 import { Alert, AlertTitle, AlertDescription, AlertAction } from '@workspace/ui/components/alert'
 import { Empty, EmptyTitle } from '@workspace/ui/components/empty'
@@ -41,6 +41,7 @@ import {
 import { formatMoney } from '@workspace/domain/formatters/money'
 import { formatDate } from '@workspace/domain/formatters/date'
 import { KeyBatchImportSheet } from '../features/inventory/components/key-batch-import-sheet'
+import { inventoryPath } from '../features/inventory/lib/inventory-path'
 import { AdminQueryError } from '../components/feedback/admin-query-error'
 import { AdminPageHeader } from '../components/admin-page-header'
 
@@ -50,7 +51,7 @@ export function AdminDashboardRoute() {
   const { user } = useAdminAuth()
 
   const [importSheetOpen, setImportSheetOpen] = React.useState(false)
-  const [selectedProductId, setSelectedProductId] = React.useState<string | undefined>()
+  const [selectedInventoryId, setSelectedInventoryId] = React.useState<string | undefined>()
 
   const {
     data: overview,
@@ -88,10 +89,11 @@ export function AdminDashboardRoute() {
   } = useAuditLogs({ limit: 5 })
 
   const lowStock = overview?.low_stock_products || []
+  const restockPool = lowStock.find((product) => product.inventory_id)?.inventory_id
   const todayRevenueNum = overview?.today_revenue_egp ? Number(overview.today_revenue_egp) : 0
 
-  const handleOpenImport = (productId?: string) => {
-    setSelectedProductId(productId)
+  const handleOpenImport = (inventoryId?: string) => {
+    setSelectedInventoryId(inventoryId)
     setImportSheetOpen(true)
   }
 
@@ -131,25 +133,32 @@ export function AdminDashboardRoute() {
             {lowStock.length} {t('admin:dashboard.productsRunningLow', 'products have reached or breached their reserve threshold.')}
           </AlertDescription>
           <AlertAction className="top-4 end-4">
-            <Button
-              variant="outline"
-              size="sm"
-              onClick={() => handleOpenImport(lowStock[0]?.product_id)}
-              className="border-warning/40 hover:bg-warning/20 text-xs font-medium cursor-pointer"
-            >
-              {t('admin:dashboard.restockFirst', 'Restock Now')}
-            </Button>
+            {restockPool ? (
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={() => handleOpenImport(restockPool)}
+                className="border-warning/40 hover:bg-warning/20 text-xs font-medium"
+              >
+                {t('admin:dashboard.restockFirst', 'Restock Now')}
+              </Button>
+            ) : (
+              <Link to={inventoryPath(lang)} className={buttonVariants({ variant: 'outline', size: 'sm' })}>
+                {t('admin:inventoryModule.openInventory')}
+              </Link>
+            )}
           </AlertAction>
           <div className="mt-3.5 flex flex-wrap gap-2 pt-3 border-t border-warning/20 col-span-full">
             {lowStock.map((prod) => (
-              <Badge
+              <Button
                 key={prod.product_id}
-                variant="secondary"
-                className="bg-warning/15 text-foreground hover:bg-warning/25 cursor-pointer border border-warning/30 transition-colors py-1 px-2.5 text-xs font-medium"
-                onClick={() => handleOpenImport(prod.product_id)}
+                size="sm"
+                variant="outline"
+                disabled={!prod.inventory_id}
+                onClick={() => { if (prod.inventory_id) handleOpenImport(prod.inventory_id) }}
               >
                 {prod.product_name}: <span className="font-mono ms-1.5 font-bold tabular-nums">{prod.net_stock}</span>
-              </Badge>
+              </Button>
             ))}
           </div>
         </Alert>
@@ -394,15 +403,12 @@ export function AdminDashboardRoute() {
                           defaultValue: '{{count}} queued',
                         })}
                       </Badge>
-                      <Link to={`/${lang}/inventory?product=${po.product_id}&import=1`}>
-                        <Button
-                          variant="ghost"
-                          size="sm"
-                          className="h-7 gap-1 text-xs font-medium text-primary hover:text-primary cursor-pointer"
-                        >
-                          <Upload className="size-3" />
-                          <span>{t('admin:inventoryModule.importKeys', 'Import Keys')}</span>
-                        </Button>
+                      <Link
+                        to={inventoryPath(lang, po.inventory_id, true)}
+                        className={buttonVariants({ variant: 'ghost', size: 'sm', className: 'text-xs text-primary' })}
+                      >
+                        <Upload className="size-3" />
+                        {po.inventory_id ? t('admin:inventoryModule.importKeys') : t('admin:inventoryModule.openInventory')}
                       </Link>
                     </div>
                   </div>
@@ -499,7 +505,7 @@ export function AdminDashboardRoute() {
       <KeyBatchImportSheet
         open={importSheetOpen}
         onOpenChange={setImportSheetOpen}
-        preselectedProductId={selectedProductId}
+        preselectedInventoryId={selectedInventoryId}
       />
     </div>
   )

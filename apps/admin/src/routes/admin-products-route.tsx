@@ -20,7 +20,8 @@ import {
   useUpdateProduct,
   useUpdateProductStatus,
 } from '../features/products/hooks/use-admin-products'
-import type { ProductResponse } from '@workspace/domain/schemas/product'
+import { inventoryPath } from '../features/inventory/lib/inventory-path'
+import type { AdminProductResponse } from '@workspace/domain/schemas/product'
 import { formatMoney } from '@workspace/domain/formatters/money'
 import { getProductThumbnailUrl } from '@workspace/api/factory'
 import { getStorefrontUrl } from '../lib/storefront-url'
@@ -136,7 +137,7 @@ export function AdminProductsRoute() {
     return items
   }, [products, statusFilter, categoryFilter, stockFilter, searchQuery])
 
-  const { sortedItems, sortConfig, toggleSort } = useDataTableSort<ProductResponse>(
+  const { sortedItems, sortConfig, toggleSort } = useDataTableSort<AdminProductResponse>(
     filteredProducts,
     { column: 'name', direction: 'asc' },
     {
@@ -228,7 +229,7 @@ export function AdminProductsRoute() {
     navigate(`/${lang}/products/new`)
   }
 
-  const handleOpenEdit = (product: ProductResponse) => {
+  const handleOpenEdit = (product: AdminProductResponse) => {
     navigate(`/${lang}/products/${product.id}`)
   }
 
@@ -707,7 +708,7 @@ export function AdminProductsRoute() {
                         {/* Digital Key Pool Inventory Health */}
                         <TableCell className="px-3 py-3 text-start">
                           <Link
-                            to={`/${lang}/inventory?product=${product.id}`}
+                            to={inventoryPath(lang, product.inventory_id)}
                             className="inline-flex items-center gap-1.5 font-mono text-xs hover:underline group"
                             title={t('admin:products.viewInventory', 'Manage Keys')}
                           >
@@ -742,6 +743,9 @@ export function AdminProductsRoute() {
                               </Badge>
                             )}
                           </Link>
+                          <div className="text-xs text-muted-foreground">
+                            {product.inventory_name ?? t('admin:productEditor.unassignedPool')}
+                          </div>
                         </TableCell>
 
                         {/* Shopify-Style Status Indicator Badge (Zero Slop) */}
@@ -791,7 +795,7 @@ export function AdminProductsRoute() {
                                   label: t('admin:products.viewInventory', 'Manage Keys'),
                                   icon: KeyRound,
                                   onClick: () =>
-                                    navigate(`/${lang}/inventory?product=${product.id}`),
+                                    navigate(inventoryPath(lang, product.inventory_id)),
                                 },
                                 {
                                   label: t('admin:products.copySku', 'Copy SKU'),

@@ -6,6 +6,8 @@ import {
   categoryUpdateSchema,
   imageReorderRequestSchema,
   isUuid,
+  adminProductResponseSchema,
+  productEditorInventorySchema,
   productCreateSchema,
   productImageResponseSchema,
   productResponseSchema,
@@ -304,5 +306,29 @@ describe('Pure helpers', () => {
     expect(validateSkuForCategory('OS-WIN11-PRO-RET', 'OS')).toBe(true)
     expect(validateSkuForCategory('OS-WIN11-PRO-RET', 'SEC')).toBe(false)
     expect(validateSkuForCategory('invalid-sku-format', 'OS')).toBe(false)
+  })
+})
+
+
+describe('Admin product inventory', () => {
+  const inventoryId = 'a0eebc99-9c0b-4ef8-bb6d-6bb9bd380a11'
+
+  it('preserves the distinction between a missing assignment and an explicit clear', () => {
+    expect(productUpdateSchema.parse({ name: 'Retitled' })).not.toHaveProperty('inventory_id')
+    expect(productUpdateSchema.parse({ inventory_id: null })).toHaveProperty('inventory_id', null)
+  })
+
+  it('requires a pool when the complete editor state enables a selling flag', () => {
+    expect(productEditorInventorySchema.safeParse({ inventory_id: null, is_active: false }).success).toBe(true)
+    expect(productEditorInventorySchema.safeParse({ inventory_id: null, is_active: true }).success).toBe(false)
+    expect(productEditorInventorySchema.safeParse({ inventory_id: null, preorder_enabled: true }).success).toBe(false)
+    expect(productEditorInventorySchema.safeParse({ inventory_id: inventoryId, is_active: true }).success).toBe(true)
+  })
+
+  it('keeps inventory fields out of the storefront response schema', () => {
+    const inventory = { inventory_id: inventoryId, inventory_name: 'Retail', waiting_preorders_count: 2 }
+    expect(adminProductResponseSchema.pick({ inventory_id: true, inventory_name: true, waiting_preorders_count: true }).parse(inventory)).toEqual(inventory)
+    expect(productResponseSchema.pick({}).parse(inventory)).toEqual({})
+    expect(productResponseSchema.shape).not.toHaveProperty('inventory_id')
   })
 })

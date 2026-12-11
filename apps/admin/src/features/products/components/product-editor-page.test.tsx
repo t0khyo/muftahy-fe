@@ -1,4 +1,4 @@
-import { render, screen, fireEvent, waitFor } from '@testing-library/react'
+import { render, screen, fireEvent, waitFor, within } from '@testing-library/react'
 import { describe, expect, it, vi, beforeEach } from 'vitest'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { MemoryRouter, Route, Routes } from 'react-router'
@@ -6,7 +6,8 @@ import { I18nextProvider } from 'react-i18next'
 import { i18n } from '@workspace/i18n/config'
 import { ApiClientError } from '@workspace/api/adapters/http/fetch-client'
 import * as apiFactory from '@workspace/api/factory'
-import type { CategoryResponse, ProductResponse } from '@workspace/domain/schemas/product'
+import type { AdminProductResponse, CategoryResponse } from '@workspace/domain/schemas/product'
+import type { InventoryService } from '@workspace/api/services/inventory-service'
 import type { ProductService } from '@workspace/api/services/product-service'
 import { createAdminQueryClient } from '../../../app/query-client'
 import { ProductEditorPage } from './product-editor-page'
@@ -23,7 +24,13 @@ const mockCategories: CategoryResponse[] = [
   },
 ]
 
-const mockProduct: ProductResponse = {
+const originalPool = { id: '11111111-1111-4111-8111-111111111111', name: 'Retail Pool' }
+const nextPool = { id: '22222222-2222-4222-8222-222222222222', name: 'New Pool' }
+
+const mockProduct: AdminProductResponse = {
+  inventory_id: originalPool.id,
+  inventory_name: originalPool.name,
+  waiting_preorders_count: 3,
   id: 'prod-123',
   name: 'Windows 11 Professional',
   slug: 'windows-11-professional',
@@ -59,6 +66,9 @@ describe('ProductEditorPage', () => {
   beforeEach(() => {
     vi.restoreAllMocks()
     queryClient = createAdminQueryClient()
+    vi.spyOn(apiFactory, 'getInventoryService').mockReturnValue({
+      listInventories: vi.fn().mockResolvedValue([originalPool, nextPool]),
+    } as unknown as InventoryService)
   })
 
   function renderEditor(productId?: string) {
@@ -168,7 +178,7 @@ describe('ProductEditorPage', () => {
 
   it('binds explicit bilingual fields (name_en, name_ar, description_en, description_ar) and submits them on save', async () => {
     const updateProduct = vi.fn().mockResolvedValue(mockProduct)
-    const bilingualProduct: ProductResponse = {
+    const bilingualProduct: AdminProductResponse = {
       ...mockProduct,
       name: 'ويندوز 11 برو',
       name_en: 'Windows 11 Professional',
@@ -216,7 +226,7 @@ describe('ProductEditorPage', () => {
 
   it('normalizes empty rich-text HTML descriptions to null on save', async () => {
     const updateProduct = vi.fn().mockResolvedValue(mockProduct)
-    const emptyHtmlProduct: ProductResponse = {
+    const emptyHtmlProduct: AdminProductResponse = {
       ...mockProduct,
       description: '<p></p>',
       description_ar: '<p><br></p>',
@@ -243,5 +253,74 @@ describe('ProductEditorPage', () => {
       )
     })
   })
+
+  it('requires an inventory for activation and preserves other fields when creating one inline', async () => {
+    const createInventory = vi.fn().mockResolvedValue({ ...nextPool, description: null })
+    vi.spyOn(apiFactory, 'getInventoryService').mockReturnValue({
+      listInventories: vi.fn().mockResolvedValue([originalPool]),
+      createInventory,
+    } as unknown as InventoryService)
+    vi.spyOn(apiFactory, 'getProductService').mockReturnValue({
+      getAdminCategories: vi.fn().mockResolvedValue(mockCategories),
+    } as unknown as ProductService)
+
+    renderEditor()
+    const title = await screen.findByLabelText(/product title/i)
+    fireEvent.change(title, { target: { value: 'Unsaved product title' } })
+    const activation = screen.getByRole('switch', { name: /active in store/i })
+    expect(activation).not.toBeChecked()
+    expect(screen.getByRole('switch', { name: /enable pre-order/i })).not.toBeChecked()
+    fireEvent.click(activation)
+    expect(activation).not.toBeChecked()
+    expect(screen.getByRole('alert')).toHaveTextContent('Choose an inventory pool')
+
+    const addPool = screen.getByRole('button', { name: 'Create pool' })
+    fireEvent.click(addPool)
+    fireEvent.click(within(await screen.findByRole('dialog')).getByRole('button', { name: 'Cancel' }))
+    expect(screen.getByRole('combobox', { name: 'Inventory pool' })).toHaveTextContent('Unassigned')
+    fireEvent.click(addPool)
+    const dialog = await screen.findByRole('dialog')
+    fireEvent.change(within(dialog).getByLabelText('Pool name'), { target: { value: nextPool.name } })
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Save pool' }))
+
+    await waitFor(() => expect(screen.getByRole('combobox', { name: 'Inventory pool' })).toHaveTextContent(nextPool.name))
+    expect(title).toHaveValue('Unsaved product title')
+    expect(createInventory).toHaveBeenCalledTimes(1)
+    fireEvent.click(activation)
+    expect(activation).toBeChecked()
+  })
+
+  it('only submits the displayed reassignment after confirmation', async () => {
+    const updateProduct = vi.fn().mockResolvedValue({ ...mockProduct, inventory_id: nextPool.id, inventory_name: nextPool.name })
+    vi.spyOn(apiFactory, 'getProductService').mockReturnValue({
+      getAdminCategories: vi.fn().mockResolvedValue(mockCategories),
+      getProductById: vi.fn().mockResolvedValue(mockProduct),
+      updateProduct,
+    } as unknown as ProductService)
+
+    renderEditor('prod-123')
+    await screen.findByDisplayValue(mockProduct.name)
+    const select = screen.getByRole('combobox', { name: 'Inventory pool' })
+    fireEvent.keyDown(select, { key: 'ArrowDown' })
+    const destination = await screen.findByRole('option', { name: nextPool.name })
+    fireEvent.pointerDown(destination, { pointerType: 'mouse' })
+    fireEvent.click(destination)
+    expect(select).toHaveTextContent(nextPool.name)
+    const save = screen.getByRole('button', { name: /save product/i })
+    fireEvent.click(save)
+    let confirmation = await screen.findByRole('alertdialog')
+    expect(confirmation).toHaveTextContent('From Retail Pool to New Pool')
+    expect(confirmation).toHaveTextContent('Waiting preorder units that will move: 3')
+    expect(confirmation).toHaveTextContent('automatic ticket replacements')
+    fireEvent.click(within(confirmation).getByRole('button', { name: 'Cancel' }))
+    expect(updateProduct).not.toHaveBeenCalled()
+
+    fireEvent.click(save)
+    confirmation = await screen.findByRole('alertdialog')
+    fireEvent.click(within(confirmation).getByRole('button', { name: 'Confirm change' }))
+    await waitFor(() => expect(updateProduct).toHaveBeenCalledTimes(1))
+    expect(updateProduct).toHaveBeenCalledWith(mockProduct.id, expect.objectContaining({ inventory_id: nextPool.id }))
+  })
+
 })
 

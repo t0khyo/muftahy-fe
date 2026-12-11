@@ -227,6 +227,14 @@ export const productResponseSchema = z.object({
   images: z.array(productImageResponseSchema).default([]),
 })
 
+export const adminProductResponseSchema = productResponseSchema.extend({
+  inventory_id: z.string().uuid().nullable(),
+  inventory_name: z.string().min(1).nullable(),
+  waiting_preorders_count: z.number().int().nonnegative(),
+})
+
+export type AdminProductResponse = z.infer<typeof adminProductResponseSchema>
+
 export const productThumbnailResponseSchema = z.object({
   product_id: z.string().uuid(),
   thumbnail_url: z.string(),
@@ -273,8 +281,9 @@ export const productCreateSchema = z
               : val,
       z.string().regex(DECIMAL_PRICE_REGEX).nullable().optional(),
     ),
-    preorder_enabled: z.boolean().optional().default(true),
-    is_active: z.boolean().optional().default(true),
+    inventory_id: z.string().uuid().nullable().optional(),
+    preorder_enabled: z.boolean().optional().default(false),
+    is_active: z.boolean().optional().default(false),
     is_featured: z.boolean().optional().default(false),
     description: optionalNullableRichText(),
     description_ar: optionalNullableRichText(),
@@ -297,6 +306,18 @@ export const productCreateSchema = z
       path: ['sale_price'],
     },
   )
+
+export const productEditorInventorySchema = z
+  .object({
+    inventory_id: z.string().uuid().nullable().optional(),
+    is_active: z.boolean().optional(),
+    preorder_enabled: z.boolean().optional(),
+  })
+  .refine(({ inventory_id, is_active, preorder_enabled }) =>
+    Boolean(inventory_id) || (!is_active && !preorder_enabled), {
+    path: ['inventory_id'],
+    message: 'INVENTORY_REQUIRED',
+  })
 
 export type ProductCreateInput = z.input<typeof productCreateSchema>
 
@@ -330,6 +351,7 @@ export const productUpdateSchema = z
               : val,
       z.string().regex(DECIMAL_PRICE_REGEX).nullable().optional(),
     ),
+    inventory_id: z.string().uuid().nullable().optional(),
     is_active: z.boolean().optional(),
     is_featured: z.boolean().optional(),
     preorder_enabled: z.boolean().optional(),

@@ -12,8 +12,8 @@ import { KeyUpdateDialog } from './key-update-dialog'
 
 const mockKeyRecord: KeyResponse = {
   id: 'a1b2c3d4-e5f6-7a8b-9c0d-1e2f3a4b5c6d',
-  product_id: 'e3b8a8b1-4f11-4a81-9b19-e58f0d8fa001',
-  product_name: 'Windows 11 Pro',
+  inventory_id: 'e3b8a8b1-4f11-4a81-9b19-e58f0d8fa001',
+  inventory_name: 'Windows 11 Pro',
   serial: 'W269N-WFGWX-YVC9B-4J6C9-T83GX',
   status: 'available',
   replacement_only: false,

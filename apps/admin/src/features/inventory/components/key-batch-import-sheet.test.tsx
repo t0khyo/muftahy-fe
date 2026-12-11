@@ -6,8 +6,6 @@ import { i18n } from '@workspace/i18n/config'
 import { ApiClientError } from '@workspace/api/adapters/http/fetch-client'
 import * as apiFactory from '@workspace/api/factory'
 import type { InventoryService } from '@workspace/api/services/inventory-service'
-import type { ProductService } from '@workspace/api/services/product-service'
-import type { AdminDashboardService } from '@workspace/api/services/admin-dashboard-service'
 import { toast } from '@workspace/ui/components/sonner'
 import { createAdminQueryClient } from '../../../app/query-client'
 import { KeyBatchImportSheet } from './key-batch-import-sheet'
@@ -68,35 +66,28 @@ describe('parseKeyBatchInput', () => {
   })
 })
 
+const poolId = 'a0eebc99-9c0b-4ef8-bb6d-6bb9bd380a11'
+const samplePool = {
+  id: poolId,
+  name: 'Shared Retail',
+  description: 'Retail keys for both listings',
+  available_count: 7,
+  net_available: 4,
+  linked_products: [
+    { id: 'prod-1', name: 'Windows 11 Pro' },
+    { id: 'prod-2', name: 'Windows 10 Pro' },
+  ],
+  waiting_preorder_count: 2,
+}
+
 describe('KeyBatchImportSheet', () => {
   beforeEach(() => {
     vi.restoreAllMocks()
     Element.prototype.scrollIntoView = vi.fn()
 
-    vi.spyOn(apiFactory, 'getProductService').mockReturnValue({
-      getProducts: vi.fn().mockResolvedValue([
-        {
-          id: 'prod-1',
-          name: 'Windows 11 Pro',
-          sku: 'OS-WIN11-PRO',
-          category: { name: 'OS' },
-        },
-      ]),
-    } as unknown as ProductService)
-
-    vi.spyOn(apiFactory, 'getAdminDashboardService').mockReturnValue({
-      getPreorders: vi.fn().mockResolvedValue({
-        total_pending_preorders: 2,
-        per_product_preorders: [
-          {
-            product_id: 'prod-1',
-            product_name: 'Windows 11 Pro',
-            count: 2,
-            oldest_preorder_age_hours: 4,
-          },
-        ],
-      }),
-    } as unknown as AdminDashboardService)
+    vi.spyOn(apiFactory, 'getInventoryService').mockReturnValue({
+      listInventories: vi.fn().mockResolvedValue([samplePool]),
+    } as unknown as InventoryService)
   })
 
   it('renders inline FormErrorAlert on 422 without leaking key serials to alert or toast', async () => {
@@ -106,23 +97,27 @@ describe('KeyBatchImportSheet', () => {
     )
     vi.spyOn(apiFactory, 'getInventoryService').mockReturnValue({
       importKeys,
+      listInventories: vi.fn().mockResolvedValue([samplePool]),
     } as unknown as InventoryService)
 
     const queryClient = createAdminQueryClient()
     render(
       <I18nextProvider i18n={i18n}>
         <QueryClientProvider client={queryClient}>
-          <KeyBatchImportSheet open={true} onOpenChange={vi.fn()} defaultProductId="prod-1" />
+          <KeyBatchImportSheet open={true} onOpenChange={vi.fn()} defaultInventoryId={poolId} />
         </QueryClientProvider>
       </I18nextProvider>
     )
 
+    await screen.findByText('Windows 10 Pro')
+    expect(screen.getByText('7 available · 4 sellable')).toBeInTheDocument()
     const textarea = await screen.findByLabelText(/activation codes/i)
     fireEvent.change(textarea, { target: { value: 'SECRET-KEY-9999' } })
     fireEvent.click(screen.getByRole('button', { name: /import 1 keys/i }))
 
     const alert = await screen.findByRole('alert')
     expect(alert).toBeInTheDocument()
+    expect(importKeys).toHaveBeenCalledWith(expect.objectContaining({ inventory_id: poolId }))
     expect(alert.textContent).not.toContain('SECRET-KEY-9999')
     expect(errorSpy).not.toHaveBeenCalled()
   })
@@ -139,17 +134,20 @@ describe('KeyBatchImportSheet', () => {
     })
     vi.spyOn(apiFactory, 'getInventoryService').mockReturnValue({
       importKeys,
+      listInventories: vi.fn().mockResolvedValue([samplePool]),
     } as unknown as InventoryService)
 
     const queryClient = createAdminQueryClient()
     render(
       <I18nextProvider i18n={i18n}>
         <QueryClientProvider client={queryClient}>
-          <KeyBatchImportSheet open={true} onOpenChange={handleOpenChange} defaultProductId="prod-1" />
+          <KeyBatchImportSheet open={true} onOpenChange={handleOpenChange} defaultInventoryId={poolId} />
         </QueryClientProvider>
       </I18nextProvider>
     )
 
+    await screen.findByText('Windows 10 Pro')
+    expect(screen.getByText('7 available · 4 sellable')).toBeInTheDocument()
     const textarea = await screen.findByLabelText(/activation codes/i)
     expect(textarea).toHaveAttribute('dir', 'ltr')
     fireEvent.change(textarea, { target: { value: 'SECRET-OK-0001\nSECRET-FAIL-0002' } })
@@ -166,12 +164,12 @@ describe('KeyBatchImportSheet', () => {
     expect(String(warningSpy.mock.calls[0]?.[0])).not.toContain('SECRET-FAIL-0002')
   })
 
-  it('displays pending preorder auto-fulfillment notice for the selected product', async () => {
+  it('displays pending preorder auto-fulfillment notice for the selected pool', async () => {
     const queryClient = createAdminQueryClient()
     render(
       <I18nextProvider i18n={i18n}>
         <QueryClientProvider client={queryClient}>
-          <KeyBatchImportSheet open={true} onOpenChange={vi.fn()} defaultProductId="prod-1" />
+          <KeyBatchImportSheet open={true} onOpenChange={vi.fn()} defaultInventoryId={poolId} />
         </QueryClientProvider>
       </I18nextProvider>
     )

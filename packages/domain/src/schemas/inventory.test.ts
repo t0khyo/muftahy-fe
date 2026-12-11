@@ -10,7 +10,7 @@ import {
 describe('Inventory Schemas', () => {
   it('validates keyBatchImportRequestSchema', () => {
     const raw = {
-      product_id: 'a0eebc99-9c0b-4ef8-bb6d-6bb9bd380a11',
+      inventory_id: 'a0eebc99-9c0b-4ef8-bb6d-6bb9bd380a11',
       total_cost_usd: 150.0,
       serials: ['KEY-1111-2222', 'KEY-3333-4444'],
       replacement_only: false,
@@ -50,8 +50,8 @@ describe('Inventory Schemas', () => {
   it('validates keyResponseSchema and coerces cost_usd', () => {
     const raw = {
       id: 'b0eebc99-9c0b-4ef8-bb6d-6bb9bd380a22',
-      product_id: 'a0eebc99-9c0b-4ef8-bb6d-6bb9bd380a11',
-      product_name: 'Windows 11 Pro',
+      inventory_id: 'a0eebc99-9c0b-4ef8-bb6d-6bb9bd380a11',
+      inventory_name: 'Windows 11 Pro',
       serial: 'W11-XXXX-YYYY',
       status: 'available',
       replacement_only: false,
@@ -67,8 +67,8 @@ describe('Inventory Schemas', () => {
 
   it('validates keyStatsResponseSchema', () => {
     const raw = {
-      product_id: 'a0eebc99-9c0b-4ef8-bb6d-6bb9bd380a11',
-      product_name: 'Windows 11 Pro',
+      inventory_id: 'a0eebc99-9c0b-4ef8-bb6d-6bb9bd380a11',
+      inventory_name: 'Windows 11 Pro',
       available_count: 25,
       sold_count: 100,
       reported_count: 2,

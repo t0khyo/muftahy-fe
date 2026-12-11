@@ -48,12 +48,13 @@ export function useProductCategories() {
   })
 }
 
-export function useAdminProductDetail(id: string) {
+export function useAdminProductDetail(id: string, options?: { refreshOnMount?: boolean }) {
   const service = getProductService('admin')
   return useQuery({
     queryKey: adminProductKeys.detail(id),
     queryFn: () => service.getProductById(id),
     enabled: Boolean(id) && id !== 'new',
+    refetchOnMount: options?.refreshOnMount ? 'always' : undefined,
   })
 }
 

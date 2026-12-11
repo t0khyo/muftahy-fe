@@ -2,7 +2,8 @@ import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { getInventoryService } from '@workspace/api/factory'
 import type {
   KeyBatchImportRequest,
-  KeyResponse,
+  InventoryCreate,
+  InventoryUpdate,
   KeyUpdate,
 } from '@workspace/domain/schemas/inventory'
 import type { ListKeysParams } from '@workspace/api/services/inventory-service'
@@ -14,16 +15,79 @@ import { adminProductKeys } from '../../products/hooks/use-admin-products'
 
 export const inventoryKeys = {
   all: ['admin', 'inventory'] as const,
-  stats: (productId?: string) => [...inventoryKeys.all, 'stats', { productId }] as const,
+  pools: (view: 'selector' | 'summary') => [...inventoryKeys.all, 'pools', view] as const,
+  stats: (inventoryId?: string) => [...inventoryKeys.all, 'stats', { inventoryId }] as const,
   keys: (params?: ListKeysParams) => [...inventoryKeys.all, 'keys', params] as const,
   detail: (id: string) => [...inventoryKeys.all, 'detail', id] as const,
 }
 
-export function useInventoryStats(productId?: string) {
+export function useInventories() {
   const service = getInventoryService()
   return useQuery({
-    queryKey: inventoryKeys.stats(productId),
-    queryFn: () => service.getStats(productId),
+    queryKey: inventoryKeys.pools('selector'),
+    queryFn: () => service.listInventories(),
+  })
+}
+
+export function useInventorySummaries(options?: { refreshOnMount?: boolean }) {
+  const service = getInventoryService()
+  return useQuery({
+    queryKey: inventoryKeys.pools('summary'),
+    queryFn: () => service.listInventories('summary'),
+    refetchOnMount: options?.refreshOnMount ? 'always' : undefined,
+  })
+}
+
+function useRefreshInventoryConsumers() {
+  const queryClient = useQueryClient()
+  return () => Promise.all([
+    queryClient.invalidateQueries({ queryKey: inventoryKeys.all }),
+    queryClient.invalidateQueries({ queryKey: dashboardKeys.preorders() }),
+    queryClient.invalidateQueries({ queryKey: dashboardKeys.overview() }),
+    queryClient.invalidateQueries({ queryKey: adminOrderKeys.all }),
+    queryClient.invalidateQueries({ queryKey: adminProductKeys.all }),
+  ])
+}
+
+export function useCreateInventory() {
+  const service = getInventoryService()
+  const refresh = useRefreshInventoryConsumers()
+
+  return useAdminMutation({
+    mutationFn: (payload: InventoryCreate) => service.createInventory(payload),
+    onSuccess: refresh,
+    feedback: { successKey: 'admin:inventoryModule.poolCreated', errorMode: 'inline' },
+  })
+}
+
+export function useUpdateInventory() {
+  const service = getInventoryService()
+  const refresh = useRefreshInventoryConsumers()
+
+  return useAdminMutation({
+    mutationFn: ({ id, payload }: { id: string; payload: InventoryUpdate }) =>
+      service.updateInventory(id, payload),
+    onSuccess: refresh,
+    feedback: { successKey: 'admin:inventoryModule.poolUpdated', errorMode: 'inline' },
+  })
+}
+
+export function useDeleteInventory() {
+  const service = getInventoryService()
+  const refresh = useRefreshInventoryConsumers()
+
+  return useAdminMutation({
+    mutationFn: (id: string) => service.deleteInventory(id),
+    onSuccess: refresh,
+    feedback: { successKey: 'admin:inventoryModule.poolDeleted', errorMode: 'inline' },
+  })
+}
+
+export function useInventoryStats(inventoryId?: string) {
+  const service = getInventoryService()
+  return useQuery({
+    queryKey: inventoryKeys.stats(inventoryId),
+    queryFn: () => service.getStats(inventoryId),
   })
 }
 
@@ -35,10 +99,6 @@ export function useKeyList(params?: ListKeysParams) {
   })
 }
 
-// Ergonomic aliases for workstation routes
-export const useInventoryKeys = useKeyList
-export const useProductStockSummary = useInventoryStats
-
 export function useKeyDetail(keyId: string) {
   const service = getInventoryService()
   return useQuery({
@@ -49,24 +109,12 @@ export function useKeyDetail(keyId: string) {
 }
 
 export function useKeyBatchImport(options?: { errorMode?: 'toast' | 'inline' }) {
-  const queryClient = useQueryClient()
+  const refresh = useRefreshInventoryConsumers()
   const service = getInventoryService()
 
   return useAdminMutation({
     mutationFn: (payload: KeyBatchImportRequest) => service.importKeys(payload),
-    onSuccess: (_response, variables) => {
-      queryClient.invalidateQueries({
-        queryKey: inventoryKeys.stats(variables.product_id),
-      })
-      queryClient.invalidateQueries({
-        queryKey: inventoryKeys.keys({ productId: variables.product_id }),
-      })
-      // Invalidate dashboard and orders: key import may have auto-fulfilled preorders
-      queryClient.invalidateQueries({ queryKey: dashboardKeys.preorders() })
-      queryClient.invalidateQueries({ queryKey: dashboardKeys.overview() })
-      queryClient.invalidateQueries({ queryKey: adminOrderKeys.all })
-      queryClient.invalidateQueries({ queryKey: adminProductKeys.all })
-    },
+    onSuccess: refresh,
     feedback: {
       errorMode: options?.errorMode,
       suppressRawErrorMessage: true,
@@ -93,6 +141,7 @@ export function useKeyBatchImport(options?: { errorMode?: 'toast' | 'inline' }) 
 
 export function useKeyUpdate(options?: { errorMode?: 'toast' | 'inline' }) {
   const queryClient = useQueryClient()
+  const refresh = useRefreshInventoryConsumers()
   const service = getInventoryService()
 
   return useAdminMutation({
@@ -100,16 +149,7 @@ export function useKeyUpdate(options?: { errorMode?: 'toast' | 'inline' }) {
       service.updateKey(keyId, payload),
     onSuccess: (updatedKey) => {
       queryClient.setQueryData(inventoryKeys.detail(updatedKey.id), updatedKey)
-      queryClient.setQueryData<KeyResponse[]>(
-        inventoryKeys.keys({ productId: updatedKey.product_id }),
-        (prev) => {
-          if (!prev) return prev
-          return prev.map((k) => (k.id === updatedKey.id ? updatedKey : k))
-        },
-      )
-      queryClient.invalidateQueries({
-        queryKey: inventoryKeys.stats(updatedKey.product_id),
-      })
+      return refresh()
     },
     feedback: {
       successKey: 'admin:inventoryModule.updateSuccess',

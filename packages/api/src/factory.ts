@@ -1,3 +1,4 @@
+import type { AdminProductResponse } from '@workspace/domain/schemas/product'
 import type { ProductResponse } from '@workspace/domain/schemas/product'
 import {
   getProductMainImageUrl as resolveDomainProductMainImageUrl,
@@ -142,6 +143,7 @@ class ServiceRegistry {
   }
 
   getProductService(options?: { baseURL?: string }): ProductService
+  getProductService(app: 'admin', options?: { baseURL?: string }): ProductService<AdminProductResponse>
   getProductService(app: AppScope, options?: { baseURL?: string }): ProductService
   getProductService(
     appOrOptions?: AppScope | { baseURL?: string },
@@ -322,6 +324,7 @@ export const setStorefrontRateLimitHandler = (handler?: (retryAfter: number) => 
   services.setRateLimitHandler('storefront', handler)
 
 export function getProductService(options?: { baseURL?: string }): ProductService
+export function getProductService(app: 'admin', options?: { baseURL?: string }): ProductService<AdminProductResponse>
 export function getProductService(app: AppScope, options?: { baseURL?: string }): ProductService
 export function getProductService(
   appOrOptions?: AppScope | { baseURL?: string },

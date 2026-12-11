@@ -1,4 +1,6 @@
 import {
+  type InventoryCreate, type InventoryResponse, type InventorySelector, type InventorySummary,
+  type InventoryUpdate, inventoryResponseSchema, inventorySelectorSchema, inventorySummarySchema,
   type KeyBatchImportRequest,
   type KeyImportResponse,
   type KeyResponse,
@@ -19,6 +21,31 @@ export class HttpInventoryAdapter implements InventoryService {
     this.client = client
   }
 
+  listInventories(view?: 'selector'): Promise<InventorySelector[]>
+  listInventories(view: 'summary'): Promise<InventorySummary[]>
+  async listInventories(view: 'selector' | 'summary' = 'selector'): Promise<InventorySelector[]> {
+    const raw = await this.client.request<unknown>(view === 'summary' ? '/inventories?view=summary' : '/inventories', {
+      method: 'GET',
+    })
+    return view === 'summary' ? inventorySummarySchema.array().parse(raw) : inventorySelectorSchema.array().parse(raw)
+  }
+
+  async createInventory(payload: InventoryCreate): Promise<InventoryResponse> {
+    const raw = await this.client.request<unknown>('/inventories', { method: 'POST', body: payload })
+    return inventoryResponseSchema.parse(raw)
+  }
+
+  async updateInventory(inventoryId: string, payload: InventoryUpdate): Promise<InventoryResponse> {
+    const raw = await this.client.request<unknown>(`/inventories/${inventoryId}`, {
+      method: 'PATCH', body: payload,
+    })
+    return inventoryResponseSchema.parse(raw)
+  }
+
+  async deleteInventory(inventoryId: string): Promise<void> {
+    await this.client.request<void>(`/inventories/${inventoryId}`, { method: 'DELETE' })
+  }
+
   async importKeys(payload: KeyBatchImportRequest): Promise<KeyImportResponse> {
     const raw = await this.client.request<unknown>('/keys/import', {
       method: 'POST',
@@ -27,8 +54,8 @@ export class HttpInventoryAdapter implements InventoryService {
     return keyImportResponseSchema.parse(raw)
   }
 
-  async getStats(productId?: string): Promise<KeyStatsResponse[]> {
-    const qs = productId ? `?product_id=${encodeURIComponent(productId)}` : ''
+  async getStats(inventoryId?: string): Promise<KeyStatsResponse[]> {
+    const qs = inventoryId ? `?inventory_id=${encodeURIComponent(inventoryId)}` : ''
     const raw = await this.client.request<unknown>(`/keys/stats${qs}`, {
       method: 'GET',
     })
@@ -37,7 +64,7 @@ export class HttpInventoryAdapter implements InventoryService {
 
   async listKeys(params?: ListKeysParams): Promise<KeyResponse[]> {
     const sp = new URLSearchParams()
-    if (params?.productId) sp.set('product_id', params.productId)
+    if (params?.inventoryId) sp.set('inventory_id', params.inventoryId)
     if (params?.status) sp.set('status', params.status)
     if (params?.replacementOnly !== undefined) {
       sp.set('replacement_only', String(params.replacementOnly))

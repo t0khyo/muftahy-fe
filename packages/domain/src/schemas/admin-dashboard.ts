@@ -2,6 +2,8 @@ import { z } from 'zod'
 import { decimalStringSchema } from './common'
 
 export const lowStockProductItemSchema = z.object({
+  inventory_id: z.string().uuid().nullable().optional(),
+  inventory_name: z.string().nullable().optional(),
   product_id: z.string().uuid(),
   product_name: z.string().min(1),
   net_stock: z.number().int(),
@@ -38,6 +40,8 @@ export const salesSummaryResponseSchema = z.object({
 export type SalesSummaryResponse = z.infer<typeof salesSummaryResponseSchema>
 
 export const preorderProductItemSchema = z.object({
+  inventory_id: z.string().uuid().nullable().optional(),
+  inventory_name: z.string().nullable().optional(),
   product_id: z.string().uuid(),
   product_name: z.string().min(1),
   count: z.number().int().nonnegative(),

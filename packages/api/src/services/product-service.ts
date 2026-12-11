@@ -26,8 +26,8 @@ export interface ProductImageUploadInput {
   is_primary?: boolean
 }
 
-export interface ProductService {
-  getProducts(params?: ProductFilterParams): Promise<ProductResponse[]>
+export interface ProductService<TProduct extends ProductResponse = ProductResponse> {
+  getProducts(params?: ProductFilterParams): Promise<TProduct[]>
   getPublicCategories(): Promise<CategoryResponse[]>
   getCategoryBySlug(slug: string): Promise<CategoryDetailResponse>
   getProductBySlug(slug: string): Promise<ProductResponse>
@@ -35,9 +35,9 @@ export interface ProductService {
   createCategory(data: CategoryCreateInput): Promise<CategoryResponse>
   updateCategory(id: string, data: CategoryUpdateInput): Promise<CategoryResponse>
   deleteCategory(id: string): Promise<{ message: string }>
-  getProductById(id: string): Promise<ProductResponse>
-  createProduct(data: ProductCreateInput): Promise<ProductResponse>
-  updateProduct(id: string, data: ProductUpdateInput): Promise<ProductResponse>
+  getProductById(id: string): Promise<TProduct>
+  createProduct(data: ProductCreateInput): Promise<TProduct>
+  updateProduct(id: string, data: ProductUpdateInput): Promise<TProduct>
   deleteProduct(id: string): Promise<{ message: string }>
   uploadProductImage(productId: string, input: ProductImageUploadInput): Promise<ProductImageResponse>
   deleteProductImage(productId: string, imageId: string): Promise<{ message: string }>

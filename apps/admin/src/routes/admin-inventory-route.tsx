@@ -10,14 +10,20 @@ import {
   Copy,
   Tag,
   Edit,
-  Clock,
+  Plus,
+  Trash2,
 } from 'lucide-react'
 import {
-  useInventoryKeys,
-  useProductStockSummary,
+  useKeyList,
+  useInventorySummaries,
 } from '../features/inventory/hooks/use-inventory'
-import { useAdminProducts } from '../features/products/hooks/use-admin-products'
-import { usePreorders } from '../features/dashboard/hooks/use-admin-dashboard'
+import { useAdminProductDetail } from '../features/products/hooks/use-admin-products'
+import { ApiClientError } from '@workspace/api/adapters/http/fetch-client'
+import { formatNumber } from '@workspace/domain/formatters/number'
+import {
+  InventoryPoolDialog,
+  type InventoryPoolAction,
+} from '../features/inventory/components/inventory-pool-dialog'
 import type { KeyResponse } from '@workspace/domain/schemas/inventory'
 import { formatDate } from '@workspace/domain/formatters/date'
 import { Badge } from '@workspace/ui/components/badge'
@@ -46,7 +52,6 @@ import {
   TableHeader,
   TableRow,
 } from '@workspace/ui/components/table'
-import { Alert, AlertTitle, AlertDescription } from '@workspace/ui/components/alert'
 import { MaskedKeyReveal } from '../features/inventory/components/masked-key-reveal'
 import { KeyBatchImportSheet } from '../features/inventory/components/key-batch-import-sheet'
 import { KeyUpdateDialog } from '../features/inventory/components/key-update-dialog'
@@ -76,39 +81,57 @@ const STATUS_FILTERS = [
 export function AdminInventoryRoute() {
   const { lang = 'en' } = useParams<{ lang: string }>()
   const { t } = useTranslation(['admin'])
-  const [searchParams] = useSearchParams()
+  const [searchParams, setSearchParams] = useSearchParams()
+  const currentPoolParam = searchParams.get('inventory')
+  const legacyProductId = currentPoolParam ? '' : searchParams.get('product') ?? ''
+  const hasPoolLink = Boolean(currentPoolParam || legacyProductId)
+  const legacyProduct = useAdminProductDetail(legacyProductId, { refreshOnMount: true })
+  const poolQuery = useInventorySummaries({ refreshOnMount: true })
+  const pools = poolQuery.data
+  const requestedPoolId = currentPoolParam ?? (legacyProduct.isFetchedAfterMount ? legacyProduct.data?.inventory_id : undefined)
+  const selectedPool = pools?.find((pool) => pool.id === requestedPoolId)
+  const inventoryFilter = selectedPool?.id ?? 'all'
 
   const [selectedStatus, setSelectedStatus] = React.useState<string>('all')
-  const [productFilter, setProductFilter] = React.useState<string>(
-    () => searchParams.get('product') ?? 'all'
-  )
   const [searchQuery, setSearchQuery] = React.useState('')
-  const [importSheetOpen, setImportSheetOpen] = React.useState(
-    () => searchParams.get('import') === '1'
-  )
-  const [preselectedProductId, setPreselectedProductId] = React.useState<string | undefined>(
-    () => searchParams.get('product') ?? undefined
-  )
+  const [manualImportOpen, setManualImportOpen] = React.useState(false)
+  const [poolAction, setPoolAction] = React.useState<InventoryPoolAction | null>(null)
   const [selectedKeyForEdit, setSelectedKeyForEdit] = React.useState<KeyResponse | null>(null)
+  const poolLinkVerified = poolQuery.isFetchedAfterMount && poolQuery.isSuccess
+  const importSheetOpen = manualImportOpen ||
+    (poolLinkVerified && Boolean(selectedPool) && searchParams.get('import') === '1')
 
-  const { data: preorders } = usePreorders()
+  const selectPool = React.useCallback((id?: string) => {
+    setSearchParams((params) => {
+      const next = new URLSearchParams(params)
+      next.delete('product')
+      next.delete('import')
+      if (id) next.set('inventory', id)
+      else next.delete('inventory')
+      return next
+    }, { replace: true })
+  }, [setSearchParams])
 
-  const {
-    data: stockSummary,
-    isError: stockSummaryError,
-    error: stockSummaryErr,
-    refetch: refetchStockSummary,
-    isFetching: stockSummaryFetching,
-    isPlaceholderData: stockSummaryPlaceholder,
-  } = useProductStockSummary()
-  const {
-    data: products,
-    isError: productsError,
-    error: productsErr,
-    refetch: refetchProducts,
-    isFetching: productsFetching,
-    isPlaceholderData: productsPlaceholder,
-  } = useAdminProducts()
+  React.useEffect(() => {
+    if (!poolLinkVerified || !hasPoolLink) return
+    const missingProduct = legacyProduct.error instanceof ApiClientError && [404, 422].includes(legacyProduct.error.status)
+    if (legacyProductId && (!legacyProduct.isFetchedAfterMount || (!legacyProduct.isSuccess && !missingProduct))) return
+    if (!selectedPool) {
+      selectPool()
+    } else if (legacyProductId) {
+      const next = new URLSearchParams(searchParams)
+      next.delete('product')
+      next.set('inventory', selectedPool.id)
+      setSearchParams(next, { replace: true })
+    }
+  }, [hasPoolLink, legacyProduct.error, legacyProduct.isFetchedAfterMount, legacyProduct.isSuccess,
+    legacyProductId, poolLinkVerified, searchParams, selectPool, selectedPool, setSearchParams])
+
+  function setImportSheetOpen(open: boolean) {
+    setManualImportOpen(open)
+    if (!open && searchParams.has('import')) selectPool(selectedPool?.id)
+  }
+
   const {
     data: keyData,
     isLoading,
@@ -117,38 +140,27 @@ export function AdminInventoryRoute() {
     refetch: refetchKeys,
     isFetching: keysFetching,
     isPlaceholderData: keysPlaceholder,
-  } = useInventoryKeys({
+  } = useKeyList({
+    inventoryId: selectedPool?.id,
     status: selectedStatus === 'all' ? undefined : selectedStatus,
   })
 
   const keys = React.useMemo(() => keyData || [], [keyData])
 
-  const productFilterItems = React.useMemo(() => {
-    return [
-      { value: 'all', label: t('admin:inventory.allProducts', 'All Products') },
-      ...(products || []).map((p) => ({
-        value: p.id,
-        label: p.name,
-      })),
-    ]
-  }, [products, t])
+  const inventoryFilterItems = [
+    { value: 'all', label: t('admin:inventoryModule.allPools') },
+    ...(pools ?? []).map((pool) => ({ value: pool.id, label: pool.name })),
+  ]
 
   const filteredKeys = React.useMemo(() => {
-    let items = keys
-    if (productFilter !== 'all') {
-      items = items.filter((k) => k.product_id === productFilter)
-    }
-    if (searchQuery.trim()) {
-      const q = searchQuery.toLowerCase().trim()
-      items = items.filter(
-        (k) =>
-          k.id.toLowerCase().includes(q) ||
-          k.serial.toLowerCase().includes(q) ||
-          (k.product_name && k.product_name.toLowerCase().includes(q))
-      )
-    }
-    return items
-  }, [keys, productFilter, searchQuery])
+    const query = searchQuery.trim().toLowerCase()
+    if (!query) return keys
+    return keys.filter((key) =>
+      key.id.toLowerCase().includes(query) ||
+      key.serial.toLowerCase().includes(query) ||
+      key.inventory_name.toLowerCase().includes(query),
+    )
+  }, [keys, searchQuery])
 
   const { sortedItems, sortConfig, toggleSort } = useDataTableSort<KeyResponse>(
     filteredKeys,
@@ -160,7 +172,7 @@ export function AdminInventoryRoute() {
 
   React.useEffect(() => {
     resetPage()
-  }, [searchQuery, productFilter, selectedStatus, resetPage])
+  }, [searchQuery, inventoryFilter, selectedStatus, resetPage])
 
   const activeFilterChips = React.useMemo(() => {
     const chips: ActiveFilterChipItem[] = []
@@ -171,12 +183,11 @@ export function AdminInventoryRoute() {
         onRemove: () => setSearchQuery(''),
       })
     }
-    if (productFilter !== 'all') {
-      const product = products?.find((p) => p.id === productFilter)
+    if (selectedPool) {
       chips.push({
-        id: 'product',
-        label: product ? product.name : productFilter,
-        onRemove: () => setProductFilter('all'),
+        id: 'inventory',
+        label: selectedPool.name,
+        onRemove: () => selectPool(),
       })
     }
     if (selectedStatus !== 'all') {
@@ -188,28 +199,25 @@ export function AdminInventoryRoute() {
       })
     }
     return chips
-  }, [searchQuery, productFilter, selectedStatus, products])
+  }, [searchQuery, selectedPool, selectedStatus, selectPool])
 
   const handleResetAllFilters = () => {
     setSearchQuery('')
-    setProductFilter('all')
+    selectPool()
     setSelectedStatus('all')
   }
 
-  // Calculate aggregated stats across products
-  const stats = React.useMemo(() => {
-    const list = Array.isArray(stockSummary) ? stockSummary : stockSummary ? [stockSummary] : []
-    if (list.length === 0) return { total: 0, available: 0, sold: 0, reported: 0 }
-    return list.reduce(
-      (acc, curr) => ({
-        total: acc.total + (curr.available_count ?? 0) + (curr.sold_count ?? 0) + (curr.reported_count ?? 0),
-        available: acc.available + (curr.available_count ?? 0),
-        sold: acc.sold + (curr.sold_count ?? 0),
-        reported: acc.reported + (curr.reported_count ?? 0),
-      }),
-      { total: 0, available: 0, sold: 0, reported: 0 }
-    )
-  }, [stockSummary])
+  const stats = (pools ?? []).reduce(
+    (acc, pool) => ({
+      total: acc.total + pool.available_count + pool.replacement_only_available_count +
+        pool.sold_count + pool.reported_count + pool.cancelled_count + pool.replaced_count,
+      available: acc.available + pool.net_available,
+      sold: acc.sold + pool.sold_count,
+      reported: acc.reported + pool.reported_count,
+    }),
+    { total: 0, available: 0, sold: 0, reported: 0 },
+  )
+  const count = (value: number) => formatNumber(value, { locale: lang })
 
   const getKeyBadgeVariant = (status: string) => {
     switch (status) {
@@ -233,7 +241,12 @@ export function AdminInventoryRoute() {
         title={t('admin:inventory.title', 'Inventory')}
         description={t('admin:inventory.subtitle', 'License key inventory and stock management')}
       >
+        <Button variant="outline" onClick={() => setPoolAction({ type: 'create' })}>
+          <Plus className="size-4" />
+          {t('admin:inventoryModule.createPool')}
+        </Button>
         <Button
+          disabled={!pools?.length}
           onClick={() => setImportSheetOpen(true)}
           className="gap-2 shrink-0 cursor-pointer shadow-xs active:translate-y-px transition-all font-medium"
         >
@@ -242,46 +255,61 @@ export function AdminInventoryRoute() {
         </Button>
       </AdminPageHeader>
 
-      {/* Preorder Backlog Callout */}
-      {preorders && preorders.total_pending_preorders > 0 && (
-        <Alert className="border-primary/30 bg-primary/5">
-          <Clock className="size-4 text-primary" />
-          <AlertTitle className="text-sm font-semibold">
-            {t('admin:inventoryModule.preorderDemandTitle', 'Preorder Backlog')}
-          </AlertTitle>
-          <AlertDescription className="text-xs text-muted-foreground mt-0.5">
-            {t('admin:inventoryModule.preorderDemandDesc', 'These products have approved orders waiting for keys.')}
-          </AlertDescription>
-          <div className="mt-2 flex flex-wrap gap-2 col-span-full">
-            {preorders.per_product_preorders.map((po) => (
-              <Button
-                key={po.product_id}
-                size="sm"
-                variant="outline"
-                className="h-7 text-xs gap-1.5 border-primary/30 hover:bg-primary/10 cursor-pointer"
-                onClick={() => {
-                  setPreselectedProductId(po.product_id)
-                  setImportSheetOpen(true)
-                }}
-              >
-                <Upload className="size-3" />
-                {po.product_name}
-                <span className="font-mono font-bold ms-0.5">· {po.count}</span>
-              </Button>
-            ))}
-          </div>
-        </Alert>
-      )}
+      <Card>
+        <CardHeader>
+          <CardTitle>{t('admin:inventoryModule.pools')}</CardTitle>
+        </CardHeader>
+        <CardContent className="space-y-3">
+          {poolQuery.isError && (
+            <AdminQueryError
+              error={poolQuery.error}
+              onRetry={() => poolQuery.refetch()}
+              isRetrying={poolQuery.isFetching}
+              variant="compact"
+            />
+          )}
+          {poolQuery.isLoading && <p role="status">{t('admin:inventoryModule.loadingPools')}</p>}
+          {pools?.length === 0 && (
+            <p className="text-sm text-muted-foreground">{t('admin:inventoryModule.noPools')}</p>
+          )}
+          {pools?.map((pool) => (
+            <div key={pool.id} className="flex flex-wrap items-start justify-between gap-3 rounded-lg border p-3">
+              <div className="min-w-0 space-y-2">
+                <Button variant="link" className="h-auto p-0 text-start" onClick={() => selectPool(pool.id)} aria-pressed={inventoryFilter === pool.id}>
+                  {pool.name}
+                </Button>
+                {pool.description && <p className="text-sm text-muted-foreground">{pool.description}</p>}
+                <div className="flex flex-wrap items-center gap-1.5 text-xs text-muted-foreground">
+                  <span>{t('admin:inventoryModule.linkedProducts')}</span>
+                  {pool.linked_products.length ? pool.linked_products.map((product) => (
+                    <Badge key={product.id} variant="outline">{product.name}</Badge>
+                  )) : <span>{t('admin:inventoryModule.noLinkedProducts')}</span>}
+                </div>
+                <p className="text-xs text-muted-foreground">
+                  {t('admin:inventoryModule.poolCounts', {
+                    available: count(pool.available_count),
+                    sellable: count(pool.net_available),
+                    replacement: count(pool.replacement_only_available_count),
+                    waiting: count(pool.waiting_preorder_count),
+                  })}
+                </p>
+              </div>
+              <div className="flex gap-2">
+                <Button variant="outline" size="sm" onClick={() => setPoolAction({ type: 'edit', pool })}>
+                  <Edit className="size-3.5" />
+                  {t('admin:inventoryModule.editPool')}
+                </Button>
+                <Button variant="outline" size="sm" onClick={() => setPoolAction({ type: 'delete', pool })}>
+                  <Trash2 className="size-3.5" />
+                  {t('admin:inventoryModule.deletePool')}
+                </Button>
+              </div>
+            </div>
+          ))}
+        </CardContent>
+      </Card>
 
       {/* Stock Health Metric Ribbon */}
-      {stockSummaryError && (!stockSummary || stockSummaryPlaceholder) ? (
-        <AdminQueryError
-          error={stockSummaryErr}
-          onRetry={() => refetchStockSummary()}
-          isRetrying={stockSummaryFetching}
-          variant="compact"
-        />
-      ) : (
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
         {/* Total Keys */}
         <div className="group relative overflow-hidden rounded-xl border border-border/80 bg-card p-5 transition-all duration-200 hover:border-border hover:shadow-xs hover:-translate-y-0.5">
@@ -295,9 +323,9 @@ export function AdminInventoryRoute() {
           </div>
           <div className="mt-3">
             <div className="text-2xl sm:text-3xl font-bold font-mono tracking-tight text-foreground tabular-nums">
-              {stats.total}
+              {count(stats.total)}
             </div>
-            <p className="text-xs text-muted-foreground mt-1.5">Across all product pools</p>
+
           </div>
         </div>
 
@@ -313,7 +341,7 @@ export function AdminInventoryRoute() {
           </div>
           <div className="mt-3">
             <div className="text-2xl sm:text-3xl font-bold font-mono tracking-tight text-emerald-600 dark:text-emerald-400 tabular-nums">
-              {stats.available}
+              {count(stats.available)}
             </div>
             <p className="text-xs text-muted-foreground mt-1.5">Ready for automated delivery</p>
           </div>
@@ -331,7 +359,7 @@ export function AdminInventoryRoute() {
           </div>
           <div className="mt-3">
             <div className="text-2xl sm:text-3xl font-bold font-mono tracking-tight text-foreground tabular-nums">
-              {stats.sold}
+              {count(stats.sold)}
             </div>
             <p className="text-xs text-muted-foreground mt-1.5">Associated with completed orders</p>
           </div>
@@ -349,13 +377,13 @@ export function AdminInventoryRoute() {
           </div>
           <div className="mt-3">
             <div className="text-2xl sm:text-3xl font-bold font-mono tracking-tight text-rose-600 dark:text-rose-400 tabular-nums">
-              {stats.reported}
+              {count(stats.reported)}
             </div>
             <p className="text-xs text-muted-foreground mt-1.5">Requires supplier replacement</p>
           </div>
         </div>
         </div>
-      )}
+
 
       {/* Streamlined Toolbar & Keys Table */}
       <div className="space-y-4">
@@ -364,31 +392,23 @@ export function AdminInventoryRoute() {
             <DataTableSearch
               value={searchQuery}
               onChange={setSearchQuery}
-              placeholder={t('admin:inventory.searchPlaceholder', 'Search by serial, key ID, or product...')}
+              placeholder={t('admin:inventoryModule.searchKeys')}
             />
           }
           filters={
-            productsError && (!products || productsPlaceholder) ? (
-              <AdminQueryError
-                error={productsErr}
-                onRetry={() => refetchProducts()}
-                isRetrying={productsFetching}
-                variant="compact"
-              />
-            ) : (
               <Select
-                items={productFilterItems}
-                value={productFilter}
-                onValueChange={(val) => setProductFilter(val ?? 'all')}
+                items={inventoryFilterItems}
+                value={inventoryFilter}
+                onValueChange={(val) => selectPool(val && val !== 'all' ? val : undefined)}
               >
                 <SelectTrigger className="h-8 text-xs min-w-[150px] max-w-[200px] cursor-pointer bg-background border-border/70">
                   <SelectValue
-                    placeholder={t('admin:inventory.allProducts', 'All Products')}
+                    placeholder={t('admin:inventoryModule.allPools')}
                   />
                 </SelectTrigger>
                 <SelectContent>
                   <SelectGroup>
-                    {productFilterItems.map((item) => (
+                    {inventoryFilterItems.map((item) => (
                       <SelectItem key={item.value} value={item.value}>
                         {item.label}
                       </SelectItem>
@@ -396,7 +416,6 @@ export function AdminInventoryRoute() {
                   </SelectGroup>
                 </SelectContent>
               </Select>
-            )
           }
           views={
             <Tabs
@@ -487,8 +506,8 @@ export function AdminInventoryRoute() {
                     </TableHead>
                     <TableHead className="px-3 py-3.5 text-start">
                       <DataTableColumnHeader
-                        column="product_name"
-                        title={t('admin:inventory.product', 'Product')}
+                        column="inventory_name"
+                        title={t('admin:inventoryModule.pool')}
                         sortConfig={sortConfig}
                         onSort={toggleSort}
                       />
@@ -540,7 +559,7 @@ export function AdminInventoryRoute() {
                         #{keyRecord.id.slice(0, 8)}
                       </TableCell>
                       <TableCell className="font-mono text-xs text-start text-muted-foreground px-3 py-3.5">
-                        {keyRecord.product_name || keyRecord.product_id.slice(0, 8)}
+                        {keyRecord.inventory_name || keyRecord.inventory_id.slice(0, 8)}
                       </TableCell>
                       <TableCell className="text-start px-3 py-3.5">
                         <MaskedKeyReveal serial={keyRecord.serial} />
@@ -585,9 +604,9 @@ export function AdminInventoryRoute() {
                                 onClick: () => navigator.clipboard.writeText(keyRecord.id),
                               },
                               {
-                                label: t('admin:inventory.copyProductId', 'Copy Product ID'),
+                                label: t('admin:inventoryModule.copyPoolId'),
                                 icon: Tag,
-                                onClick: () => navigator.clipboard.writeText(keyRecord.product_id),
+                                onClick: () => navigator.clipboard.writeText(keyRecord.inventory_id),
                                 separatorBefore: true,
                               },
                             ]}
@@ -614,11 +633,17 @@ export function AdminInventoryRoute() {
         </Card>
       </div>
 
-      {/* Ingestion Sheet */}
+      {/* Import keys */}
       <KeyBatchImportSheet
         open={importSheetOpen}
         onOpenChange={setImportSheetOpen}
-        preselectedProductId={preselectedProductId}
+        preselectedInventoryId={selectedPool?.id}
+      />
+
+      <InventoryPoolDialog
+        action={poolAction}
+        onClose={() => setPoolAction(null)}
+        onDeleted={(id) => { if (id === inventoryFilter) selectPool() }}
       />
 
       {/* Key Update & Allocation Dialog */}

@@ -47,38 +47,39 @@ import {
   Clock,
 } from 'lucide-react'
 import { FormErrorAlert } from '../../../components/feedback/form-error-alert'
-import { useKeyBatchImport } from '../hooks/use-inventory'
-import { useAdminProducts } from '../../products/hooks/use-admin-products'
-import { usePreorders } from '../../dashboard/hooks/use-admin-dashboard'
+import { useInventorySummaries, useKeyBatchImport } from '../hooks/use-inventory'
+import { Badge } from '@workspace/ui/components/badge'
 import type { KeyImportErrorItem } from '@workspace/domain/schemas/inventory'
 import { parseKeyBatchInput } from '../lib/key-batch-parser'
 import { formatMoney } from '@workspace/domain/formatters/money'
+import { formatNumber } from '@workspace/domain/formatters/number'
 
 interface KeyBatchImportSheetProps {
   open: boolean
   onOpenChange: (open: boolean) => void
-  defaultProductId?: string
-  preselectedProductId?: string
+  defaultInventoryId?: string
+  preselectedInventoryId?: string
 }
 
 export function KeyBatchImportSheet({
   open,
   onOpenChange,
-  defaultProductId,
-  preselectedProductId,
+  defaultInventoryId,
+  preselectedInventoryId,
 }: KeyBatchImportSheetProps) {
-  const effectiveDefault = preselectedProductId ?? defaultProductId
+  const { i18n } = useTranslation()
+  const effectiveDefault = preselectedInventoryId ?? defaultInventoryId
   return (
     <Sheet open={open} onOpenChange={onOpenChange}>
       <SheetContent
-        side="right"
+        side={i18n.dir() === 'rtl' ? 'left' : 'right'}
         showCloseButton={false}
-        className="w-full inset-y-0 right-0 h-full border-s data-[side=right]:w-full data-[side=right]:inset-y-0 data-[side=right]:right-0 data-[side=right]:h-full data-[side=right]:border-s sm:max-w-2xl md:max-w-3xl lg:max-w-3xl data-[side=right]:sm:max-w-2xl data-[side=right]:md:max-w-3xl data-[side=right]:lg:max-w-3xl p-0 flex flex-col bg-background shadow-2xl"
+        className="flex w-full flex-col bg-background p-0 shadow-2xl data-[side=left]:w-full data-[side=right]:w-full data-[side=left]:sm:max-w-2xl data-[side=right]:sm:max-w-2xl data-[side=left]:md:max-w-3xl data-[side=right]:md:max-w-3xl"
       >
         {open && (
           <KeyBatchImportForm
             key={effectiveDefault ?? 'default'}
-            defaultProductId={effectiveDefault}
+            defaultInventoryId={effectiveDefault}
             onSuccess={() => onOpenChange(false)}
             onClose={() => onOpenChange(false)}
           />
@@ -89,42 +90,30 @@ export function KeyBatchImportSheet({
 }
 
 function KeyBatchImportForm({
-  defaultProductId,
+  defaultInventoryId,
   onSuccess,
   onClose,
 }: {
-  defaultProductId?: string
+  defaultInventoryId?: string
   onSuccess: () => void
   onClose: () => void
 }) {
   const { t, i18n } = useTranslation(['admin'])
   const lang = i18n.language || 'en'
-  const { data: products, isLoading: productsLoading } = useAdminProducts()
-  const { data: preorders } = usePreorders()
+  const { data: inventories, isLoading, error } = useInventorySummaries()
   const importMutation = useKeyBatchImport({ errorMode: 'inline' })
 
-  const [selectedProductId, setSelectedProductId] = React.useState<string>(defaultProductId ?? '')
+  const [selectedInventoryId, setSelectedInventoryId] = React.useState<string>(defaultInventoryId ?? '')
   const [totalCostUsd, setTotalCostUsd] = React.useState<string>('')
   const [serialsText, setSerialsText] = React.useState<string>('')
   const [replacementOnly, setReplacementOnly] = React.useState<boolean>(false)
   const [failures, setFailures] = React.useState<KeyImportErrorItem[]>([])
   const [copiedFailures, setCopiedFailures] = React.useState(false)
 
-  const activeProductId = selectedProductId || (products && products.length > 0 ? products[0].id : '')
-  const selectedProduct = products?.find((p) => p.id === activeProductId)
-  const pendingPreordersCount = React.useMemo(() => {
-    if (!activeProductId || !preorders?.per_product_preorders) return 0
-    return (
-      preorders.per_product_preorders.find((p) => p.product_id === activeProductId)?.count ?? 0
-    )
-  }, [activeProductId, preorders])
-
-  const productItems = React.useMemo(() => {
-    return (products || []).map((p) => ({
-      value: p.id,
-      label: `${p.name}${p.category?.name ? ` (${p.category.name})` : ''}`,
-    }))
-  }, [products])
+  const selectedInventory = inventories?.find((pool) => pool.id === selectedInventoryId)
+  const activeInventoryId = selectedInventory?.id
+  const pendingPreordersCount = selectedInventory?.waiting_preorder_count ?? 0
+  const inventoryItems = (inventories ?? []).map((pool) => ({ value: pool.id, label: pool.name }))
 
   const batchAnalysis = React.useMemo(() => {
     return parseKeyBatchInput(serialsText)
@@ -165,13 +154,13 @@ function KeyBatchImportForm({
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
-    if (!activeProductId || batchAnalysis.effectiveKeys.length === 0) return
+    if (!activeInventoryId || batchAnalysis.effectiveKeys.length === 0) return
 
     setFailures([])
     importMutation.reset()
     try {
       const result = await importMutation.mutateAsync({
-        product_id: activeProductId,
+        inventory_id: activeInventoryId,
         total_cost_usd: Number(totalCostUsd) || 1,
         serials: batchAnalysis.effectiveKeys,
         replacement_only: replacementOnly,
@@ -234,27 +223,27 @@ function KeyBatchImportForm({
           <Card className="rounded-xl border border-border/80 bg-card p-4 sm:p-5 shadow-xs space-y-4">
             <div className="flex items-center gap-2 text-xs font-mono uppercase tracking-wider font-semibold text-muted-foreground">
               <Layers className="size-3.5 text-primary" />
-              <span>{t('admin:inventory.targetProduct', 'Target Product SKU & Wholesale Cost')}</span>
+              <span>{t('admin:inventoryModule.importDestination')}</span>
             </div>
 
             <FieldGroup className="grid gap-4 sm:grid-cols-2">
               {/* Target Product SKU */}
               <Field className="space-y-1.5 text-start">
-                <FieldLabel htmlFor="product-select" className="text-xs font-medium text-foreground">
-                  {t('admin:inventory.targetProduct', 'Target Product SKU')}
+                <FieldLabel htmlFor="inventory-select" className="text-xs font-medium text-foreground">
+                  {t('admin:inventoryModule.pool')}
                 </FieldLabel>
                 <Select
-                  items={productItems}
-                  value={activeProductId}
-                  onValueChange={(val) => setSelectedProductId(val ?? '')}
-                  disabled={productsLoading || !products || products.length === 0}
+                  items={inventoryItems}
+                  value={activeInventoryId ?? null}
+                  onValueChange={(val) => setSelectedInventoryId(val ?? '')}
+                  disabled={isLoading || !inventoryItems.length}
                 >
-                  <SelectTrigger id="product-select" className="w-full h-9 bg-background/80 text-xs">
-                    <SelectValue placeholder={productsLoading ? 'Loading products...' : 'Select target product'} />
+                  <SelectTrigger id="inventory-select" className="w-full h-9 bg-background/80 text-xs">
+                    <SelectValue placeholder={isLoading ? t('admin:inventoryModule.loadingPools') : t('admin:inventoryModule.pickPool')} />
                   </SelectTrigger>
                   <SelectContent className="max-h-60">
                     <SelectGroup>
-                      {productItems.map((item) => (
+                      {inventoryItems.map((item) => (
                         <SelectItem key={item.value} value={item.value} className="text-xs font-mono">
                           {item.label}
                         </SelectItem>
@@ -262,11 +251,23 @@ function KeyBatchImportForm({
                     </SelectGroup>
                   </SelectContent>
                 </Select>
-                {selectedProduct && (
-                  <p className="text-[11px] font-mono text-muted-foreground mt-1">
-                    SKU: <span className="text-foreground font-semibold">{selectedProduct.sku || selectedProduct.id.slice(0, 8)}</span> • Cat:{' '}
-                    <span className="capitalize">{selectedProduct.category?.name || ''}</span>
-                  </p>
+                {error && <p role="alert" className="text-xs text-destructive">{t('admin:inventoryModule.poolLoadError')}</p>}
+                {selectedInventory && (
+                  <div className="space-y-1.5 text-xs text-muted-foreground">
+                    {selectedInventory.description && <p>{selectedInventory.description}</p>}
+                    <p>
+                      {t('admin:inventoryModule.poolAvailability', {
+                        available: formatNumber(selectedInventory.available_count, { locale: lang }),
+                        sellable: formatNumber(selectedInventory.net_available, { locale: lang }),
+                      })}
+                    </p>
+                    <div className="flex flex-wrap items-center gap-1.5">
+                      <span>{t('admin:inventoryModule.linkedProducts')}</span>
+                      {selectedInventory.linked_products.length ? selectedInventory.linked_products.map((product) => (
+                        <Badge key={product.id} variant="outline">{product.name}</Badge>
+                      )) : <span>{t('admin:inventoryModule.noLinkedProducts')}</span>}
+                    </div>
+                  </div>
                 )}
               </Field>
 
@@ -526,7 +527,7 @@ function KeyBatchImportForm({
           <Button
             type="submit"
             className="gap-2 cursor-pointer font-medium px-5"
-            disabled={importMutation.isPending || batchAnalysis.effectiveKeys.length === 0}
+            disabled={!activeInventoryId || importMutation.isPending || batchAnalysis.effectiveKeys.length === 0}
           >
             <Upload className="size-4" />
             <span>

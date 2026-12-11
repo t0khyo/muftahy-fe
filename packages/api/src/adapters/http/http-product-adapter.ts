@@ -1,4 +1,5 @@
 import {
+  adminProductResponseSchema,
   productResponseSchema,
   productThumbnailResponseSchema,
   type CategoryCreateInput,
@@ -55,6 +56,7 @@ export class HttpProductAdapter implements ProductService {
       method: 'GET',
       ...(this.scope === 'admin' ? {} : { skipAuth: true }),
     })
+    if (this.scope === 'admin') return adminProductResponseSchema.array().parse(raw)
     return raw.map((item) => {
       const parsed = productResponseSchema.safeParse(item)
       if (parsed.success) return parsed.data
@@ -120,6 +122,7 @@ export class HttpProductAdapter implements ProductService {
       method: 'GET',
       ...(this.scope === 'admin' ? {} : { skipAuth: true }),
     })
+    if (this.scope === 'admin') return adminProductResponseSchema.parse(raw)
     const parsed = productResponseSchema.safeParse(raw)
     return parsed.success ? parsed.data : ({ ...raw, is_active: raw.is_active ?? true } as ProductResponse)
   }
@@ -130,6 +133,7 @@ export class HttpProductAdapter implements ProductService {
       method: 'POST',
       body: data,
     })
+    if (this.scope === 'admin') return adminProductResponseSchema.parse(raw)
     const parsed = productResponseSchema.safeParse(raw)
     return parsed.success ? parsed.data : ({ ...raw, is_active: raw.is_active ?? true } as ProductResponse)
   }
@@ -140,6 +144,7 @@ export class HttpProductAdapter implements ProductService {
       method: 'PATCH',
       body: data,
     })
+    if (this.scope === 'admin') return adminProductResponseSchema.parse(raw)
     const parsed = productResponseSchema.safeParse(raw)
     return parsed.success ? parsed.data : ({ ...raw, is_active: raw.is_active ?? true } as ProductResponse)
   }

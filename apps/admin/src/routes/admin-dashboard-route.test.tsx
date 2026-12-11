@@ -257,6 +257,8 @@ describe('Admin Layout & Dashboard Route', () => {
         per_product_preorders: [
           {
             product_id: 'prod-preorder-1',
+            inventory_id: '11111111-1111-4111-8111-111111111111',
+            inventory_name: 'Office Pool',
             product_name: 'Office 2024 Pro',
             count: 3,
             oldest_preorder_age_hours: 12,
@@ -288,7 +290,7 @@ describe('Admin Layout & Dashboard Route', () => {
     const importKeysLinks = screen.getAllByRole('link', { name: /import keys/i })
     expect(
       importKeysLinks.some(
-        (el) => el.getAttribute('href') === '/en/inventory?product=prod-preorder-1&import=1'
+        (el) => el.getAttribute('href') === '/en/inventory?inventory=11111111-1111-4111-8111-111111111111&import=1'
       )
     ).toBe(true)
   })

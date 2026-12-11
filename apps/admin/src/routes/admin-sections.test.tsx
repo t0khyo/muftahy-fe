@@ -85,6 +85,7 @@ describe('Admin Section Workstation Pages', () => {
     vi.spyOn(apiFactory, 'getInventoryService').mockReturnValue({
       getKeys: vi.fn().mockResolvedValue([]),
       listKeys: vi.fn().mockResolvedValue([]),
+      listInventories: vi.fn().mockResolvedValue([]),
       getStats: vi.fn().mockResolvedValue([]),
     } as unknown as InventoryService)
 
@@ -305,7 +306,7 @@ describe('Admin Section Workstation Pages', () => {
     { path: '/en/products', element: <AdminProductsRoute />, setup: () => vi.spyOn(apiFactory, 'getProductService').mockReturnValue({ getProducts: vi.fn().mockRejectedValue(new ApiClientError(404, 'ENTITY_NOT_FOUND', 'missing')), getAdminCategories: vi.fn().mockResolvedValue([]) } as unknown as ProductService) },
     { path: '/en/categories', element: <AdminCategoriesRoute />, setup: () => vi.spyOn(apiFactory, 'getProductService').mockReturnValue({ getAdminCategories: vi.fn().mockRejectedValue(new ApiClientError(404, 'ENTITY_NOT_FOUND', 'missing')) } as unknown as ProductService) },
     { path: '/en/orders', element: <AdminOrdersRoute />, setup: () => vi.spyOn(apiFactory, 'getAdminOrderService').mockReturnValue({ getOrders: vi.fn().mockRejectedValue(new ApiClientError(404, 'ENTITY_NOT_FOUND', 'missing')), getPendingOrders: vi.fn().mockRejectedValue(new ApiClientError(404, 'ENTITY_NOT_FOUND', 'missing')) } as unknown as AdminOrderService) },
-    { path: '/en/inventory', element: <AdminInventoryRoute />, setup: () => vi.spyOn(apiFactory, 'getInventoryService').mockReturnValue({ getKeys: vi.fn().mockRejectedValue(new ApiClientError(404, 'ENTITY_NOT_FOUND', 'missing')), listKeys: vi.fn().mockRejectedValue(new ApiClientError(404, 'ENTITY_NOT_FOUND', 'missing')), getStats: vi.fn().mockResolvedValue([]) } as unknown as InventoryService) },
+    { path: '/en/inventory', element: <AdminInventoryRoute />, setup: () => vi.spyOn(apiFactory, 'getInventoryService').mockReturnValue({ getKeys: vi.fn().mockRejectedValue(new ApiClientError(404, 'ENTITY_NOT_FOUND', 'missing')), listKeys: vi.fn().mockRejectedValue(new ApiClientError(404, 'ENTITY_NOT_FOUND', 'missing')), getStats: vi.fn().mockResolvedValue([]), listInventories: vi.fn().mockResolvedValue([]) } as unknown as InventoryService) },
     { path: '/en/tickets', element: <AdminTicketsRoute />, setup: () => vi.spyOn(apiFactory, 'getTicketService').mockReturnValue({ getTickets: vi.fn().mockRejectedValue(new ApiClientError(404, 'ENTITY_NOT_FOUND', 'missing')), listTickets: vi.fn().mockRejectedValue(new ApiClientError(404, 'ENTITY_NOT_FOUND', 'missing')) } as unknown as TicketService) },
     { path: '/en/promos', element: <AdminPromosRoute />, setup: () => vi.spyOn(apiFactory, 'getPromoService').mockReturnValue({ getPromos: vi.fn().mockRejectedValue(new ApiClientError(404, 'ENTITY_NOT_FOUND', 'missing')), listPromos: vi.fn().mockRejectedValue(new ApiClientError(404, 'ENTITY_NOT_FOUND', 'missing')) } as unknown as PromoService) },
     { path: '/en/ledger', element: <AdminLedgerRoute />, setup: () => vi.spyOn(apiFactory, 'getLedgerService').mockReturnValue({ getEntries: vi.fn().mockRejectedValue(new ApiClientError(404, 'ENTITY_NOT_FOUND', 'missing')), getSummary: vi.fn().mockRejectedValue(new ApiClientError(404, 'ENTITY_NOT_FOUND', 'missing')) } as unknown as LedgerService) },
