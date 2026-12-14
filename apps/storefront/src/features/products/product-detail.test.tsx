@@ -4,6 +4,7 @@ import { MemoryRouter, Route, Routes } from 'react-router'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { I18nextProvider } from 'react-i18next'
 import { i18n } from '@workspace/i18n/config'
+import { ApiClientError } from '@workspace/api/adapters/http/fetch-client'
 import { getProductService, getSettingsService } from '@workspace/api/factory'
 import type { ProductResponse } from '@workspace/domain/schemas/product'
 import { ProductDetailPage } from './pages/product-detail-page'
@@ -59,7 +60,7 @@ function renderProductDetail(initialEntry: string, queryClient?: QueryClient) {
       <QueryClientProvider client={client}>
         <MemoryRouter initialEntries={[initialEntry]}>
           <Routes>
-            <Route path="/:lang/products/:id" element={<ProductDetailPage />} />
+            <Route path="/:lang/products/:slug" element={<ProductDetailPage />} />
             <Route path="/:lang/cart" element={<div>Cart Destination Page</div>} />
             <Route path="/:lang/products" element={<div>Products Listing Page</div>} />
           </Routes>
@@ -177,5 +178,79 @@ describe('ProductDetailPage', () => {
     expect(screen.getByText('Lifetime activation').closest('li')).not.toBeNull()
     expect(screen.getByText('Official Windows key. Lifetime activation')).toBeInTheDocument()
     expect(screen.queryByText(/<strong>/i)).not.toBeInTheDocument()
+  })
+
+  it('renders 404 page when product slug does not exist (404 ENTITY_NOT_FOUND)', async () => {
+    const productService = getProductService()
+    const getBySlugSpy = vi
+      .spyOn(productService, 'getProductBySlug')
+      .mockRejectedValueOnce(new ApiClientError(404, 'ENTITY_NOT_FOUND', 'Product not found'))
+
+    renderProductDetail('/en/products/windows-11-pro-retail-key')
+
+    expect(
+      await screen.findByRole('heading', { level: 1, name: /Page not found/i }),
+    ).toBeInTheDocument()
+    expect(screen.getByText('404')).toBeInTheDocument()
+    expect(screen.queryByText(/Unable to load product details/i)).not.toBeInTheDocument()
+    expect(getBySlugSpy).toHaveBeenCalledWith('windows-11-pro-retail-key')
+  })
+
+  it('renders 404 page when product is inactive', async () => {
+    const productService = getProductService()
+    vi.spyOn(productService, 'getProductBySlug').mockResolvedValueOnce({
+      ...mockDetailProduct,
+      slug: 'windows-11-pro-retail-key',
+      is_active: false,
+    })
+
+    renderProductDetail('/en/products/windows-11-pro-retail-key')
+
+    expect(
+      await screen.findByRole('heading', { level: 1, name: /Page not found/i }),
+    ).toBeInTheDocument()
+    expect(screen.queryByText(/Windows 11 Professional/i)).not.toBeInTheDocument()
+  })
+
+  it('renders 404 page for invalid slug format without querying product service', async () => {
+    const productService = getProductService()
+    const getBySlugSpy = vi.spyOn(productService, 'getProductBySlug')
+    const getByIdSpy = vi.spyOn(productService, 'getProductById')
+
+    renderProductDetail('/en/products/Invalid_Slug!')
+
+    expect(
+      await screen.findByRole('heading', { level: 1, name: /Page not found/i }),
+    ).toBeInTheDocument()
+    expect(getBySlugSpy).not.toHaveBeenCalled()
+    expect(getByIdSpy).not.toHaveBeenCalled()
+  })
+
+  it('renders Arabic RTL 404 page when product slug is missing', async () => {
+    const productService = getProductService()
+    vi.spyOn(productService, 'getProductBySlug').mockRejectedValueOnce(
+      new ApiClientError(404, 'ENTITY_NOT_FOUND', 'Product not found'),
+    )
+
+    renderProductDetail('/ar/products/windows-11-pro-retail-key')
+
+    expect(
+      await screen.findByRole('heading', { level: 1, name: /الصفحة غير موجودة/i }),
+    ).toBeInTheDocument()
+    expect(document.documentElement.dir).toBe('rtl')
+  })
+
+  it('keeps error state with retry button on non-404 server errors', async () => {
+    const productService = getProductService()
+    vi.spyOn(productService, 'getProductBySlug').mockRejectedValueOnce(
+      new ApiClientError(500, 'SERVER_ERROR', 'Internal server error'),
+    )
+
+    renderProductDetail('/en/products/windows-11-pro-retail-key')
+
+    expect(
+      await screen.findByRole('heading', { level: 1, name: /Unable to load product details/i }),
+    ).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: /Try again/i })).toBeInTheDocument()
   })
 })

@@ -14,7 +14,8 @@ import {
 import { PackageOpen } from 'lucide-react'
 import { Button } from '@workspace/ui/components/button'
 import { Breadcrumbs, type BreadcrumbItem } from '../../../components/breadcrumbs'
-import { useCategoryBySlug } from '../hooks/use-products'
+import { NotFoundPage } from '../../not-found/not-found-page'
+import { isNotFoundApiError, useCategoryBySlug } from '../hooks/use-products'
 import { ProductCard } from '../components/product-card'
 import { ProductCardSkeleton } from '../components/product-card-skeleton'
 
@@ -25,7 +26,7 @@ export function CategoryCatalogPage() {
   const { t } = useTranslation(['products', 'breadcrumb', 'common', 'seo'])
   const siteUrl = resolveSiteUrl()
 
-  const { data: category, isLoading, isError, refetch } = useCategoryBySlug(currentSlug)
+  const { data: category, isLoading, isError, error, refetch } = useCategoryBySlug(currentSlug)
   const lastTrackedCategoryRef = React.useRef<string>('')
 
   React.useEffect(() => {
@@ -74,6 +75,25 @@ export function CategoryCatalogPage() {
       }
 
   const categorySubPath = `/categories/${encodeURIComponent(currentSlug)}`
+  const isNotFound =
+    !isLoading &&
+    (isNotFoundApiError(error) || (!isError && (!category || category.is_active === false)))
+
+  if (isNotFound) {
+    return (
+      <>
+        <PageMeta
+          title={t('routes.notFound.title', { ns: 'seo' })}
+          description={t('routes.notFound.description', { ns: 'seo' })}
+          path={categorySubPath}
+          lang={currentLang}
+          noIndex
+        />
+        <NotFoundPage />
+      </>
+    )
+  }
+
   const breadcrumbSchemaItems = [
     { name: t('schema.homeBreadcrumb', { ns: 'seo', defaultValue: t('breadcrumb:home', 'Home') }), path: `/${currentLang}` },
     { name: t('schema.productsBreadcrumb', { ns: 'seo', defaultValue: 'Products' }), path: `/${currentLang}/products` },
