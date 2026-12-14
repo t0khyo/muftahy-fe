@@ -28,5 +28,10 @@
   },
   "vars": {
     "SITE_URL": "https://muftahy.com"
+  },
+  "previews": {
+    "vars": {
+      "VITE_API_URL": "https://api.muftahy.com/api/v1"
+    }
   }
 }
