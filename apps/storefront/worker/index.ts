@@ -452,6 +452,39 @@ function rewriteDocumentResponse({
   })
 }
 
+function createNotFoundDocumentResponse({
+  shellResponse,
+  lang,
+  path,
+  siteUrl,
+  createHtmlRewriter,
+}: {
+  shellResponse: Response
+  lang: SupportedLanguage
+  path: string
+  siteUrl: string
+  createHtmlRewriter: () => HtmlRewriterLike
+}): Response {
+  const notFoundCopy = getStaticRouteSeoCopy('notFound', lang)
+  const spec = buildHeadMetaSpec({
+    title: notFoundCopy.title,
+    description: notFoundCopy.description,
+    path,
+    lang,
+    siteUrl,
+    noIndex: true,
+  })
+
+  return rewriteDocumentResponse({
+    shellResponse,
+    status: 404,
+    cacheControl: 'no-cache',
+    lang,
+    renderedHeadTags: renderHeadTagsHtml(spec),
+    createHtmlRewriter,
+  })
+}
+
 /**
  * Creates the Cloudflare Worker fetch handler with optional dependencies for Node unit testing.
  */
@@ -505,23 +538,11 @@ export function createWorkerHandler(deps: WorkerDeps = {}) {
     const routeMatch = matchStorefrontRoute(url.pathname, { isDev: false })
     if (!routeMatch || !routeMatch.matched) {
       const fallbackLang: SupportedLanguage = routeMatch?.lang ?? 'ar'
-      const notFoundCopy = getStaticRouteSeoCopy('notFound', fallbackLang)
-      const subPath = routeMatch?.canonicalSubPath ?? ''
-      const spec = buildHeadMetaSpec({
-        title: notFoundCopy.title,
-        description: notFoundCopy.description,
-        path: subPath,
-        lang: fallbackLang,
-        siteUrl,
-        noIndex: true,
-      })
-
-      return rewriteDocumentResponse({
+      return createNotFoundDocumentResponse({
         shellResponse,
-        status: 404,
-        cacheControl: 'no-cache',
         lang: fallbackLang,
-        renderedHeadTags: renderHeadTagsHtml(spec),
+        path: routeMatch?.canonicalSubPath ?? '',
+        siteUrl,
         createHtmlRewriter,
       })
     }
@@ -532,21 +553,11 @@ export function createWorkerHandler(deps: WorkerDeps = {}) {
     if (routeKey === 'productDetail') {
       const slug = routeMatch.slug ?? ''
       if (!SLUG_REGEX.test(slug) && !UUID_REGEX.test(slug)) {
-        const notFoundCopy = getStaticRouteSeoCopy('notFound', lang)
-        const spec = buildHeadMetaSpec({
-          title: notFoundCopy.title,
-          description: notFoundCopy.description,
-          path: routeMatch.canonicalSubPath,
-          lang,
-          siteUrl,
-          noIndex: true,
-        })
-        return rewriteDocumentResponse({
+        return createNotFoundDocumentResponse({
           shellResponse,
-          status: 404,
-          cacheControl: 'no-cache',
           lang,
-          renderedHeadTags: renderHeadTagsHtml(spec),
+          path: routeMatch.canonicalSubPath,
+          siteUrl,
           createHtmlRewriter,
         })
       }
@@ -586,21 +597,11 @@ export function createWorkerHandler(deps: WorkerDeps = {}) {
       })
 
       if (result.status === 'not_found') {
-        const notFoundCopy = getStaticRouteSeoCopy('notFound', lang)
-        const spec = buildHeadMetaSpec({
-          title: notFoundCopy.title,
-          description: notFoundCopy.description,
-          path: routeMatch.canonicalSubPath,
-          lang,
-          siteUrl,
-          noIndex: true,
-        })
-        return rewriteDocumentResponse({
+        return createNotFoundDocumentResponse({
           shellResponse,
-          status: 404,
-          cacheControl: 'no-cache',
           lang,
-          renderedHeadTags: renderHeadTagsHtml(spec),
+          path: routeMatch.canonicalSubPath,
+          siteUrl,
           createHtmlRewriter,
         })
       }
@@ -624,6 +625,15 @@ export function createWorkerHandler(deps: WorkerDeps = {}) {
       }
 
       const product = result.data
+      if (product.is_active === false) {
+        return createNotFoundDocumentResponse({
+          shellResponse,
+          lang,
+          path: routeMatch.canonicalSubPath,
+          siteUrl,
+          createHtmlRewriter,
+        })
+      }
       const canonicalSubPath = `/products/${encodeURIComponent(product.slug)}`
       const productSeo = resolveProductSeo({
         product,
@@ -690,21 +700,11 @@ export function createWorkerHandler(deps: WorkerDeps = {}) {
     if (routeKey === 'category') {
       const slug = routeMatch.slug ?? ''
       if (!SLUG_REGEX.test(slug)) {
-        const notFoundCopy = getStaticRouteSeoCopy('notFound', lang)
-        const spec = buildHeadMetaSpec({
-          title: notFoundCopy.title,
-          description: notFoundCopy.description,
-          path: routeMatch.canonicalSubPath,
-          lang,
-          siteUrl,
-          noIndex: true,
-        })
-        return rewriteDocumentResponse({
+        return createNotFoundDocumentResponse({
           shellResponse,
-          status: 404,
-          cacheControl: 'no-cache',
           lang,
-          renderedHeadTags: renderHeadTagsHtml(spec),
+          path: routeMatch.canonicalSubPath,
+          siteUrl,
           createHtmlRewriter,
         })
       }
@@ -740,21 +740,11 @@ export function createWorkerHandler(deps: WorkerDeps = {}) {
       })
 
       if (result.status === 'not_found') {
-        const notFoundCopy = getStaticRouteSeoCopy('notFound', lang)
-        const spec = buildHeadMetaSpec({
-          title: notFoundCopy.title,
-          description: notFoundCopy.description,
-          path: routeMatch.canonicalSubPath,
-          lang,
-          siteUrl,
-          noIndex: true,
-        })
-        return rewriteDocumentResponse({
+        return createNotFoundDocumentResponse({
           shellResponse,
-          status: 404,
-          cacheControl: 'no-cache',
           lang,
-          renderedHeadTags: renderHeadTagsHtml(spec),
+          path: routeMatch.canonicalSubPath,
+          siteUrl,
           createHtmlRewriter,
         })
       }
@@ -778,6 +768,15 @@ export function createWorkerHandler(deps: WorkerDeps = {}) {
       }
 
       const category = result.data
+      if (category.is_active === false) {
+        return createNotFoundDocumentResponse({
+          shellResponse,
+          lang,
+          path: routeMatch.canonicalSubPath,
+          siteUrl,
+          createHtmlRewriter,
+        })
+      }
       const categorySeo = resolveCategorySeo({ category, lang })
       const canonicalSubPath = `/categories/${encodeURIComponent(category.slug)}`
       const spec = buildHeadMetaSpec({

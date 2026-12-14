@@ -13,7 +13,8 @@ import {
   buildProductJsonLd,
 } from '../../../seo/structured-data'
 import { useCart, useAddToCart } from '../../cart/hooks/use-cart'
-import { useProduct } from '../hooks/use-products'
+import { NotFoundPage } from '../../not-found/not-found-page'
+import { isNotFoundApiError, useProduct } from '../hooks/use-products'
 import { resolveProductImage, getProductMainImageUrl } from '../utils/asset-resolver'
 import { DetailBreadcrumb } from '../components/detail/detail-breadcrumb'
 import { DetailMedia } from '../components/detail/detail-media'
@@ -22,7 +23,6 @@ import { DetailInfoSections } from '../components/detail/detail-info-sections'
 import { DetailRelatedRail } from '../components/detail/detail-related-rail'
 import { DetailStickyMobileBar } from '../components/detail/detail-sticky-mobile-bar'
 import { DetailSkeleton } from '../components/detail/detail-skeleton'
-import { DetailNotFound } from '../components/detail/detail-not-found'
 import { DetailError } from '../components/detail/detail-error'
 
 export function ProductDetailPage() {
@@ -33,7 +33,7 @@ export function ProductDetailPage() {
   const siteUrl = resolveSiteUrl()
   const apiBaseUrl = getApiBaseUrl()
 
-  const { data: product, isLoading, isError, refetch } = useProduct(productIdentifier)
+  const { data: product, isLoading, isError, error, refetch } = useProduct(productIdentifier)
   const lastTrackedProductRef = React.useRef<string>('')
 
   React.useEffect(() => {
@@ -163,6 +163,24 @@ export function ProductDetailPage() {
     )
   }
 
+  const isNotFound =
+    isNotFoundApiError(error) || (!isError && (!product || product.is_active === false))
+
+  if (isNotFound) {
+    return (
+      <>
+        <PageMeta
+          title={t('routes.notFound.title', { ns: 'seo' })}
+          description={t('routes.notFound.description', { ns: 'seo' })}
+          path={canonicalSubPath}
+          lang={currentLang}
+          noIndex
+        />
+        <NotFoundPage />
+      </>
+    )
+  }
+
   if (isError) {
     return (
       <>
@@ -179,18 +197,7 @@ export function ProductDetailPage() {
   }
 
   if (!product) {
-    return (
-      <>
-        <PageMeta
-          title={t('routes.productDetail.fallbackTitle', { ns: 'seo' })}
-          description={t('routes.productDetail.fallbackDescription', { ns: 'seo' })}
-          path={canonicalSubPath}
-          lang={currentLang}
-          noIndex
-        />
-        <DetailNotFound lang={lang} />
-      </>
-    )
+    return null
   }
 
   const productSeo = resolveProductSeo({

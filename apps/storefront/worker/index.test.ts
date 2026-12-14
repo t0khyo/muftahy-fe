@@ -360,4 +360,80 @@ describe('Cloudflare Worker edge handler', () => {
     expect(cachedRes.status).toBe(200)
     expect(fetchMock.mock.calls.length).toBe(callsAfterFirstOk)
   })
+
+  it('returns 404 with noindex meta when upstream product returns 404 or is inactive', async () => {
+    const fetchNotFound = vi.fn(async () => new Response(JSON.stringify({ detail: 'Not found' }), { status: 404 }))
+    const notFoundHandler = createWorkerHandler({
+      fetchFn: fetchNotFound as unknown as typeof fetch,
+      getCache: createMemoryCache,
+      createHtmlRewriter: createFakeHtmlRewriter,
+    })
+    const env = createMockEnv()
+    const { ctx, flush } = createCtx()
+
+    const missingRes = await notFoundHandler(
+      new Request('https://muftahy.com/en/products/windows-11-pro-retail-key'),
+      env,
+      ctx,
+    )
+    await flush()
+    expect(missingRes.status).toBe(404)
+    expect(missingRes.headers.get('Cache-Control')).toBe('no-cache')
+    const missingHtml = await missingRes.text()
+    expect(missingHtml).toContain('content="noindex, nofollow"')
+    expect(missingHtml).toContain('Page Not Found | Muftahy')
+
+    const fetchInactive = vi.fn(async () =>
+      new Response(JSON.stringify({ ...VALID_PRODUCT, is_active: false }), {
+        status: 200,
+        headers: { 'Content-Type': 'application/json' },
+      }),
+    )
+    const inactiveHandler = createWorkerHandler({
+      fetchFn: fetchInactive as unknown as typeof fetch,
+      getCache: createMemoryCache,
+      createHtmlRewriter: createFakeHtmlRewriter,
+    })
+
+    const inactiveRes = await inactiveHandler(
+      new Request('https://muftahy.com/en/products/windows-11-pro'),
+      env,
+      ctx,
+    )
+    await flush()
+    expect(inactiveRes.status).toBe(404)
+    expect(inactiveRes.headers.get('Cache-Control')).toBe('no-cache')
+    const inactiveHtml = await inactiveRes.text()
+    expect(inactiveHtml).toContain('content="noindex, nofollow"')
+    expect(inactiveHtml).not.toContain('application/ld+json')
+  })
+
+  it('returns 404 with noindex meta when upstream category is inactive', async () => {
+    const inactiveCategory = {
+      ...VALID_PRODUCT.category,
+      is_active: false,
+      products: [],
+    }
+    const fetchMock = vi.fn(async () =>
+      new Response(JSON.stringify(inactiveCategory), {
+        status: 200,
+        headers: { 'Content-Type': 'application/json' },
+      }),
+    )
+    const handler = createWorkerHandler({
+      fetchFn: fetchMock as unknown as typeof fetch,
+      getCache: createMemoryCache,
+      createHtmlRewriter: createFakeHtmlRewriter,
+    })
+    const env = createMockEnv()
+    const { ctx, flush } = createCtx()
+
+    const res = await handler(new Request('https://muftahy.com/en/categories/operating-systems'), env, ctx)
+    await flush()
+    expect(res.status).toBe(404)
+    expect(res.headers.get('Cache-Control')).toBe('no-cache')
+    const html = await res.text()
+    expect(html).toContain('content="noindex, nofollow"')
+    expect(html).toContain('Page Not Found | Muftahy')
+  })
 })

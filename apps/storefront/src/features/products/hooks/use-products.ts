@@ -1,13 +1,22 @@
 import { useQuery } from '@tanstack/react-query'
 import { useTranslation } from 'react-i18next'
+import { ApiClientError } from '@workspace/api/adapters/http/fetch-client'
 import { toBackendLocale } from '@workspace/i18n/config'
 import { getProductService } from '@workspace/api/factory'
 import {
   isUuid,
+  SLUG_REGEX,
   type CategoryDetailResponse,
   type CategoryResponse,
   type ProductResponse,
 } from '@workspace/domain/schemas/product'
+
+export function isNotFoundApiError(error: unknown): boolean {
+  return (
+    error instanceof ApiClientError &&
+    (error.status === 404 || error.errorCode === 'ENTITY_NOT_FOUND')
+  )
+}
 
 export interface ProductCatalogFilters {
   category?: string
@@ -68,17 +77,28 @@ export function useProduct(slugOrId: string) {
   const { i18n } = useTranslation()
   const locale = toBackendLocale(i18n.language)
   const productService = getProductService()
+  const isValidIdentifier = Boolean(slugOrId) && (SLUG_REGEX.test(slugOrId) || isUuid(slugOrId))
 
   return useQuery<ProductResponse | null>({
     queryKey: ['product', locale, slugOrId],
     queryFn: async () => {
-      if (!slugOrId) return null
-      if (isUuid(slugOrId)) {
-        return productService.getProductById(slugOrId)
+      if (!isValidIdentifier) return null
+      try {
+        const product = isUuid(slugOrId)
+          ? await productService.getProductById(slugOrId)
+          : await productService.getProductBySlug(slugOrId)
+        if (!product || product.is_active === false) {
+          return null
+        }
+        return product
+      } catch (error) {
+        if (isNotFoundApiError(error)) {
+          return null
+        }
+        throw error
       }
-      return productService.getProductBySlug(slugOrId)
     },
-    enabled: Boolean(slugOrId),
+    enabled: isValidIdentifier,
     staleTime: 5 * 60 * 1000,
   })
 }
@@ -99,14 +119,26 @@ export function useCategoryBySlug(slug: string) {
   const { i18n } = useTranslation()
   const locale = toBackendLocale(i18n.language)
   const productService = getProductService()
+  const isValidSlug = Boolean(slug) && SLUG_REGEX.test(slug)
 
   return useQuery<CategoryDetailResponse | null>({
     queryKey: ['categories', 'slug', locale, slug],
     queryFn: async () => {
-      if (!slug) return null
-      return productService.getCategoryBySlug(slug)
+      if (!isValidSlug) return null
+      try {
+        const category = await productService.getCategoryBySlug(slug)
+        if (!category || category.is_active === false) {
+          return null
+        }
+        return category
+      } catch (error) {
+        if (isNotFoundApiError(error)) {
+          return null
+        }
+        throw error
+      }
     },
-    enabled: Boolean(slug),
+    enabled: isValidSlug,
     staleTime: 5 * 60 * 1000,
   })
 }
