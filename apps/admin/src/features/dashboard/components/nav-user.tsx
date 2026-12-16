@@ -50,7 +50,7 @@ export function NavUser({ side }: { side?: 'left' | 'right' } = {}) {
     }
   }
 
-  const name = user?.display_name || 'System Operator'
+  const name = user?.display_name || t('admin:common.operatorFallback', 'Store Admin')
   const email = user?.email || 'admin1@souqmuftah.com'
 
   return (

@@ -28,6 +28,13 @@
       "source": "coreyhaines31/marketingskills",
       "sourceType": "github"
     },
+    "content-strategy": {
+      "commit": "913b9028f33948979784d5fe012f604d42eb9b7c",
+      "computedHash": "36d68269151f5cf18c122516124e9427a1034132a2eb4ba977cb96a6c5ab927c",
+      "skillPath": "skills/content-strategy/SKILL.md",
+      "source": "coreyhaines31/marketingskills",
+      "sourceType": "github"
+    },
     "conversion-tracking": {
       "commit": "64d38bd2457a813a7c8db1f2f7d0a0cd87bdecb1",
       "computedHash": "ba57892331e44c4f836461a0e5c25166c264320cc13ea6eef8e941aaa232a5da",
@@ -67,6 +74,34 @@
       "computedHash": "83485963700bcf11d5bf78118facb301676b69d918fee2e45a95e7f1a2840f6c",
       "skillPath": "skills/frontend-design/SKILL.md",
       "source": "anthropics/skills",
+      "sourceType": "github"
+    },
+    "image": {
+      "commit": "913b9028f33948979784d5fe012f604d42eb9b7c",
+      "computedHash": "795f89f6d18f8f5292e271f7294467d1b34fd5300e94c65ffebaf72cc2d9c3fc",
+      "skillPath": "skills/image/SKILL.md",
+      "source": "coreyhaines31/marketingskills",
+      "sourceType": "github"
+    },
+    "launch": {
+      "commit": "913b9028f33948979784d5fe012f604d42eb9b7c",
+      "computedHash": "ea7699102ca69abb4fe293b02ccb7335cf9aa5a5d0151536ed4d4107b7393654",
+      "skillPath": "skills/launch/SKILL.md",
+      "source": "coreyhaines31/marketingskills",
+      "sourceType": "github"
+    },
+    "marketing-psychology": {
+      "commit": "913b9028f33948979784d5fe012f604d42eb9b7c",
+      "computedHash": "9542dca644cf683b8d171b962054679a51b2e740bfad0692c2edcfd85d129c9c",
+      "skillPath": "skills/marketing-psychology/SKILL.md",
+      "source": "coreyhaines31/marketingskills",
+      "sourceType": "github"
+    },
+    "offers": {
+      "commit": "913b9028f33948979784d5fe012f604d42eb9b7c",
+      "computedHash": "3641ad9980f4cfb0e5b8810b0cfecd7f724b9e0076152930c06de8884d1ad791",
+      "skillPath": "skills/offers/SKILL.md",
+      "source": "coreyhaines31/marketingskills",
       "sourceType": "github"
     },
     "pricing": {
@@ -121,6 +156,13 @@
       "commit": "64d38bd2457a813a7c8db1f2f7d0a0cd87bdecb1",
       "computedHash": "04a090089fa5f39d2ddbe1ae1db0548a66101c8a541f8b3874769643bfcef7ad",
       "skillPath": "skills/social/SKILL.md",
+      "source": "coreyhaines31/marketingskills",
+      "sourceType": "github"
+    },
+    "video": {
+      "commit": "913b9028f33948979784d5fe012f604d42eb9b7c",
+      "computedHash": "b57cfe02c3223e4cae063161021e9b9643bb9399c3989ee1228cbdfeb3a7d871",
+      "skillPath": "skills/video/SKILL.md",
       "source": "coreyhaines31/marketingskills",
       "sourceType": "github"
     }

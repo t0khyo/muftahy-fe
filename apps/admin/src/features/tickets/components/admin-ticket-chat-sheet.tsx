@@ -298,11 +298,16 @@ function AdminTicketChatContent({
           <div className="flex items-center justify-between gap-2 p-2 rounded-md border border-border/70 bg-muted/30 text-xs">
             <div className="flex items-center gap-1.5 font-medium text-foreground">
               <CheckCircle2 className="size-3.5 text-primary shrink-0" />
-              <span>Outcome: <strong className="font-mono uppercase">{ticket.outcome}</strong></span>
+              <span>
+                {t('admin.tickets.outcomeLabel', 'Outcome:')}{' '}
+                <strong className="ltr:font-mono ltr:uppercase">
+                  {t(`admin.statuses.ticketOutcome.${ticket.outcome}`, ticket.outcome)}
+                </strong>
+              </span>
             </div>
             {ticket.replacement_key_serial && (
-              <span className="font-mono text-[11px] text-muted-foreground bg-background px-1.5 py-0.5 rounded border border-border/60">
-                Replacement Issued
+              <span className="text-[11px] text-muted-foreground bg-background px-1.5 py-0.5 rounded border border-border/60">
+                {t('admin.ticketsModule.outcomeReplacement', 'Replacement Issued')}
               </span>
             )}
           </div>

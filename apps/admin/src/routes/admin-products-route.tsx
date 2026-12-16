@@ -513,7 +513,7 @@ export function AdminProductsRoute() {
                       <Checkbox
                         checked={allFilteredSelected}
                         onCheckedChange={handleSelectAll}
-                        aria-label="Select all products"
+                        aria-label={t('admin:common.selectAllProducts', 'Select all products')}
                       />
                     </TableHead>
                     <TableHead className="ps-3 pe-3 py-3 text-start">
@@ -559,7 +559,7 @@ export function AdminProductsRoute() {
                         align="center"
                       />
                     </TableHead>
-                    <TableHead className="ps-3 pe-4 py-3 text-end font-mono text-[11px] uppercase tracking-wider text-muted-foreground w-28">
+                    <TableHead className="ps-3 pe-4 py-3 text-end ltr:font-mono text-[11px] ltr:uppercase ltr:tracking-wider rtl:tracking-normal font-semibold text-muted-foreground w-28">
                       {t('admin:products.actions', 'Actions')}
                     </TableHead>
                   </TableRow>

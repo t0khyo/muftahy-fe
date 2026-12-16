@@ -286,7 +286,7 @@ export function AdminTicketsRoute() {
                         align="end"
                       />
                     </TableHead>
-                    <TableHead className="ps-3 pe-4 py-3.5 text-center w-44 font-mono text-[11px] uppercase tracking-wider text-muted-foreground">
+                    <TableHead className="ps-3 pe-4 py-3.5 text-center w-44 ltr:font-mono text-[11px] ltr:uppercase ltr:tracking-wider rtl:tracking-normal font-semibold text-muted-foreground">
                       {t('admin:common.actions', 'Actions')}
                     </TableHead>
                   </TableRow>
@@ -314,9 +314,9 @@ export function AdminTicketsRoute() {
                         <TableCell className="px-3 py-3.5 text-center">
                           <Badge
                             variant={getStatusBadgeVariant(ticket.status)}
-                            className="capitalize text-[10px] font-mono tracking-tight"
+                            className="capitalize text-[10px] ltr:font-mono tracking-tight"
                           >
-                            {ticket.status.replace('_', ' ')}
+                            {t(`admin:statuses.ticket.${ticket.status}`, ticket.status.replace('_', ' '))}
                           </Badge>
                         </TableCell>
                         <TableCell className="px-3 py-3.5 text-center">

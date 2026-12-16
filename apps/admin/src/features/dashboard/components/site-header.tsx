@@ -37,8 +37,12 @@ export function SiteHeader() {
   // Derive current page label
   const getPageTitle = () => {
     if (pathname.includes('/products')) return t('admin:nav.products', 'Products')
+    if (pathname.includes('/categories')) return t('admin:categories.title', 'Categories')
     if (pathname.includes('/orders')) return t('admin:nav.orders', 'Orders')
     if (pathname.includes('/inventory')) return t('admin:nav.inventory', 'Inventory')
+    if (pathname.includes('/promos')) return t('admin:nav.discounts', 'Discounts')
+    if (pathname.includes('/tickets')) return t('admin:nav.support', 'Customer Support')
+    if (pathname.includes('/ledger')) return t('admin:nav.finance', 'Finance')
     if (pathname.includes('/customers')) return t('admin:nav.customers', 'Customer Accounts')
     if (pathname.includes('/audit')) return t('admin:nav.audit', 'Audit Log')
     if (pathname.includes('/settings')) return t('admin:nav.settings', 'Store Settings')
@@ -89,7 +93,7 @@ export function SiteHeader() {
             variant="ghost"
             size="sm"
             onClick={toggleTheme}
-            aria-label="Toggle theme"
+            aria-label={t('admin:common.toggleTheme', 'Toggle theme')}
             className="size-8 p-0 text-muted-foreground hover:text-foreground transition-colors"
           >
             {theme === 'dark' ? <Sun className="size-4" /> : <Moon className="size-4" />}

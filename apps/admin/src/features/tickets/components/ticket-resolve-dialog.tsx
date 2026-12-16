@@ -167,7 +167,7 @@ function TicketResolveContent({
                 id="key-id-input"
                 value={replacementKeyId}
                 onChange={(e) => setReplacementKeyId(e.target.value)}
-                placeholder="Optional key ID from replacement pool"
+                placeholder={t('admin.tickets.replacementKeyPlaceholder', 'Optional key ID from replacement pool')}
                 className="h-9 font-mono text-xs"
               />
             </Field>
@@ -191,7 +191,7 @@ function TicketResolveContent({
               rows={4}
               value={customerMessage}
               onChange={(e) => setCustomerMessage(e.target.value)}
-              placeholder="Explain the resolution and details..."
+              placeholder={t('admin.tickets.resolutionNotePlaceholder', 'Explain the resolution and details...')}
               className="min-h-24"
             />
           </Field>

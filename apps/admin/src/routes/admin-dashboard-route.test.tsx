@@ -112,7 +112,8 @@ describe('Admin Layout & Dashboard Route', () => {
     expect(screen.getByText('Open Support Tickets')).toBeInTheDocument()
   })
 
-  it('renders sidebar on the right in Arabic RTL (/ar)', () => {
+  it('renders sidebar on the right and localized Arabic UI in RTL (/ar)', async () => {
+    await i18n.changeLanguage('ar')
     vi.spyOn(useAdminAuthModule, 'useAdminAuth').mockReturnValue({
       user: {
         id: 'usr-1',
@@ -138,22 +139,35 @@ describe('Admin Layout & Dashboard Route', () => {
     })
 
     const { container } = render(
-      <QueryClientProvider client={testQueryClient}>
-        <MemoryRouter initialEntries={['/ar']}>
-          <Routes>
-            <Route path="/:lang" element={<AdminLayout />}>
-              <Route index element={<AdminDashboardRoute />} />
-            </Route>
-          </Routes>
-        </MemoryRouter>
-      </QueryClientProvider>
+      <I18nextProvider i18n={i18n}>
+        <QueryClientProvider client={testQueryClient}>
+          <MemoryRouter initialEntries={['/ar']}>
+            <Routes>
+              <Route path="/:lang" element={<AdminLayout />}>
+                <Route index element={<AdminDashboardRoute />} />
+              </Route>
+            </Routes>
+          </MemoryRouter>
+        </QueryClientProvider>
+      </I18nextProvider>
     )
 
     // Verify RTL sidebar container attribute
     const sidebarContainer = container.querySelector('[data-slot="sidebar-container"]')
     expect(sidebarContainer).toHaveAttribute('data-side', 'right')
 
-    expect(screen.getByText('Muftahy Admin')).toBeInTheDocument()
+    // Localized Arabic branding, navigation, and KPI cards
+    expect(screen.getByText('إدارة مفتاحي')).toBeInTheDocument()
+    expect(screen.getByText('المنتجات')).toBeInTheDocument()
+    expect(screen.getByText('المخزون')).toBeInTheDocument()
+    expect(await screen.findByText('إيرادات اليوم')).toBeInTheDocument()
+    expect(screen.getByText('طلبات اليوم')).toBeInTheDocument()
+    expect(screen.getByText('بانتظار المراجعة')).toBeInTheDocument()
+    expect(screen.getByText('تذاكر الدعم المفتوحة')).toBeInTheDocument()
+    expect(screen.getByText('مبيعات آخر 7 أيام')).toBeInTheDocument()
+    expect(screen.getByText('النشاط الأخير في المتجر')).toBeInTheDocument()
+
+    await i18n.changeLanguage('en')
   })
 
   it('renders independent AdminQueryError cards when dashboard queries fail without blocking healthy widgets', async () => {

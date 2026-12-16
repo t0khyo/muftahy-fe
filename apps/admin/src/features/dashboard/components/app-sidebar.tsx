@@ -148,10 +148,10 @@ export function AppSidebar({
               </div>
               <div className="grid flex-1 text-start leading-tight">
                 <span className="font-heading font-bold text-sm tracking-tight text-sidebar-foreground">
-                  Muftahy Admin
+                  {t('admin:brandName', 'Muftahy Admin')}
                 </span>
-                <span className="text-[10px] font-mono uppercase tracking-widest text-muted-foreground">
-                  Operator Portal
+                <span className="text-[10px] ltr:font-mono ltr:uppercase ltr:tracking-widest rtl:tracking-normal text-muted-foreground">
+                  {t('admin:subtitle', 'Store Management Console')}
                 </span>
               </div>
             </SidebarMenuButton>
