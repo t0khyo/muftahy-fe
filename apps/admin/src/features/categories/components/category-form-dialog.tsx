@@ -183,7 +183,7 @@ function CategoryFormContent({
             dir="ltr"
             value={name}
             onChange={(e) => setName(e.target.value)}
-            placeholder="e.g. Operating Systems"
+            placeholder={t('admin:categories.namePlaceholder', 'e.g. Operating Systems')}
             required
           />
         </Field>
@@ -211,7 +211,7 @@ function CategoryFormContent({
           id="category-code"
           value={code}
           onChange={(e) => setCode(e.target.value.toUpperCase())}
-          placeholder="e.g. OS"
+          placeholder={t('admin:categories.codePlaceholder', 'e.g. OS')}
           maxLength={10}
           disabled={isCodeImmutable}
           dir="ltr"
@@ -258,7 +258,7 @@ function CategoryFormContent({
           dir="ltr"
           value={description}
           onChange={(e) => setDescription(e.target.value)}
-          placeholder="Optional description for search and category pages..."
+          placeholder={t('admin:categories.descriptionPlaceholder', 'Optional description for search and category pages...')}
           rows={3}
         />
       </Field>

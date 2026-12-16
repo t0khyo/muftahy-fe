@@ -205,7 +205,7 @@ function KeyBatchImportForm({
                   size="icon-sm"
                   onClick={onClose}
                   className="text-muted-foreground hover:text-foreground hover:bg-muted/60 shrink-0 cursor-pointer"
-                  aria-label="Close vault sheet"
+                  aria-label={t('admin:inventory.closeSheetAria', 'Close import sheet')}
                 >
                   <X className="size-4" />
                 </Button>
@@ -491,8 +491,12 @@ function KeyBatchImportForm({
                 <Table>
                   <TableHeader className="bg-muted/40">
                     <TableRow className="border-border/60 hover:bg-transparent">
-                      <TableHead className="text-xs py-2 ps-3 font-mono">Serial Code</TableHead>
-                      <TableHead className="text-xs py-2 pe-3 text-end font-mono">Rejection Reason</TableHead>
+                      <TableHead className="text-xs py-2 ps-3 ltr:font-mono font-semibold">
+                        {t('admin:inventory.serialCode', 'Serial Code')}
+                      </TableHead>
+                      <TableHead className="text-xs py-2 pe-3 text-end ltr:font-mono font-semibold">
+                        {t('admin:inventory.rejectionReason', 'Rejection Reason')}
+                      </TableHead>
                     </TableRow>
                   </TableHeader>
                   <TableBody>

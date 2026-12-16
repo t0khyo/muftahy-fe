@@ -326,7 +326,7 @@ export function AdminOrdersRoute() {
                         align="end"
                       />
                     </TableHead>
-                    <TableHead className="ps-3 pe-4 py-3.5 text-center font-mono text-[11px] uppercase tracking-wider text-muted-foreground w-40">
+                    <TableHead className="ps-3 pe-4 py-3.5 text-center ltr:font-mono text-[11px] ltr:uppercase ltr:tracking-wider rtl:tracking-normal font-semibold text-muted-foreground w-40">
                       {t('admin:common.actions', 'Actions')}
                     </TableHead>
                   </TableRow>
@@ -370,9 +370,9 @@ export function AdminOrdersRoute() {
                         <TableCell className="text-center px-3 py-3.5">
                           <Badge
                             variant={getStatusBadgeVariant(order.status)}
-                            className="capitalize text-[10px] font-mono tracking-tight"
+                            className="capitalize text-[10px] ltr:font-mono tracking-tight"
                           >
-                            {order.status.replace('_', ' ')}
+                            {t(`admin:statuses.order.${order.status}`, order.status.replace('_', ' '))}
                           </Badge>
                         </TableCell>
                         <TableCell className="text-end text-xs text-muted-foreground font-mono tabular-nums px-3 py-3.5">

@@ -62,6 +62,25 @@ describe('SiteHeader Breadcrumbs', () => {
     await i18n.changeLanguage('en')
   })
 
+  it('renders localized Arabic breadcrumbs for categories, promos, tickets, and ledger', async () => {
+    await i18n.changeLanguage('ar')
+
+    const routes: Array<[string, string]> = [
+      ['/ar/categories', 'التصنيفات'],
+      ['/ar/promos', 'الخصومات'],
+      ['/ar/tickets', 'الدعم الفني'],
+      ['/ar/ledger', 'المالية'],
+    ]
+
+    for (const [path, expectedTitle] of routes) {
+      const { unmount } = renderWithProviders(path)
+      expect(screen.getByText(expectedTitle)).toBeInTheDocument()
+      unmount()
+    }
+
+    await i18n.changeLanguage('en')
+  })
+
   it('preserves the current sub-route in the language switcher link', async () => {
     await i18n.changeLanguage('en')
     renderWithProviders('/en/settings?tab=social')

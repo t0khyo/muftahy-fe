@@ -36,8 +36,8 @@ export function DataTableColumnHeader({
       }}
       aria-sort={isSorted ? (direction === 'asc' ? 'ascending' : 'descending') : 'none'}
       className={cn(
-        'group inline-flex items-center gap-1.5 cursor-pointer select-none font-mono text-[11px] uppercase tracking-wider transition-colors hover:text-foreground focus:outline-none focus-visible:ring-1 focus-visible:ring-ring rounded-xs',
-        isSorted ? 'text-foreground font-semibold' : 'text-muted-foreground',
+        'group inline-flex items-center gap-1.5 cursor-pointer select-none text-[11px] font-semibold ltr:font-mono ltr:uppercase ltr:tracking-wider rtl:tracking-normal transition-colors hover:text-foreground focus:outline-none focus-visible:ring-1 focus-visible:ring-ring rounded-xs',
+        isSorted ? 'text-foreground' : 'text-muted-foreground',
         align === 'end' && 'flex-row-reverse justify-end',
         align === 'center' && 'justify-center',
         className

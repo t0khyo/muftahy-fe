@@ -168,7 +168,7 @@ export function AdminLedgerRoute() {
         {/* Net EGP Cash on Hand */}
         <div className="group relative overflow-hidden rounded-xl border border-border/80 bg-card p-5 transition-all duration-200 hover:border-border hover:shadow-xs hover:-translate-y-0.5">
           <div className="flex items-center justify-between">
-            <span className="text-[11px] font-mono uppercase tracking-wider text-muted-foreground font-semibold">
+            <span className="text-[11px] ltr:font-mono ltr:uppercase ltr:tracking-wider rtl:tracking-normal text-muted-foreground font-semibold">
               {t('admin:ledger.netCashPosition', 'Cash On Hand (EGP)')}
             </span>
             <div className="flex size-8 items-center justify-center rounded-lg bg-primary/10 text-primary transition-colors group-hover:bg-primary/15">
@@ -188,7 +188,7 @@ export function AdminLedgerRoute() {
         {/* Deferred Held Funds */}
         <div className="group relative overflow-hidden rounded-xl border border-border/80 bg-card p-5 transition-all duration-200 hover:border-border hover:shadow-xs hover:-translate-y-0.5">
           <div className="flex items-center justify-between">
-            <span className="text-[11px] font-mono uppercase tracking-wider text-muted-foreground font-semibold">
+            <span className="text-[11px] ltr:font-mono ltr:uppercase ltr:tracking-wider rtl:tracking-normal text-muted-foreground font-semibold">
               {t('admin:ledger.deferredRevenue', 'Pending Clearance (EGP)')}
             </span>
             <div className="flex size-8 items-center justify-center rounded-lg bg-amber-500/10 text-amber-600 dark:text-amber-400 transition-colors group-hover:bg-amber-500/15">
@@ -208,7 +208,7 @@ export function AdminLedgerRoute() {
         {/* USD Supplier Wallet */}
         <div className="group relative overflow-hidden rounded-xl border border-border/80 bg-card p-5 transition-all duration-200 hover:border-border hover:shadow-xs hover:-translate-y-0.5">
           <div className="flex items-center justify-between">
-            <span className="text-[11px] font-mono uppercase tracking-wider text-muted-foreground font-semibold">
+            <span className="text-[11px] ltr:font-mono ltr:uppercase ltr:tracking-wider rtl:tracking-normal text-muted-foreground font-semibold">
               {t('admin:ledger.usdLiquidity', 'Wholesale Balance (USD)')}
             </span>
             <div className="flex size-8 items-center justify-center rounded-lg bg-blue-500/10 text-blue-600 dark:text-blue-400 transition-colors group-hover:bg-blue-500/15">
@@ -228,7 +228,7 @@ export function AdminLedgerRoute() {
         {/* Net Gross Profit */}
         <div className="group relative overflow-hidden rounded-xl border border-border/80 bg-card p-5 transition-all duration-200 hover:border-border hover:shadow-xs hover:-translate-y-0.5">
           <div className="flex items-center justify-between">
-            <span className="text-[11px] font-mono uppercase tracking-wider text-muted-foreground font-semibold">
+            <span className="text-[11px] ltr:font-mono ltr:uppercase ltr:tracking-wider rtl:tracking-normal text-muted-foreground font-semibold">
               {t('admin:ledger.netGrossProfit', 'Net Gross Profit (EGP)')}
             </span>
             <div className="flex size-8 items-center justify-center rounded-lg bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 transition-colors group-hover:bg-emerald-500/15">
@@ -386,7 +386,7 @@ export function AdminLedgerRoute() {
                         align="end"
                       />
                     </TableHead>
-                    <TableHead className="ps-3 pe-4 py-3.5 text-center w-20 font-mono text-[11px] uppercase tracking-wider text-muted-foreground">
+                    <TableHead className="ps-3 pe-4 py-3.5 text-center w-20 ltr:font-mono text-[11px] ltr:uppercase ltr:tracking-wider rtl:tracking-normal font-semibold text-muted-foreground">
                       {t('admin:common.actions', 'Actions')}
                     </TableHead>
                   </TableRow>

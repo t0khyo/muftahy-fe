@@ -560,7 +560,8 @@ function ProductEditorForm({
                 />
                 <div className="flex items-center gap-1.5 text-xs text-muted-foreground mt-1">
                   <span>
-                    Preview: <span className="font-mono text-foreground/80">/products/{previewSlug}</span>
+                    {t('admin:productEditor.slugPreview', 'Preview:')}{' '}
+                    <span dir="ltr" className="font-mono text-foreground/80">/products/{previewSlug}</span>
                   </span>
                   {isEditing && product && (
                     <a
@@ -674,7 +675,7 @@ function ProductEditorForm({
                     min="0"
                     value={salePrice}
                     onChange={(e) => setSalePrice(e.target.value)}
-                    placeholder="Optional sale price"
+                    placeholder={t('admin:productEditor.salePricePlaceholder', 'Optional sale price')}
                   />
                   {priceError && (
                     <p className="text-xs text-destructive mt-1">{priceError}</p>

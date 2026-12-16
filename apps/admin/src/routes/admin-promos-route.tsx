@@ -277,7 +277,7 @@ export function AdminPromosRoute() {
                         align="center"
                       />
                     </TableHead>
-                    <TableHead className="ps-3 pe-4 py-3.5 text-center w-20 font-mono text-[11px] uppercase tracking-wider text-muted-foreground">
+                    <TableHead className="ps-3 pe-4 py-3.5 text-center w-20 ltr:font-mono text-[11px] ltr:uppercase ltr:tracking-wider rtl:tracking-normal font-semibold text-muted-foreground">
                       {t('admin:common.actions', 'Actions')}
                     </TableHead>
                   </TableRow>
@@ -321,7 +321,9 @@ export function AdminPromosRoute() {
                               })}
                             </span>
                           ) : (
-                            <span className="text-muted-foreground/80">Perpetual</span>
+                            <span className="text-muted-foreground/80">
+                              {t('admin:promos.perpetual', 'Perpetual')}
+                            </span>
                           )}
                         </TableCell>
                         <TableCell className="px-3 py-3.5 text-center">

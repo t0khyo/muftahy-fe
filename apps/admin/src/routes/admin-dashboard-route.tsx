@@ -177,7 +177,7 @@ export function AdminDashboardRoute() {
         {/* Today's Revenue */}
         <Card className="group relative overflow-hidden border-border/80 p-5 shadow-none transition-all duration-200 hover:border-border hover:shadow-xs hover:-translate-y-0.5">
           <div className="flex items-center justify-between">
-            <span className="text-[11px] font-mono uppercase tracking-wider text-muted-foreground font-semibold">
+            <span className="text-[11px] ltr:font-mono ltr:uppercase ltr:tracking-wider rtl:tracking-normal text-muted-foreground font-semibold">
               {t('admin:dashboard.todayRevenue', "Today's Revenue")}
             </span>
             <div className="flex size-8 items-center justify-center rounded-lg bg-primary/10 text-primary transition-colors group-hover:bg-primary/15">
@@ -198,7 +198,7 @@ export function AdminDashboardRoute() {
         {/* Orders Today */}
         <Card className="group relative overflow-hidden border-border/80 p-5 shadow-none transition-all duration-200 hover:border-border hover:shadow-xs hover:-translate-y-0.5">
           <div className="flex items-center justify-between">
-            <span className="text-[11px] font-mono uppercase tracking-wider text-muted-foreground font-semibold">
+            <span className="text-[11px] ltr:font-mono ltr:uppercase ltr:tracking-wider rtl:tracking-normal text-muted-foreground font-semibold">
               {t('admin:dashboard.todayOrders', 'Orders Created Today')}
             </span>
             <div className="flex size-8 items-center justify-center rounded-lg bg-blue-500/10 text-blue-600 dark:text-blue-400 transition-colors group-hover:bg-blue-500/15">
@@ -218,7 +218,7 @@ export function AdminDashboardRoute() {
         {/* Pending Adjudication */}
         <Card className="group relative overflow-hidden border-border/80 p-5 shadow-none transition-all duration-200 hover:border-border hover:shadow-xs hover:-translate-y-0.5">
           <div className="flex items-center justify-between">
-            <span className="text-[11px] font-mono uppercase tracking-wider text-muted-foreground font-semibold">
+            <span className="text-[11px] ltr:font-mono ltr:uppercase ltr:tracking-wider rtl:tracking-normal text-muted-foreground font-semibold">
               {t('admin:dashboard.pendingOrders', 'Pending Review')}
             </span>
             <div className="flex size-8 items-center justify-center rounded-lg bg-amber-500/10 text-amber-600 dark:text-amber-400 transition-colors group-hover:bg-amber-500/15">
@@ -234,7 +234,7 @@ export function AdminDashboardRoute() {
               className="text-xs text-primary hover:underline mt-1.5 inline-flex items-center gap-1 font-medium"
             >
               <span>{t('admin:dashboard.reviewReceipts', 'Review transfer receipts')}</span>
-              <ArrowUpRight className="size-3" />
+              <ArrowUpRight className="size-3 rtl:-scale-x-100" />
             </Link>
           </div>
         </Card>
@@ -242,7 +242,7 @@ export function AdminDashboardRoute() {
         {/* Open Dispute Tickets */}
         <Card className="group relative overflow-hidden border-border/80 p-5 shadow-none transition-all duration-200 hover:border-border hover:shadow-xs hover:-translate-y-0.5">
           <div className="flex items-center justify-between">
-            <span className="text-[11px] font-mono uppercase tracking-wider text-muted-foreground font-semibold">
+            <span className="text-[11px] ltr:font-mono ltr:uppercase ltr:tracking-wider rtl:tracking-normal text-muted-foreground font-semibold">
               {t('admin:dashboard.openDisputes', 'Open Support Tickets')}
             </span>
             <div className="flex size-8 items-center justify-center rounded-lg bg-rose-500/10 text-rose-600 dark:text-rose-400 transition-colors group-hover:bg-rose-500/15">
@@ -258,7 +258,7 @@ export function AdminDashboardRoute() {
               className="text-xs text-primary hover:underline mt-1.5 inline-flex items-center gap-1 font-medium"
             >
               <span>{t('admin:dashboard.resolveDisputes', 'Review ticket queue')}</span>
-              <ArrowUpRight className="size-3" />
+              <ArrowUpRight className="size-3 rtl:-scale-x-100" />
             </Link>
           </div>
         </Card>
@@ -324,8 +324,11 @@ export function AdminDashboardRoute() {
                         <span className="w-28 text-end font-mono font-semibold tabular-nums shrink-0">
                           {formatMoney(dayRev, { currency: 'EGP', locale: lang })}
                         </span>
-                        <Badge variant="outline" className="text-[10px] w-16 justify-center font-mono py-0.5 shrink-0 border-border/60">
-                          {day.orders_count} ord
+                        <Badge variant="outline" className="text-[10px] min-w-16 px-2 justify-center font-mono py-0.5 shrink-0 border-border/60">
+                          {t('admin:dashboard.ordersCount', {
+                            count: day.orders_count,
+                            defaultValue: '{{count}} ord',
+                          })}
                         </Badge>
                       </div>
                     )
@@ -360,7 +363,7 @@ export function AdminDashboardRoute() {
                 <Link to={`/${lang}/orders?tab=awaiting_keys`}>
                   <Button variant="ghost" size="sm" className="gap-1.5 text-xs font-medium hover:text-foreground shrink-0">
                     <span>{t('admin:dashboardMetrics.viewWaitingOrders', 'View Waiting Orders')}</span>
-                    <ArrowUpRight className="size-3.5" />
+                    <ArrowUpRight className="size-3.5 rtl:-scale-x-100" />
                   </Button>
                 </Link>
               )}
@@ -433,7 +436,7 @@ export function AdminDashboardRoute() {
           <Link to={`/${lang}/audit`}>
             <Button variant="ghost" size="sm" className="gap-1.5 text-xs font-medium hover:text-foreground">
               <span>{t('admin:common.viewAll', 'View All')}</span>
-              <ArrowUpRight className="size-3.5" />
+              <ArrowUpRight className="size-3.5 rtl:-scale-x-100" />
             </Button>
           </Link>
         </CardHeader>
@@ -451,11 +454,11 @@ export function AdminDashboardRoute() {
           <Table>
             <TableHeader className="bg-muted/40">
               <TableRow className="border-border/60 hover:bg-transparent">
-                <TableHead className="ps-4 pe-3 py-3.5 text-start font-mono text-[11px] uppercase tracking-wider text-muted-foreground">{t('admin:audit.action', 'Action')}</TableHead>
-                <TableHead className="px-3 py-3.5 text-start font-mono text-[11px] uppercase tracking-wider text-muted-foreground">{t('admin:audit.operator', 'Operator')}</TableHead>
-                <TableHead className="px-3 py-3.5 text-start font-mono text-[11px] uppercase tracking-wider text-muted-foreground">{t('admin:audit.resource', 'Target')}</TableHead>
-                <TableHead className="px-3 py-3.5 text-start font-mono text-[11px] uppercase tracking-wider text-muted-foreground">{t('admin:audit.ipAddress', 'IP')}</TableHead>
-                <TableHead className="ps-3 pe-4 py-3.5 text-end font-mono text-[11px] uppercase tracking-wider text-muted-foreground">{t('admin:audit.timestamp', 'Timestamp')}</TableHead>
+                <TableHead className="ps-4 pe-3 py-3.5 text-start ltr:font-mono text-[11px] ltr:uppercase ltr:tracking-wider rtl:tracking-normal font-semibold text-muted-foreground">{t('admin:audit.action', 'Action')}</TableHead>
+                <TableHead className="px-3 py-3.5 text-start ltr:font-mono text-[11px] ltr:uppercase ltr:tracking-wider rtl:tracking-normal font-semibold text-muted-foreground">{t('admin:audit.operator', 'Operator')}</TableHead>
+                <TableHead className="px-3 py-3.5 text-start ltr:font-mono text-[11px] ltr:uppercase ltr:tracking-wider rtl:tracking-normal font-semibold text-muted-foreground">{t('admin:audit.resource', 'Target')}</TableHead>
+                <TableHead className="px-3 py-3.5 text-start ltr:font-mono text-[11px] ltr:uppercase ltr:tracking-wider rtl:tracking-normal font-semibold text-muted-foreground">{t('admin:audit.ipAddress', 'IP')}</TableHead>
+                <TableHead className="ps-3 pe-4 py-3.5 text-end ltr:font-mono text-[11px] ltr:uppercase ltr:tracking-wider rtl:tracking-normal font-semibold text-muted-foreground">{t('admin:audit.timestamp', 'Timestamp')}</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
@@ -468,16 +471,18 @@ export function AdminDashboardRoute() {
               ) : (
                 recentLogs.items.map((log) => (
                   <TableRow key={log.id} className="border-border/40 hover:bg-muted/20 transition-colors">
-                    <TableCell className="ps-4 pe-3 py-3.5 font-mono text-xs font-semibold text-start">
-                      <Badge variant="outline" className="text-[10px] font-mono border-border/60 bg-muted/40">
-                        {log.action}
+                    <TableCell className="ps-4 pe-3 py-3.5 text-xs font-semibold text-start">
+                      <Badge variant="outline" className="text-[10px] ltr:font-mono border-border/60 bg-muted/40">
+                        {t(`admin:auditActions.${log.action}`, log.action)}
                       </Badge>
                     </TableCell>
                     <TableCell className="px-3 py-3.5 text-xs text-start font-mono text-muted-foreground">
                       {log.admin_name}
                     </TableCell>
                     <TableCell className="px-3 py-3.5 text-xs text-start">
-                      <span className="font-medium text-foreground">{log.target_type}</span>
+                      <span className="font-medium text-foreground">
+                        {t(`admin:auditTargets.${log.target_type}`, log.target_type)}
+                      </span>
                       <span className="ms-1.5 font-mono text-muted-foreground text-[10px]">
                         ({log.target_id.slice(0, 8)})
                       </span>

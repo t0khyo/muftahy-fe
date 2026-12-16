@@ -88,7 +88,7 @@ export function PromoFormDialog({ open, onOpenChange }: PromoFormDialogProps) {
                 id="promo-code"
                 value={code}
                 onChange={(e) => setCode(e.target.value.toUpperCase())}
-                placeholder="e.g. FLASH25"
+                placeholder={t('admin.promos.codePlaceholder', 'e.g. FLASH25')}
                 className="h-9 font-mono uppercase font-bold"
                 required
               />
@@ -179,12 +179,14 @@ export function PromoFormDialog({ open, onOpenChange }: PromoFormDialogProps) {
                   min="1"
                   value={maxTotalUses}
                   onChange={(e) => setMaxTotalUses(e.target.value)}
-                  placeholder="Unlimited"
+                  placeholder={t('admin.promos.unlimitedPlaceholder', 'Unlimited')}
                   className="h-9 font-mono"
                 />
               </Field>
               <Field>
-                <FieldLabel htmlFor="promo-max-user">Per-User Limit</FieldLabel>
+                <FieldLabel htmlFor="promo-max-user">
+                  {t('admin.promos.perUserLimit', 'Per-User Limit')}
+                </FieldLabel>
                 <Input
                   id="promo-max-user"
                   type="number"

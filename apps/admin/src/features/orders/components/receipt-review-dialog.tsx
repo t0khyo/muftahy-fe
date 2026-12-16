@@ -222,7 +222,7 @@ function ReceiptReviewDialogContent({
                         size="xs"
                         onClick={() => setRotation((r) => (r + 90) % 360)}
                         disabled={!imageUrl}
-                        aria-label="Rotate image 90 degrees"
+                        aria-label={t('admin.orders.rotateReceiptAria', 'Rotate image 90 degrees')}
                         className="h-7 px-2 text-xs cursor-pointer"
                       >
                         <RotateCw className="size-3.5 me-1" />
@@ -230,7 +230,7 @@ function ReceiptReviewDialogContent({
                       </Button>
                     }
                   />
-                  <TooltipContent>Rotate image 90 degrees</TooltipContent>
+                  <TooltipContent>{t('admin.orders.rotateReceiptAria', 'Rotate image 90 degrees')}</TooltipContent>
                 </Tooltip>
                 <Tooltip>
                   <TooltipTrigger
@@ -259,13 +259,13 @@ function ReceiptReviewDialogContent({
                           target="_blank"
                           rel="noreferrer"
                           className="inline-flex items-center justify-center h-7 px-2 text-xs font-medium text-muted-foreground hover:text-foreground rounded-md hover:bg-muted/80 transition-colors"
-                          aria-label="Open full image in new tab"
+                          aria-label={t('admin.orders.openReceiptAria', 'Open full image in new tab')}
                         >
                           <ExternalLink className="size-3.5" />
                         </a>
                       }
                     />
-                    <TooltipContent>Open full image in new tab</TooltipContent>
+                    <TooltipContent>{t('admin.orders.openReceiptAria', 'Open full image in new tab')}</TooltipContent>
                   </Tooltip>
                 )}
               </div>
@@ -276,7 +276,7 @@ function ReceiptReviewDialogContent({
               {imageLoading ? (
                 <div className="flex flex-col items-center justify-center gap-2 text-xs text-muted-foreground">
                   <Loader2 className="size-5 animate-spin text-primary" />
-                  <span>Loading receipt image...</span>
+                  <span>{t('admin.orders.loadingReceipt', 'Loading receipt image...')}</span>
                 </div>
               ) : imageError ? (
                 <div className="w-full p-2">
@@ -301,7 +301,7 @@ function ReceiptReviewDialogContent({
                 </div>
               ) : (
                 <div className="text-center text-xs text-muted-foreground">
-                  <p>No receipt image file available</p>
+                  <p>{t('admin.orders.noReceiptAvailable', 'No receipt image file available')}</p>
                 </div>
               )}
             </div>
@@ -330,20 +330,24 @@ function ReceiptReviewDialogContent({
                   <span className="font-mono uppercase font-medium">{order.payment_method ?? 'N/A'}</span>
                 </div>
                 <div className="flex justify-between items-center">
-                  <span className="text-muted-foreground">Attempts:</span>
+                  <span className="text-muted-foreground">{t('admin.orders.attemptsLabel', 'Attempts:')}</span>
                   <span className="font-mono">{order.payment_attempts.length}</span>
                 </div>
               </div>
 
               {/* Order Items */}
               <div className="rounded-lg border border-border p-3 max-h-48 overflow-y-auto space-y-2">
-                <span className="font-semibold text-muted-foreground block text-[11px] uppercase tracking-wider">Order Items</span>
+                <span className="font-semibold text-muted-foreground block text-[11px] ltr:uppercase ltr:tracking-wider rtl:tracking-normal">
+                  {t('admin.orders.orderItemsHeading', 'Order Items')}
+                </span>
                 {order.items.map((it) => (
                   <div key={it.id} className="flex items-center justify-between py-1.5 border-b border-border/50 last:border-0">
                     <div>
                       <span className="font-medium">{it.product_name}</span>
                       {it.is_refunded && (
-                        <Badge variant="destructive" className="ms-1.5 text-[10px] py-0">Refunded</Badge>
+                        <Badge variant="destructive" className="ms-1.5 text-[10px] py-0">
+                          {t('admin.orders.refundedBadge', 'Refunded')}
+                        </Badge>
                       )}
                       {it.is_preorder && !it.key_serial && !it.is_refunded && (
                         <>
@@ -387,7 +391,9 @@ function ReceiptReviewDialogContent({
         {/* Refund Dialog Drawer */}
         {refundItemId && (
           <Card className="mt-4 border-destructive/30 bg-destructive/5 p-3.5 space-y-3 text-xs shadow-none">
-            <span className="font-semibold text-destructive">Execute Item Refund</span>
+            <span className="font-semibold text-destructive">
+              {t('admin.orders.executeItemRefund', 'Execute Item Refund')}
+            </span>
             <FieldGroup>
               <Field>
                 <FieldLabel htmlFor="gateway-fee" className="text-xs">
@@ -411,7 +417,7 @@ function ReceiptReviewDialogContent({
             </FieldGroup>
             <div className="flex justify-end gap-2">
               <Button variant="outline" size="xs" onClick={() => setRefundItemId(null)}>
-                Cancel
+                {t('admin.common.cancel', 'Cancel')}
               </Button>
               <Button
                 variant="destructive"
@@ -419,7 +425,7 @@ function ReceiptReviewDialogContent({
                 onClick={handleExecuteRefund}
                 disabled={refundMutation.isPending}
               >
-                Confirm Refund
+                {t('admin.common.confirm', 'Confirm')}
               </Button>
             </div>
           </Card>
@@ -438,14 +444,14 @@ function ReceiptReviewDialogContent({
                 <Input
                   value={rejectReason}
                   onChange={(e) => setRejectReason(e.target.value)}
-                  placeholder="Reason for rejection (sent to customer)"
+                  placeholder={t('admin.orders.rejectReasonPlaceholder', 'Reason for rejection (sent to customer)')}
                   className="text-xs h-8"
                 />
               </Field>
             </FieldGroup>
             <div className="flex justify-end gap-2">
               <Button variant="outline" size="xs" onClick={() => setRejectMode(null)}>
-                Cancel
+                {t('admin.common.cancel', 'Cancel')}
               </Button>
               <Button
                 variant="destructive"

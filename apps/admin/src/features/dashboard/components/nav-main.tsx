@@ -42,7 +42,7 @@ export function NavMain({ sections }: { sections: NavSection[] }) {
           {idx > 0 && <SidebarSeparator className="my-1 opacity-50" />}
           <SidebarGroup>
             {section.label && (
-              <SidebarGroupLabel className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground/70">
+              <SidebarGroupLabel className="text-[11px] font-semibold ltr:uppercase ltr:tracking-wider rtl:tracking-normal text-muted-foreground/70">
                 {section.label}
               </SidebarGroupLabel>
             )}

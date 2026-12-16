@@ -532,7 +532,7 @@ export function AdminAuditRoute() {
                           align="end"
                         />
                       </TableHead>
-                      <TableHead className="ps-3 pe-4 py-3.5 text-center w-36 font-mono text-[11px] uppercase tracking-wider text-muted-foreground">
+                      <TableHead className="ps-3 pe-4 py-3.5 text-center w-36 ltr:font-mono text-[11px] ltr:uppercase ltr:tracking-wider rtl:tracking-normal font-semibold text-muted-foreground">
                         {t('admin:common.actions', 'Details')}
                       </TableHead>
                     </TableRow>
@@ -543,19 +543,21 @@ export function AdminAuditRoute() {
                         key={log.id}
                         className="border-border/40 hover:bg-muted/20 transition-colors"
                       >
-                        <TableCell className="ps-4 pe-3 py-3.5 font-mono text-xs font-semibold text-start">
+                        <TableCell className="ps-4 pe-3 py-3.5 text-xs font-semibold text-start">
                           <Badge
                             variant="outline"
-                            className="text-[10px] font-mono border-border/60 bg-muted/40"
+                            className="text-[10px] ltr:font-mono border-border/60 bg-muted/40"
                           >
-                            {log.action}
+                            {t(`admin:auditActions.${log.action}`, log.action)}
                           </Badge>
                         </TableCell>
                         <TableCell className="px-3 py-3.5 text-xs text-start font-mono text-foreground font-medium">
                           {log.admin_name}
                         </TableCell>
                         <TableCell className="px-3 py-3.5 text-xs text-start">
-                          <span className="font-semibold text-foreground">{log.target_type}</span>
+                          <span className="font-semibold text-foreground">
+                            {t(`admin:auditTargets.${log.target_type}`, log.target_type)}
+                          </span>
                           <span className="ms-1.5 font-mono text-muted-foreground text-[10px]">
                             ({log.target_id.slice(0, 8)})
                           </span>
@@ -671,7 +673,9 @@ export function AdminAuditRoute() {
                   </Badge>
                 </div>
                 <div>
-                  <span className="text-muted-foreground block text-[11px]">Log ID:</span>{' '}
+                  <span className="text-muted-foreground block text-[11px]">
+                    {t('admin:audit.logIdLabel', 'Log ID:')}
+                  </span>{' '}
                   <span className="font-mono font-medium">{selectedLog.id.slice(0, 8)}</span>
                 </div>
               </div>

@@ -314,7 +314,7 @@ export function AdminInventoryRoute() {
         {/* Total Keys */}
         <div className="group relative overflow-hidden rounded-xl border border-border/80 bg-card p-5 transition-all duration-200 hover:border-border hover:shadow-xs hover:-translate-y-0.5">
           <div className="flex items-center justify-between">
-            <span className="text-[11px] font-mono uppercase tracking-wider text-muted-foreground font-semibold">
+            <span className="text-[11px] ltr:font-mono ltr:uppercase ltr:tracking-wider rtl:tracking-normal text-muted-foreground font-semibold">
               {t('admin:inventory.totalKeys', 'Total Keys')}
             </span>
             <div className="flex size-8 items-center justify-center rounded-lg bg-muted text-muted-foreground transition-colors group-hover:bg-muted/80">
@@ -332,7 +332,7 @@ export function AdminInventoryRoute() {
         {/* Available Keys */}
         <div className="group relative overflow-hidden rounded-xl border border-border/80 bg-card p-5 transition-all duration-200 hover:border-border hover:shadow-xs hover:-translate-y-0.5">
           <div className="flex items-center justify-between">
-            <span className="text-[11px] font-mono uppercase tracking-wider text-muted-foreground font-semibold">
+            <span className="text-[11px] ltr:font-mono ltr:uppercase ltr:tracking-wider rtl:tracking-normal text-muted-foreground font-semibold">
               {t('admin:inventory.availableKeys', 'Available in Stock')}
             </span>
             <div className="flex size-8 items-center justify-center rounded-lg bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 transition-colors group-hover:bg-emerald-500/15">
@@ -343,14 +343,16 @@ export function AdminInventoryRoute() {
             <div className="text-2xl sm:text-3xl font-bold font-mono tracking-tight text-emerald-600 dark:text-emerald-400 tabular-nums">
               {count(stats.available)}
             </div>
-            <p className="text-xs text-muted-foreground mt-1.5">Ready for automated delivery</p>
+            <p className="text-xs text-muted-foreground mt-1.5">
+              {t('admin:inventory.availableKeysDesc', 'Ready for automated delivery')}
+            </p>
           </div>
         </div>
 
         {/* Sold / Dispatched */}
         <div className="group relative overflow-hidden rounded-xl border border-border/80 bg-card p-5 transition-all duration-200 hover:border-border hover:shadow-xs hover:-translate-y-0.5">
           <div className="flex items-center justify-between">
-            <span className="text-[11px] font-mono uppercase tracking-wider text-muted-foreground font-semibold">
+            <span className="text-[11px] ltr:font-mono ltr:uppercase ltr:tracking-wider rtl:tracking-normal text-muted-foreground font-semibold">
               {t('admin:inventory.soldKeys', 'Sold')}
             </span>
             <div className="flex size-8 items-center justify-center rounded-lg bg-blue-500/10 text-blue-600 dark:text-blue-400 transition-colors group-hover:bg-blue-500/15">
@@ -361,14 +363,16 @@ export function AdminInventoryRoute() {
             <div className="text-2xl sm:text-3xl font-bold font-mono tracking-tight text-foreground tabular-nums">
               {count(stats.sold)}
             </div>
-            <p className="text-xs text-muted-foreground mt-1.5">Associated with completed orders</p>
+            <p className="text-xs text-muted-foreground mt-1.5">
+              {t('admin:inventory.soldKeysDesc', 'Associated with completed orders')}
+            </p>
           </div>
         </div>
 
         {/* Reported Defective */}
         <div className="group relative overflow-hidden rounded-xl border border-border/80 bg-card p-5 transition-all duration-200 hover:border-border hover:shadow-xs hover:-translate-y-0.5">
           <div className="flex items-center justify-between">
-            <span className="text-[11px] font-mono uppercase tracking-wider text-muted-foreground font-semibold">
+            <span className="text-[11px] ltr:font-mono ltr:uppercase ltr:tracking-wider rtl:tracking-normal text-muted-foreground font-semibold">
               {t('admin:inventory.reportedKeys', 'Reported Defective')}
             </span>
             <div className="flex size-8 items-center justify-center rounded-lg bg-rose-500/10 text-rose-600 dark:text-rose-400 transition-colors group-hover:bg-rose-500/15">
@@ -379,7 +383,9 @@ export function AdminInventoryRoute() {
             <div className="text-2xl sm:text-3xl font-bold font-mono tracking-tight text-rose-600 dark:text-rose-400 tabular-nums">
               {count(stats.reported)}
             </div>
-            <p className="text-xs text-muted-foreground mt-1.5">Requires supplier replacement</p>
+            <p className="text-xs text-muted-foreground mt-1.5">
+              {t('admin:inventory.reportedKeysDesc', 'Requires supplier replacement')}
+            </p>
           </div>
         </div>
         </div>
