@@ -5,6 +5,7 @@ import { CartButton } from './cart-button'
 import { DesktopNav } from './desktop-nav'
 import { MenuToggle } from './menu-toggle'
 import { MobileMenu } from './mobile-menu'
+import { PreferencesDropdown } from './preferences-dropdown'
 import { SearchPanel } from './search-panel'
 import { SITE_HEADER_CONFIG } from './site-header.config'
 import { SiteLogo } from './site-logo'
@@ -160,6 +161,13 @@ export function SiteHeader({
                   onOpen={handleOpenSearch}
                   onClose={handleCloseSearch}
                 />
+              </div>
+            )}
+
+            {/* Desktop Preferences (Language & Theme) */}
+            {!isMobileMenuOpen && (
+              <div className="hidden lg:inline-flex">
+                <PreferencesDropdown />
               </div>
             )}
 

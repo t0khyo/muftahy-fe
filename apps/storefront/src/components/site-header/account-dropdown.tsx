@@ -27,8 +27,9 @@ export function AccountDropdown() {
           <Button
             variant="ghost"
             size="sm"
-            className="h-8 gap-1.5 px-2 text-xs font-medium text-foreground/80 hover:text-foreground cursor-pointer"
+            className="h-8 gap-1 px-1.5 text-foreground/80 hover:text-foreground cursor-pointer"
             aria-label={isAuthenticated ? t('account:title') : t('signIn')}
+            title={isAuthenticated ? displayName : t('signIn')}
           >
             {isAuthenticated ? (
               <Blobatar
@@ -41,7 +42,6 @@ export function AccountDropdown() {
                 <User className="h-3.5 w-3.5" />
               </div>
             )}
-            <span className="hidden md:inline max-w-[120px] truncate">{displayName}</span>
             <ChevronDown className="h-3 w-3 opacity-50" />
           </Button>
         }

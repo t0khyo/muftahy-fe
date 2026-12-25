@@ -88,7 +88,12 @@
     "exploreProducts": "تصفح المنتجات",
     "browseBundles": "استعرض الباقات",
     "quantityUpdated": "تم تحديث الكمية",
-    "itemRemoved": "تمت إزالة المنتج"
+    "itemRemoved": "تمت إزالة المنتج",
+    "preferences": "اللغة والمظهر",
+    "language": "اللغة",
+    "theme": "المظهر",
+    "arabic": "العربية",
+    "english": "English"
   },
   "footer": {
     "landmarkLabel": "تذييل الموقع",

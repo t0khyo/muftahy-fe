@@ -461,4 +461,64 @@ describe('SiteHeader Component', () => {
     const themeBtn = within(mobileMenu).getByRole('button', { name: /switch to dark mode|dark/i })
     expect(themeBtn).toBeInTheDocument()
   })
+
+  it('minimizes the account/sign-in trigger button without visible label text', () => {
+    renderSiteHeader('/en/products')
+
+    const accountBtn = screen.getByRole('button', { name: /sign in/i })
+    expect(accountBtn).toBeInTheDocument()
+    expect(accountBtn).not.toHaveTextContent(/sign in/i)
+  })
+
+  it('renders desktop-only preferences button in English and Arabic', () => {
+    const { unmount } = renderSiteHeader('/en/products')
+
+    const enPrefsBtn = screen.getByRole('button', { name: /language & theme/i })
+    expect(enPrefsBtn).toBeInTheDocument()
+    expect(enPrefsBtn.parentElement).toHaveClass('hidden', 'lg:inline-flex')
+
+    unmount()
+    renderSiteHeader('/ar/products')
+
+    const arPrefsBtn = screen.getByRole('button', { name: /اللغة والمظهر/i })
+    expect(arPrefsBtn).toBeInTheDocument()
+    expect(arPrefsBtn.parentElement).toHaveClass('hidden', 'lg:inline-flex')
+  })
+
+  it('opens preferences dropdown to switch theme and language', async () => {
+    renderSiteHeader('/en/products')
+
+    const prefsBtn = screen.getByRole('button', { name: /language & theme/i })
+    fireEvent.click(prefsBtn)
+
+    const arabicOption = await screen.findByRole('menuitemradio', { name: 'العربية' })
+    const englishOption = screen.getByRole('menuitemradio', { name: 'English' })
+    const lightOption = screen.getByRole('menuitemradio', { name: /light/i })
+    const darkOption = screen.getByRole('menuitemradio', { name: /dark/i })
+    const systemOption = screen.getByRole('menuitemradio', { name: /system/i })
+
+    expect(arabicOption).toBeInTheDocument()
+    expect(englishOption).toBeInTheDocument()
+    expect(lightOption).toBeInTheDocument()
+    expect(darkOption).toBeInTheDocument()
+    expect(systemOption).toBeInTheDocument()
+
+    // Selecting Dark adds 'dark' class to documentElement
+    fireEvent.click(darkOption)
+    await waitFor(() => {
+      expect(document.documentElement.classList.contains('dark')).toBe(true)
+    })
+
+    // Reopen if Base UI closed menu on selection
+    if (!screen.queryByRole('menuitemradio', { name: 'العربية' })) {
+      fireEvent.click(prefsBtn)
+    }
+    const arabicOptionAgain = await screen.findByRole('menuitemradio', { name: 'العربية' })
+    fireEvent.click(arabicOptionAgain)
+
+    await waitFor(() => {
+      expect(document.documentElement.lang).toBe('ar')
+      expect(document.documentElement.dir).toBe('rtl')
+    })
+  })
 })
