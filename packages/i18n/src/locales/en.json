@@ -84,7 +84,12 @@
     "exploreProducts": "Explore products",
     "browseBundles": "Browse bundles",
     "quantityUpdated": "Quantity updated",
-    "itemRemoved": "Item removed"
+    "itemRemoved": "Item removed",
+    "preferences": "Language & theme",
+    "language": "Language",
+    "theme": "Theme",
+    "arabic": "العربية",
+    "english": "English"
   },
   "footer": {
     "landmarkLabel": "Site footer",
